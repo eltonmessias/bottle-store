@@ -108,7 +108,9 @@ class VendaForaDeTransacaoTest extends TesteIntegracaoBase {
                 .andExpect(jsonPath("$.total").value(8000.0))
                 .andExpect(jsonPath("$.itens[0].produtoNome").value("Cigarros SM"))
                 .andExpect(jsonPath("$.itens[0].nivelNome").value("Caixa"))
-                .andExpect(jsonPath("$.troco").value(2000.0));
+                .andExpect(jsonPath("$.troco").value(2000.0))
+                // O recibo mostra a data: se vier vazia, o ecrã rebenta.
+                .andExpect(jsonPath("$.criadoEm").exists());
         return vendaId;
     }
 

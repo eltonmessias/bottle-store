@@ -11,6 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -61,7 +62,7 @@ public class Produto {
     @Column(name = "ativo", nullable = false)
     private boolean ativo = true;
 
-    @Column(name = "criado_em", nullable = false, insertable = false, updatable = false)
+    @Column(name = "criado_em", nullable = false, updatable = false)
     private OffsetDateTime criadoEm;
 
     @OneToMany(mappedBy = "produto", cascade = CascadeType.ALL, orphanRemoval = true,
@@ -78,5 +79,17 @@ public class Produto {
     public void removerNivel(NivelProduto nivel) {
         niveis.remove(nivel);
         nivel.setProduto(null);
+    }
+
+    /**
+     * Preenchido ao gravar. A coluna tem default na base de dados, mas quem
+     * insere e a aplicacao: sem isto, a entidade acabada de gravar ficava sem
+     * data e a resposta saia sem ela.
+     */
+    @PrePersist
+    void preencherCriadoEm() {
+        if (criadoEm == null) {
+            criadoEm = java.time.OffsetDateTime.now();
+        }
     }
 }

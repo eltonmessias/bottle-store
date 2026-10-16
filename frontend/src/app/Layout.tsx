@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { EstadoDaLigacao } from '../components/EstadoDaLigacao';
+import { LimiteDeErro } from '../components/LimiteDeErro';
 import { useSessao } from '../features/auth/useSessao';
 
 /** Moldura da aplicação: navegação, quem está a usar, e sair. */
@@ -50,7 +51,10 @@ export function Layout() {
       <EstadoDaLigacao />
 
       <main className="pagina">
-        <Outlet />
+        {/* Um ecrã que falhe não leva a app toda atrás. */}
+        <LimiteDeErro>
+          <Outlet />
+        </LimiteDeErro>
       </main>
 
       {/* Limites honestos, à vista de quem usa. */}

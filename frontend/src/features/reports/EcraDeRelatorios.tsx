@@ -2,25 +2,15 @@ import { useState } from 'react';
 import { Aviso } from '../../components/Aviso';
 import { Carregando } from '../../components/Carregando';
 import { mensagemDoErro } from '../../lib/api';
+import { formatarDia, haDias, hoje } from '../../lib/datas';
 import { formatMT, formatarQuantidade } from '../../lib/moeda';
 import {
   exportarCsv,
-  haDias,
-  hoje,
   useMaisVendidos,
   useRelatorioDiario,
   useValorDoStock,
   type Intervalo,
 } from './useRelatorios';
-
-/** Datas como se lêem em Português. */
-const DATA = new Intl.DateTimeFormat('pt-PT', { dateStyle: 'short', timeZone: 'Africa/Maputo' });
-
-function formatarDia(dia: string): string {
-  // As datas do relatório vêm como aaaa-mm-dd, já no fuso do negócio.
-  const [ano, mes, data] = dia.split('-').map(Number);
-  return DATA.format(new Date(ano ?? 1970, (mes ?? 1) - 1, data ?? 1));
-}
 
 /** Relatórios: receita, lucro, mais vendidos, valor do stock e CSV. */
 export function EcraDeRelatorios() {

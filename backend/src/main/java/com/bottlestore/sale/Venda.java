@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.PostLoad;
 import jakarta.persistence.PostPersist;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import java.math.BigDecimal;
@@ -64,7 +65,7 @@ public class Venda implements Persistable<UUID> {
     @Column(name = "criado_por")
     private UUID criadoPor;
 
-    @Column(name = "criado_em", nullable = false, insertable = false, updatable = false)
+    @Column(name = "criado_em", nullable = false, updatable = false)
     private OffsetDateTime criadoEm;
 
     @OneToMany(mappedBy = "venda", cascade = CascadeType.ALL, orphanRemoval = true,
@@ -118,5 +119,17 @@ public class Venda implements Persistable<UUID> {
     @PostPersist
     void marcarComoGravada() {
         this.novo = false;
+    }
+
+    /**
+     * Preenchido ao gravar. A coluna tem default na base de dados, mas quem
+     * insere e a aplicacao: sem isto, a entidade acabada de gravar ficava sem
+     * data e a resposta saia sem ela.
+     */
+    @PrePersist
+    void preencherCriadoEm() {
+        if (criadoEm == null) {
+            criadoEm = java.time.OffsetDateTime.now();
+        }
     }
 }

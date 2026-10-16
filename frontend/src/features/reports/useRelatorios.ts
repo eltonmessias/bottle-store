@@ -8,18 +8,6 @@ export interface Intervalo {
   ate: string;
 }
 
-/** Data de hoje no fuso do negócio, em formato ISO (aaaa-mm-dd). */
-export function hoje(): string {
-  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Maputo' });
-}
-
-/** Data de há N dias, para os atalhos "últimos 7 dias". */
-export function haDias(dias: number): string {
-  const data = new Date();
-  data.setDate(data.getDate() - dias);
-  return data.toLocaleDateString('sv-SE', { timeZone: 'Africa/Maputo' });
-}
-
 export function useRelatorioDiario({ de, ate }: Intervalo) {
   return useQuery({
     queryKey: ['relatorios', 'diario', de, ate],

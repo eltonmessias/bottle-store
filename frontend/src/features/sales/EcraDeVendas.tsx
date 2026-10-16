@@ -2,19 +2,12 @@ import { useState } from 'react';
 import { Aviso } from '../../components/Aviso';
 import { Carregando } from '../../components/Carregando';
 import { mensagemDoErro } from '../../lib/api';
+import { formatarDataHora, haDias, hoje } from '../../lib/datas';
 import { formatMT } from '../../lib/moeda';
 import type { EstadoVenda, Venda } from '../../types/dominio';
 import { useEDono } from '../auth/useSessao';
 import { Recibo } from '../pos/Recibo';
-import { haDias, hoje } from '../reports/useRelatorios';
 import { useCancelarVenda, useVendas } from './useVendas';
-
-/** Hora da venda, no fuso do negócio. */
-const HORA = new Intl.DateTimeFormat('pt-PT', {
-  dateStyle: 'short',
-  timeStyle: 'short',
-  timeZone: 'Africa/Maputo',
-});
 
 /**
  * Histórico de vendas.
@@ -131,7 +124,7 @@ export function EcraDeVendas() {
               }
             >
               <div className="venda__dados">
-                <span className="venda__hora">{HORA.format(new Date(venda.criadoEm))}</span>
+                <span className="venda__hora">{formatarDataHora(venda.criadoEm)}</span>
                 <span className="venda__detalhe">
                   {venda.itens.length} artigo{venda.itens.length === 1 ? '' : 's'} ·{' '}
                   {venda.formaPagamentoNome}

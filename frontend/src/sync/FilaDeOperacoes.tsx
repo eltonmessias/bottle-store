@@ -1,16 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Aviso } from '../components/Aviso';
 import { Carregando } from '../components/Carregando';
+import { formatarDataHora } from '../lib/datas';
 import type { MovimentoParaGravar, VendaParaGravar } from '../types/dominio';
 import type { OperacaoPendente } from './baseLocal';
 import { descartar, operacoesNaFila } from './outbox';
 import { useSincronizacao } from './useSincronizacao';
-
-const QUANDO = new Intl.DateTimeFormat('pt-PT', {
-  dateStyle: 'short',
-  timeStyle: 'short',
-  timeZone: 'Africa/Maputo',
-});
 
 /** Descrição curta do que a operação faz. */
 function descrever(operacao: OperacaoPendente): string {
@@ -78,7 +73,7 @@ export function FilaDeOperacoes() {
             </div>
 
             <p className="etiqueta">
-              {QUANDO.format(new Date(operacao.criadaEm))}
+              {formatarDataHora(operacao.criadaEm)}
               {operacao.tentativas > 0 && ` · ${operacao.tentativas} tentativa(s)`}
             </p>
 

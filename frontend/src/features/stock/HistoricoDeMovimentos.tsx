@@ -1,15 +1,10 @@
 import { Aviso } from '../../components/Aviso';
 import { Carregando } from '../../components/Carregando';
 import { mensagemDoErro } from '../../lib/api';
+import { formatarDataHora } from '../../lib/datas';
 import { formatarQuantidade } from '../../lib/moeda';
 import type { TipoMovimento } from '../../types/dominio';
 import { useMovimentos } from './useStock';
-
-const QUANDO = new Intl.DateTimeFormat('pt-PT', {
-  dateStyle: 'short',
-  timeStyle: 'short',
-  timeZone: 'Africa/Maputo',
-});
 
 const NOMES: Record<TipoMovimento, string> = {
   entrada: 'Entrada',
@@ -61,7 +56,7 @@ export function HistoricoDeMovimentos({
       <tbody>
         {movimentos.map((movimento) => (
           <tr key={movimento.id}>
-            <th scope="row">{QUANDO.format(new Date(movimento.criadoEm))}</th>
+            <th scope="row">{formatarDataHora(movimento.criadoEm)}</th>
             <td>{NOMES[movimento.tipo]}</td>
             <td className={movimento.qtdBase < 0 ? 'quantidade--saida' : 'quantidade--entrada'}>
               {movimento.qtdBase > 0 ? '+' : '−'}

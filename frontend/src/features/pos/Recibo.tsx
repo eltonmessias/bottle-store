@@ -1,12 +1,6 @@
+import { formatarDataHora } from '../../lib/datas';
 import { formatMT, formatarQuantidade } from '../../lib/moeda';
 import type { Venda } from '../../types/dominio';
-
-/** Data e hora como se lê em Moçambique. */
-const DATA_E_HORA = new Intl.DateTimeFormat('pt-PT', {
-  dateStyle: 'short',
-  timeStyle: 'short',
-  timeZone: 'Africa/Maputo',
-});
 
 /**
  * Recibo da venda, no ecrã.
@@ -40,7 +34,7 @@ export function Recibo({
         <h2 id="recibo-titulo" className="recibo__titulo">
           {porEnviar ? 'Venda guardada' : 'Venda registada'}
         </h2>
-        <p className="recibo__data">{DATA_E_HORA.format(new Date(venda.criadoEm))}</p>
+        <p className="recibo__data">{formatarDataHora(venda.criadoEm)}</p>
 
         {porEnviar && (
           <p className="aviso aviso--alerta">
