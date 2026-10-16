@@ -127,6 +127,39 @@ public class StockService {
         return movimentos.saveAndFlush(movimento);
     }
 
+    /**
+     * Movimento de saida de uma linha de venda: subtrai {@code unidadesBase} do
+     * stock.
+     *
+     * <p>Nao verifica o stock aqui de proposito. Uma venda pode ter varias
+     * linhas do mesmo produto, por isso a verificacao e feita pelo registo de
+     * vendas, somando tudo o que a venda retira a cada produto, com a linha do
+     * produto ja bloqueada.
+     */
+    @Transactional
+    public MovimentoStock registarSaidaDeVenda(Produto produto, BigDecimal unidadesBase,
+            UUID vendaId, UUID criadoPor) {
+        return gravarMovimentoDeVenda(
+                produto, TipoMovimento.VENDA, unidadesBase.negate(), vendaId, criadoPor, null);
+    }
+
+    /** Movimento de devolucao de uma venda cancelada: repoe o stock. */
+    @Transactional
+    public MovimentoStock registarDevolucaoDeVenda(Produto produto, BigDecimal unidadesBase,
+            UUID vendaId, UUID criadoPor, String nota) {
+        return gravarMovimentoDeVenda(
+                produto, TipoMovimento.DEVOLUCAO, unidadesBase, vendaId, criadoPor, nota);
+    }
+
+    private MovimentoStock gravarMovimentoDeVenda(Produto produto, TipoMovimento tipo,
+            BigDecimal qtdBase, UUID vendaId, UUID criadoPor, String nota) {
+        MovimentoStock movimento = new MovimentoStock(UUID.randomUUID(), produto, tipo, qtdBase);
+        movimento.setVendaId(vendaId);
+        movimento.setCriadoPor(criadoPor);
+        movimento.setNota(textoOuNulo(nota));
+        return movimentos.save(movimento);
+    }
+
     // ------------------------------------------------------------------ auxilio
 
     /**
