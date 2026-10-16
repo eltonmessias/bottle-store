@@ -8,6 +8,7 @@ import com.bottlestore.product.Produto;
 import com.bottlestore.product.ProdutoRepository;
 import com.bottlestore.stock.StockConsultaRepository.LinhaDeStock;
 import com.bottlestore.stock.dto.MovimentoPedido;
+import com.bottlestore.stock.dto.MovimentoResposta;
 import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.HashMap;
@@ -74,12 +75,20 @@ public class StockService {
         return consulta.listar(apenasAtivos, apenasAbaixoDoMinimo, textoOuNulo(procura), paginacao);
     }
 
+    /**
+     * Historico de movimentos de um produto.
+     *
+     * <p>A conversao para DTO acontece aqui, com a transacao aberta: o produto
+     * de cada movimento e carregado tardiamente e, no controlador, ja nao se
+     * conseguiria ler.
+     */
     @Transactional(readOnly = true)
-    public Page<MovimentoStock> movimentosDoProduto(UUID produtoId, Pageable paginacao) {
+    public Page<MovimentoResposta> movimentosDoProduto(UUID produtoId, Pageable paginacao) {
         if (!produtos.existsById(produtoId)) {
             throw RecursoNaoEncontradoException.produto(produtoId);
         }
-        return movimentos.findByProdutoIdOrderByCriadoEmDesc(produtoId, paginacao);
+        return movimentos.findByProdutoIdOrderByCriadoEmDesc(produtoId, paginacao)
+                .map(movimento -> MovimentoResposta.de(movimento, null));
     }
 
     // ------------------------------------------------------------------ escrita
@@ -92,7 +101,7 @@ public class StockService {
      * de operacoes feitas offline.
      */
     @Transactional
-    public MovimentoStock registarEntradaOuAjuste(MovimentoPedido pedido, UUID criadoPor) {
+    public MovimentoResposta registarEntradaOuAjuste(MovimentoPedido pedido, UUID criadoPor) {
         if (pedido.tipo() != TipoMovimento.ENTRADA && pedido.tipo() != TipoMovimento.AJUSTE) {
             throw new RegraNegocioException("TIPO_NAO_PERMITIDO",
                     "Por aqui só se registam entradas e ajustes. "
@@ -102,7 +111,8 @@ public class StockService {
         UUID id = pedido.id() == null ? UUID.randomUUID() : pedido.id();
         var existente = movimentos.findById(id);
         if (existente.isPresent()) {
-            return existente.get();
+            MovimentoStock jaGravado = existente.get();
+            return MovimentoResposta.de(jaGravado, stockDe(jaGravado.getProduto().getId()));
         }
 
         // Bloqueia o produto: a verificacao de stock e a insercao do movimento
@@ -124,7 +134,10 @@ public class StockService {
         MovimentoStock movimento = new MovimentoStock(id, produto, pedido.tipo(), qtdBase);
         movimento.setNota(textoOuNulo(pedido.nota()));
         movimento.setCriadoPor(criadoPor);
-        return movimentos.saveAndFlush(movimento);
+        movimentos.saveAndFlush(movimento);
+
+        // O stock ja conta este movimento: foi gravado acima.
+        return MovimentoResposta.de(movimento, stockDe(produto.getId()));
     }
 
     /**

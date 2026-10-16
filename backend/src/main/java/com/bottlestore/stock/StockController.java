@@ -58,10 +58,8 @@ public class StockController {
     @PreAuthorize("hasAnyRole('DONO', 'FUNCIONARIO')")
     public ResponseEntity<MovimentoResposta> registar(
             @Valid @RequestBody MovimentoPedido pedido) {
-        MovimentoStock movimento = servico.registarEntradaOuAjuste(
+        MovimentoResposta resposta = servico.registarEntradaOuAjuste(
                 pedido, utilizador.idOuNulo());
-        MovimentoResposta resposta = MovimentoResposta.de(
-                movimento, servico.stockDe(movimento.getProduto().getId()));
         return ResponseEntity.status(HttpStatus.CREATED).body(resposta);
     }
 
@@ -70,8 +68,6 @@ public class StockController {
     @PreAuthorize("hasAnyRole('DONO', 'FUNCIONARIO')")
     public PaginaResposta<MovimentoResposta> movimentos(@PathVariable UUID produtoId,
             @PageableDefault(size = 50) Pageable paginacao) {
-        return PaginaResposta.de(
-                servico.movimentosDoProduto(produtoId, paginacao),
-                movimento -> MovimentoResposta.de(movimento, null));
+        return PaginaResposta.de(servico.movimentosDoProduto(produtoId, paginacao));
     }
 }

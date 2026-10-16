@@ -9,6 +9,7 @@ import com.bottlestore.product.Produto;
 import com.bottlestore.product.ProdutoRepository;
 import com.bottlestore.sale.dto.ItemPedido;
 import com.bottlestore.sale.dto.VendaPedido;
+import com.bottlestore.sale.dto.VendaResposta;
 import com.bottlestore.stock.StockService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -31,6 +32,10 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>As contas sao todas feitas aqui — o cliente envia o carrinho e recebe o
  * total, o troco e o lucro ja calculados.
+ *
+ * <p>Os metodos devolvem DTOs, nao entidades: a conversao tem de acontecer com
+ * a transacao ainda aberta, senao os itens — que sao carregados tardiamente —
+ * ja nao se conseguem ler.
  */
 @Service
 public class VendaService {
@@ -50,15 +55,22 @@ public class VendaService {
     // ------------------------------------------------------------------ leitura
 
     @Transactional(readOnly = true)
-    public Venda porId(UUID id) {
+    public VendaResposta porId(UUID id) {
+        return VendaResposta.de(carregar(id));
+    }
+
+    /** A venda com os itens, para uso interno. */
+    private Venda carregar(UUID id) {
         return vendas.findWithItensById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Venda não encontrada: " + id));
     }
 
     @Transactional(readOnly = true)
-    public Page<Venda> listar(OffsetDateTime de, OffsetDateTime ate, EstadoVenda estado,
+    public Page<VendaResposta> listar(OffsetDateTime de, OffsetDateTime ate, EstadoVenda estado,
             Pageable paginacao) {
-        return vendas.listar(de, ate, estado, paginacao);
+        // O map corre dentro desta transacao: e aqui que os itens de cada venda
+        // sao carregados (em lote, pelo @BatchSize).
+        return vendas.listar(de, ate, estado, paginacao).map(VendaResposta::de);
     }
 
     // ------------------------------------------------------------------ escrita
@@ -71,12 +83,12 @@ public class VendaService {
      * uma venda feita offline.
      */
     @Transactional
-    public Venda criar(VendaPedido pedido, UUID criadoPor) {
+    public VendaResposta criar(VendaPedido pedido, UUID criadoPor) {
         UUID id = pedido.id() == null ? UUID.randomUUID() : pedido.id();
 
         var jaExistente = vendas.findWithItensById(id);
         if (jaExistente.isPresent()) {
-            return jaExistente.get();
+            return VendaResposta.de(jaExistente.get());
         }
 
         // Bloqueia os produtos por ordem de id: evita que duas vendas
@@ -123,7 +135,7 @@ public class VendaService {
             stock.registarSaidaDeVenda(
                     item.getProduto(), item.unidadesBase(), gravada.getId(), criadoPor);
         }
-        return gravada;
+        return VendaResposta.de(gravada);
     }
 
     /**
@@ -135,10 +147,10 @@ public class VendaService {
      * ou um reenvio nao repoe o stock duas vezes.
      */
     @Transactional
-    public Venda cancelar(UUID id, UUID canceladaPor) {
-        Venda venda = porId(id);
+    public VendaResposta cancelar(UUID id, UUID canceladaPor) {
+        Venda venda = carregar(id);
         if (venda.estaCancelada()) {
-            return venda;
+            return VendaResposta.de(venda);
         }
 
         venda.setEstado(EstadoVenda.CANCELADA);
@@ -146,7 +158,7 @@ public class VendaService {
             stock.registarDevolucaoDeVenda(item.getProduto(), item.unidadesBase(),
                     venda.getId(), canceladaPor, "Cancelamento da venda");
         }
-        return venda;
+        return VendaResposta.de(venda);
     }
 
     // ------------------------------------------------------------------ auxilio

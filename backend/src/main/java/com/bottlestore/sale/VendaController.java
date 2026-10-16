@@ -58,14 +58,13 @@ public class VendaController {
         OffsetDateTime inicio = Datas.inicioDoDia(primeiroDia);
         OffsetDateTime fim = Datas.fimDoDia(ultimoDia);
 
-        return PaginaResposta.de(
-                servico.listar(inicio, fim, estado, paginacao), VendaResposta::de);
+        return PaginaResposta.de(servico.listar(inicio, fim, estado, paginacao));
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('DONO', 'FUNCIONARIO')")
     public VendaResposta porId(@PathVariable UUID id) {
-        return VendaResposta.de(servico.porId(id));
+        return servico.porId(id);
     }
 
     /**
@@ -78,8 +77,7 @@ public class VendaController {
     @PostMapping
     @PreAuthorize("hasAnyRole('DONO', 'FUNCIONARIO')")
     public ResponseEntity<VendaResposta> criar(@Valid @RequestBody VendaPedido pedido) {
-        VendaResposta venda = VendaResposta.de(
-                servico.criar(pedido, utilizador.idOuNulo()));
+        VendaResposta venda = servico.criar(pedido, utilizador.idOuNulo());
         return ResponseEntity.status(HttpStatus.CREATED).body(venda);
     }
 
@@ -92,6 +90,6 @@ public class VendaController {
     @PostMapping("/{id}/cancel")
     @PreAuthorize("hasRole('DONO')")
     public VendaResposta cancelar(@PathVariable UUID id) {
-        return VendaResposta.de(servico.cancelar(id, utilizador.idOuNulo()));
+        return servico.cancelar(id, utilizador.idOuNulo());
     }
 }

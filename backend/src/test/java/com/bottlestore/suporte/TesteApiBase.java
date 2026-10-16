@@ -32,7 +32,7 @@ public abstract class TesteApiBase extends TesteIntegracaoBase {
             UUID.fromString("00000000-0000-4000-8000-000000000001");
 
     @TestConfiguration
-    static class TokenPorOmissao {
+    public static class TokenPorOmissao {
 
         @Bean
         MockMvcBuilderCustomizer tokenDeDono() {

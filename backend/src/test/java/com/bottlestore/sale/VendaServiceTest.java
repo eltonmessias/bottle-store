@@ -14,7 +14,9 @@ import com.bottlestore.product.NivelProduto;
 import com.bottlestore.product.Produto;
 import com.bottlestore.product.ProdutoRepository;
 import com.bottlestore.sale.dto.ItemPedido;
+import com.bottlestore.sale.dto.ItemResposta;
 import com.bottlestore.sale.dto.VendaPedido;
+import com.bottlestore.sale.dto.VendaResposta;
 import com.bottlestore.stock.StockService;
 import java.math.BigDecimal;
 import java.util.List;
@@ -25,6 +27,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -91,8 +94,18 @@ class VendaServiceTest {
         when(stock.stockDe(ID_PRODUTO)).thenReturn(new BigDecimal(stockAtual));
     }
 
-    private Venda vender(VendaPedido pedido) {
+    private VendaResposta vender(VendaPedido pedido) {
         return servico.criar(pedido, null);
+    }
+
+    /**
+     * A entidade que foi gravada. O servico devolve DTOs, mas alguns casos
+     * precisam da venda em si (ex.: cancelar o que acabou de ser criado).
+     */
+    private Venda vendaGravada() {
+        ArgumentCaptor<Venda> capturador = ArgumentCaptor.forClass(Venda.class);
+        verify(vendas).saveAndFlush(capturador.capture());
+        return capturador.getValue();
     }
 
     private static VendaPedido pedido(List<ItemPedido> itens, String desconto,
@@ -119,23 +132,23 @@ class VendaServiceTest {
         @DisplayName("o total é a soma das linhas")
         void totalSomaAsLinhas() {
             // 2 caixas a 8000 + 3 unidades a 50 = 16 150
-            Venda venda = vender(pedido(
+            VendaResposta venda = vender(pedido(
                     List.of(item(ID_CAIXA, "2"), item(ID_UNIDADE, "3")),
                     null, FormaPagamento.MPESA, null));
 
             assertThat(venda.subtotal()).isEqualByComparingTo("16150.00");
-            assertThat(venda.getTotal()).isEqualByComparingTo("16150.00");
+            assertThat(venda.total()).isEqualByComparingTo("16150.00");
         }
 
         @Test
         @DisplayName("o desconto sai do total")
         void descontoSaiDoTotal() {
-            Venda venda = vender(pedido(
+            VendaResposta venda = vender(pedido(
                     List.of(item(ID_CAIXA, "1")), "500", FormaPagamento.MPESA, null));
 
             assertThat(venda.subtotal()).isEqualByComparingTo("8000.00");
-            assertThat(venda.getDesconto()).isEqualByComparingTo("500.00");
-            assertThat(venda.getTotal()).isEqualByComparingTo("7500.00");
+            assertThat(venda.desconto()).isEqualByComparingTo("500.00");
+            assertThat(venda.total()).isEqualByComparingTo("7500.00");
         }
 
         @Test
@@ -151,12 +164,12 @@ class VendaServiceTest {
         @DisplayName("em dinheiro, o troco é o valor recebido menos o total")
         void trocoEmDinheiro() {
             // 5 unidades a 50 = 250, desconto 20 -> total 230, recebido 500
-            Venda venda = vender(pedido(
+            VendaResposta venda = vender(pedido(
                     List.of(item(ID_UNIDADE, "5")), "20", FormaPagamento.DINHEIRO, "500"));
 
-            assertThat(venda.getTotal()).isEqualByComparingTo("230.00");
-            assertThat(venda.getValorRecebido()).isEqualByComparingTo("500.00");
-            assertThat(venda.getTroco()).isEqualByComparingTo("270.00");
+            assertThat(venda.total()).isEqualByComparingTo("230.00");
+            assertThat(venda.valorRecebido()).isEqualByComparingTo("500.00");
+            assertThat(venda.troco()).isEqualByComparingTo("270.00");
         }
 
         @Test
@@ -173,12 +186,12 @@ class VendaServiceTest {
         void semTrocoNasFormasEletronicas() {
             for (FormaPagamento forma : List.of(
                     FormaPagamento.MPESA, FormaPagamento.EMOLA, FormaPagamento.CARTAO)) {
-                Venda venda = vender(pedido(
+                VendaResposta venda = vender(pedido(
                         List.of(item(ID_UNIDADE, "2")), null, forma, "1000"));
 
-                assertThat(venda.getFormaPagamento()).isEqualTo(forma);
-                assertThat(venda.getValorRecebido()).isNull();
-                assertThat(venda.getTroco()).isEqualByComparingTo("0.00");
+                assertThat(venda.formaPagamento()).isEqualTo(forma);
+                assertThat(venda.valorRecebido()).isNull();
+                assertThat(venda.troco()).isEqualByComparingTo("0.00");
             }
         }
     }
@@ -193,7 +206,7 @@ class VendaServiceTest {
         @DisplayName("é a soma de (venda - compra) x quantidade por linha")
         void lucroPorLinha() {
             // Caixa: (8000-7000) x 2 = 2000; Unidade: (50-35) x 4 = 60
-            Venda venda = vender(pedido(
+            VendaResposta venda = vender(pedido(
                     List.of(item(ID_CAIXA, "2"), item(ID_UNIDADE, "4")),
                     null, FormaPagamento.MPESA, null));
 
@@ -203,7 +216,7 @@ class VendaServiceTest {
         @Test
         @DisplayName("o desconto também reduz o lucro")
         void descontoReduzOLucro() {
-            Venda venda = vender(pedido(
+            VendaResposta venda = vender(pedido(
                     List.of(item(ID_CAIXA, "1")), "300", FormaPagamento.MPESA, null));
 
             // (8000-7000) - 300 = 700
@@ -213,13 +226,15 @@ class VendaServiceTest {
         @Test
         @DisplayName("uma venda cancelada não tem lucro")
         void vendaCanceladaNaoTemLucro() {
-            Venda venda = vender(pedido(
+            VendaResposta venda = vender(pedido(
                     List.of(item(ID_CAIXA, "1")), null, FormaPagamento.MPESA, null));
             assertThat(venda.lucro()).isEqualByComparingTo("1000.00");
 
-            venda.setEstado(EstadoVenda.CANCELADA);
+            Venda gravada = vendaGravada();
+            when(vendas.findWithItensById(venda.id())).thenReturn(Optional.of(gravada));
+            VendaResposta cancelada = servico.cancelar(venda.id(), null);
 
-            assertThat(venda.lucro()).isEqualByComparingTo("0.00");
+            assertThat(cancelada.lucro()).isEqualByComparingTo("0.00");
         }
     }
 
@@ -232,12 +247,14 @@ class VendaServiceTest {
         @Test
         @DisplayName("vender 1 caixa retira 200 unidades base")
         void vendaDeUmaCaixaRetira200() {
-            Venda venda = vender(pedido(
+            VendaResposta venda = vender(pedido(
                     List.of(item(ID_CAIXA, "1")), null, FormaPagamento.MPESA, null));
 
-            assertThat(venda.getItens().get(0).unidadesBase()).isEqualByComparingTo("200");
+            ItemResposta linha = venda.itens().get(0);
+            assertThat(linha.fatorBase().multiply(linha.quantidade()))
+                    .isEqualByComparingTo("200");
             verify(stock).registarSaidaDeVenda(
-                    eq(produto), eq(new BigDecimal("200")), eq(venda.getId()), eq(null));
+                    eq(produto), eq(new BigDecimal("200")), eq(venda.id()), eq(null));
         }
 
         @Test
@@ -273,10 +290,10 @@ class VendaServiceTest {
         void venderTodoOStock() {
             comStockDe("200");
 
-            Venda venda = vender(pedido(
+            VendaResposta venda = vender(pedido(
                     List.of(item(ID_CAIXA, "1")), null, FormaPagamento.MPESA, null));
 
-            assertThat(venda.getTotal()).isEqualByComparingTo("8000.00");
+            assertThat(venda.total()).isEqualByComparingTo("8000.00");
         }
 
         @Test
@@ -309,25 +326,25 @@ class VendaServiceTest {
         @Test
         @DisplayName("a linha guarda nome, fator base e os dois preços do nível")
         void copiaOsDadosDoNivel() {
-            Venda venda = vender(pedido(
+            VendaResposta venda = vender(pedido(
                     List.of(item(ID_CAIXA, "1")), null, FormaPagamento.MPESA, null));
 
-            ItemVenda item = venda.getItens().get(0);
-            assertThat(item.getNivelNome()).isEqualTo("Caixa");
-            assertThat(item.getFatorBase()).isEqualByComparingTo("200");
-            assertThat(item.getPrecoVenda()).isEqualByComparingTo("8000");
-            assertThat(item.getPrecoCompra()).isEqualByComparingTo("7000");
+            ItemResposta item = venda.itens().get(0);
+            assertThat(item.nivelNome()).isEqualTo("Caixa");
+            assertThat(item.fatorBase()).isEqualByComparingTo("200");
+            assertThat(item.precoVenda()).isEqualByComparingTo("8000");
+            assertThat(item.precoCompra()).isEqualByComparingTo("7000");
         }
 
         @Test
         @DisplayName("mudar o preço do nível depois não muda a venda já feita")
         void mudarPrecoDepoisNaoMudaAVenda() {
-            Venda venda = vender(pedido(
+            VendaResposta venda = vender(pedido(
                     List.of(item(ID_CAIXA, "1")), null, FormaPagamento.MPESA, null));
 
             produto.getNiveis().get(0).setPrecoVenda(new BigDecimal("9999"));
 
-            assertThat(venda.getItens().get(0).getPrecoVenda()).isEqualByComparingTo("8000");
+            assertThat(venda.itens().get(0).precoVenda()).isEqualByComparingTo("8000");
             assertThat(venda.subtotal()).isEqualByComparingTo("8000.00");
         }
     }
@@ -346,10 +363,10 @@ class VendaServiceTest {
             jaExistente.setFormaPagamento(FormaPagamento.MPESA);
             when(vendas.findWithItensById(id)).thenReturn(Optional.of(jaExistente));
 
-            Venda resultado = servico.criar(new VendaPedido(
+            VendaResposta resultado = servico.criar(new VendaPedido(
                     id, List.of(item(ID_CAIXA, "1")), null, FormaPagamento.MPESA, null), null);
 
-            assertThat(resultado).isSameAs(jaExistente);
+            assertThat(resultado.id()).isEqualTo(id);
             verify(vendas, never()).saveAndFlush(any());
             verify(stock, never()).registarSaidaDeVenda(any(), any(), any(), any());
         }
@@ -357,29 +374,31 @@ class VendaServiceTest {
         @Test
         @DisplayName("cancelar cria uma devolução por linha e muda o estado")
         void cancelarRepoeOStock() {
-            Venda venda = vender(pedido(
+            VendaResposta venda = vender(pedido(
                     List.of(item(ID_CAIXA, "1"), item(ID_UNIDADE, "5")),
                     null, FormaPagamento.MPESA, null));
-            when(vendas.findWithItensById(venda.getId())).thenReturn(Optional.of(venda));
+            Venda gravada = vendaGravada();
+            when(vendas.findWithItensById(venda.id())).thenReturn(Optional.of(gravada));
 
-            Venda cancelada = servico.cancelar(venda.getId(), null);
+            VendaResposta cancelada = servico.cancelar(venda.id(), null);
 
-            assertThat(cancelada.getEstado()).isEqualTo(EstadoVenda.CANCELADA);
+            assertThat(cancelada.estado()).isEqualTo(EstadoVenda.CANCELADA);
             verify(stock).registarDevolucaoDeVenda(eq(produto), eq(new BigDecimal("200")),
-                    eq(venda.getId()), eq(null), any());
+                    eq(venda.id()), eq(null), any());
             verify(stock).registarDevolucaoDeVenda(eq(produto), eq(new BigDecimal("5")),
-                    eq(venda.getId()), eq(null), any());
+                    eq(venda.id()), eq(null), any());
         }
 
         @Test
         @DisplayName("cancelar uma venda já cancelada não repõe o stock outra vez")
         void cancelarDuasVezesNaoRepoeDuasVezes() {
-            Venda venda = vender(pedido(
+            VendaResposta venda = vender(pedido(
                     List.of(item(ID_CAIXA, "1")), null, FormaPagamento.MPESA, null));
-            venda.setEstado(EstadoVenda.CANCELADA);
-            when(vendas.findWithItensById(venda.getId())).thenReturn(Optional.of(venda));
+            Venda gravada = vendaGravada();
+            gravada.setEstado(EstadoVenda.CANCELADA);
+            when(vendas.findWithItensById(venda.id())).thenReturn(Optional.of(gravada));
 
-            servico.cancelar(venda.getId(), null);
+            servico.cancelar(venda.id(), null);
 
             verify(stock, never()).registarDevolucaoDeVenda(any(), any(), any(), any(), any());
         }

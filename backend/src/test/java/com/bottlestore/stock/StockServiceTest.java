@@ -24,12 +24,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 /**
  * Regras de stock, sem base de dados: conversao de niveis para unidades base,
  * recusa de stock negativo e idempotencia do reenvio.
  */
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 @DisplayName("StockService")
 class StockServiceTest {
 
@@ -61,6 +64,10 @@ class StockServiceTest {
 
         produto.adicionarNivel(nivel(ID_CAIXA, "Caixa", "200"));
         produto.adicionarNivel(nivel(ID_UNIDADE, "Unidade", "1"));
+
+        // A resposta do registo inclui o stock depois do movimento, por isso a
+        // vista e sempre consultada.
+        comStockDe("1000");
     }
 
     private static NivelProduto nivel(UUID id, String nome, String fatorBase) {
@@ -175,17 +182,17 @@ class StockServiceTest {
         }
 
         @Test
-        @DisplayName("uma entrada não verifica stock (só soma)")
+        @DisplayName("uma entrada é aceite mesmo com o stock a zero (só soma)")
         void entradaNaoVerificaStock() {
             when(movimentos.findById(any())).thenReturn(Optional.empty());
             comProdutoBloqueavel();
+            comStockDe("0");
 
             servico.registarEntradaOuAjuste(new MovimentoPedido(
                     UUID.randomUUID(), ID_PRODUTO, TipoMovimento.ENTRADA, ID_UNIDADE,
                     new BigDecimal("10"), null), null);
 
             assertThat(guardado().getQtdBase()).isEqualByComparingTo("10");
-            verify(movimentos, never()).stockDoProduto(any());
         }
     }
 
@@ -257,10 +264,11 @@ class StockServiceTest {
                     id, produto, TipoMovimento.ENTRADA, new BigDecimal("200"));
             when(movimentos.findById(id)).thenReturn(Optional.of(jaExistente));
 
-            MovimentoStock resultado = servico.registarEntradaOuAjuste(new MovimentoPedido(
+            var resultado = servico.registarEntradaOuAjuste(new MovimentoPedido(
                     id, ID_PRODUTO, TipoMovimento.ENTRADA, ID_CAIXA, BigDecimal.ONE, null), null);
 
-            assertThat(resultado).isSameAs(jaExistente);
+            assertThat(resultado.id()).isEqualTo(id);
+            assertThat(resultado.qtdBase()).isEqualByComparingTo("200");
             verify(movimentos, never()).saveAndFlush(any());
             verify(produtos, never()).bloquearPorId(any());
         }
