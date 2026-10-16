@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
+import { EstadoDaLigacao } from '../components/EstadoDaLigacao';
 import { useSessao } from '../features/auth/useSessao';
 
 /** Moldura da aplicação: navegação, quem está a usar, e sair. */
@@ -35,9 +36,23 @@ export function Layout() {
         </div>
       </header>
 
+      <EstadoDaLigacao />
+
       <main className="pagina">
         <Outlet />
       </main>
+
+      {/* Limites honestos, à vista de quem usa. */}
+      <footer className="rodape">
+        <p>
+          A app funciona sem internet enquanto estiver aberta: as vendas ficam guardadas no
+          dispositivo e seguem assim que houver ligação.
+        </p>
+        <p>
+          A primeira abertura em cada dispositivo precisa de internet. Se a app for totalmente
+          fechada sem ligação, pode não reabrir até haver rede — ao balcão, convém deixá-la aberta.
+        </p>
+      </footer>
     </div>
   );
 }

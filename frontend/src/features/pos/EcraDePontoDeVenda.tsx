@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Aviso } from '../../components/Aviso';
-import { ErroDaApiError, mensagemDoErro } from '../../lib/api';
+import { ErroDaApiError, ErroDeRede, mensagemDoErro } from '../../lib/api';
+import { juntarAFila } from '../../sync/outbox';
+import { useSincronizacao } from '../../sync/useSincronizacao';
 import type { Venda } from '../../types/dominio';
 import { useProdutos } from '../products/useProdutos';
 import { Carrinho } from './Carrinho';
@@ -9,6 +11,7 @@ import { ProcuraDeProdutos } from './ProcuraDeProdutos';
 import { Recibo } from './Recibo';
 import { useCarrinho } from './useCarrinho';
 import { novoIdDeVenda, useRegistarVenda } from './useRegistarVenda';
+import { vendaLocal } from './vendaLocal';
 
 /**
  * O balcão: procurar produto, escolher nível, carrinho, desconto, pagamento,
@@ -20,6 +23,10 @@ import { novoIdDeVenda, useRegistarVenda } from './useRegistarVenda';
 export function EcraDePontoDeVenda() {
   const [procura, setProcura] = useState('');
   const [vendaFeita, setVendaFeita] = useState<Venda | null>(null);
+  // A venda ficou neste dispositivo, à espera de ligação.
+  const [porEnviar, setPorEnviar] = useState(false);
+  const [erroLocal, setErroLocal] = useState<unknown>(null);
+  const { atualizarContagem } = useSincronizacao();
 
   // Catálogo completo (sem filtro) para saber o stock de tudo o que está no
   // carrinho, mesmo depois de a procura mudar.
@@ -36,17 +43,38 @@ export function EcraDePontoDeVenda() {
   const carrinho = useCarrinho(stockPorProduto);
   const registar = useRegistarVenda();
 
-  function confirmar() {
-    registar.mutate(carrinho.paraPedido(novoIdDeVenda()), {
-      onSuccess: (venda) => {
-        setVendaFeita(venda);
-        carrinho.limpar();
-        setProcura('');
-      },
-    });
+  async function confirmar() {
+    const pedido = carrinho.paraPedido(novoIdDeVenda());
+    const linhas = carrinho.linhas;
+    const totais = {
+      subtotal: carrinho.subtotal,
+      total: carrinho.total,
+      troco: carrinho.troco,
+    };
+    setErroLocal(null);
+
+    try {
+      const venda = await registar.mutateAsync(pedido);
+      setVendaFeita(venda);
+      setPorEnviar(false);
+    } catch (erro) {
+      // Sem ligação, a venda não se perde: fica na fila com o id que já tem e
+      // o cliente leva o recibo à mesma.
+      if (!(erro instanceof ErroDeRede)) {
+        setErroLocal(erro);
+        return;
+      }
+      await juntarAFila('venda', pedido);
+      await atualizarContagem();
+      setVendaFeita(vendaLocal(pedido, linhas, totais));
+      setPorEnviar(true);
+    }
+
+    carrinho.limpar();
+    setProcura('');
   }
 
-  const erro = registar.error;
+  const erro = erroLocal ?? (registar.error instanceof ErroDeRede ? null : registar.error);
   const stockInsuficienteNoServidor = erro instanceof ErroDaApiError && erro.eStockInsuficiente;
 
   return (
@@ -80,11 +108,13 @@ export function EcraDePontoDeVenda() {
         <PainelDePagamento
           carrinho={carrinho}
           aConfirmar={registar.isPending}
-          aoConfirmar={confirmar}
+          aoConfirmar={() => void confirmar()}
         />
       </aside>
 
-      {vendaFeita && <Recibo venda={vendaFeita} aoFechar={() => setVendaFeita(null)} />}
+      {vendaFeita && (
+        <Recibo venda={vendaFeita} porEnviar={porEnviar} aoFechar={() => setVendaFeita(null)} />
+      )}
     </section>
   );
 }

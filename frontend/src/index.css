@@ -820,3 +820,46 @@ h2 {
   font-size: 0.8125rem;
   font-weight: 600;
 }
+
+/* ------------------------------------------------- estado da ligação */
+
+.ligacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ligacao--offline {
+  background: var(--alerta);
+  color: #16181d;
+}
+
+.ligacao--pendente {
+  background: var(--fundo-cartao);
+  color: var(--texto-suave);
+  border-bottom: 1px solid var(--borda);
+}
+
+.ligacao .botao {
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+}
+
+.rodape {
+  margin-top: auto;
+  padding: 1.5rem 1rem 2rem;
+  border-top: 1px solid var(--borda);
+  color: var(--texto-suave);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.rodape p {
+  max-width: 44rem;
+  margin: 0 auto 0.375rem;
+}

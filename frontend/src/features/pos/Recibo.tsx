@@ -14,14 +14,29 @@ const DATA_E_HORA = new Intl.DateTimeFormat('pt-PT', {
  * Mostra o que o backend devolveu — não o que o carrinho calculou. É a conta
  * que ficou gravada.
  */
-export function Recibo({ venda, aoFechar }: { venda: Venda; aoFechar: () => void }) {
+export function Recibo({
+  venda,
+  porEnviar = false,
+  aoFechar,
+}: {
+  venda: Venda;
+  /** Venda guardada no dispositivo, ainda por enviar ao servidor. */
+  porEnviar?: boolean;
+  aoFechar: () => void;
+}) {
   return (
     <div className="recibo-fundo" role="dialog" aria-modal="true" aria-labelledby="recibo-titulo">
       <div className="cartao recibo">
         <h2 id="recibo-titulo" className="recibo__titulo">
-          Venda registada
+          {porEnviar ? 'Venda guardada' : 'Venda registada'}
         </h2>
         <p className="recibo__data">{DATA_E_HORA.format(new Date(venda.criadoEm))}</p>
+
+        {porEnviar && (
+          <p className="aviso aviso--alerta">
+            Guardada neste dispositivo. É enviada assim que houver ligação.
+          </p>
+        )}
 
         <ul className="recibo__linhas">
           {venda.itens.map((item) => (

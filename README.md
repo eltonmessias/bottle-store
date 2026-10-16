@@ -132,6 +132,27 @@ Supabase mas sem perfil recebe 401 `PERFIL_NAO_REGISTADO`. Duas exceções contr
 Para dar acesso a um funcionário: o dono cria o utilizador em *Authentication → Users* no
 Supabase, copia o `id` e faz `POST /api/profiles` com `{ id, nome, papel }`.
 
+### Offline e sincronização
+
+A app é uma PWA: depois da primeira visita, o service worker guarda os ficheiros e ela
+abre sem internet. Os dados seguem duas vias:
+
+- **Leituras** (produtos, stock, relatórios) — a cache do TanStack Query é gravada em
+  IndexedDB, por isso a app abre com os últimos dados conhecidos mesmo sem ligação.
+- **Escritas** (vendas, entradas de stock) — quando a rede falha, a operação entra numa
+  fila em IndexedDB com o `uuid` que já tinha. A fila é enviada pela ordem de criação
+  quando a ligação volta; como o id não muda, o backend faz upsert e nunca duplica.
+
+Uma recusa do servidor (ex.: stock insuficiente) não é falha de rede: essa operação fica
+marcada como recusada, deixa de ser tentada e espera decisão do utilizador. Um 401/403 é
+tratado como temporário — volta a ser tentado quando a sessão voltar.
+
+**Limites honestos** (também escritos no rodapé da própria app):
+
+- A primeira abertura em cada dispositivo precisa de internet.
+- Se a app for totalmente fechada sem ligação, pode não reabrir até haver rede.
+  Recomendação: manter a app aberta no dispositivo do balcão.
+
 ### Convenções dos relatórios
 
 - Um **dia de vendas** é o dia no fuso `Africa/Maputo`, não em UTC.
@@ -155,4 +176,4 @@ Supabase, copia o `id` e faz `POST /api/profiles` com `{ id, nome, papel }`.
 - [x] **Fase 6** — frontend base: router, api client, `formatMT`, login
 - [x] **Fase 7** — frontend: ponto de venda
 - [x] **Fase 8** — frontend: produtos/stock e relatórios
-- [ ] **Fase 9** — offline/PWA: IndexedDB, fila de sincronização, service worker
+- [x] **Fase 9** — offline/PWA: IndexedDB, fila de sincronização, service worker

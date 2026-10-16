@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Bottle Store">
+  <rect width="512" height="512" rx="96" fill="#2f9e63"/>
+  <path fill="#ffffff" d="M224 64h64v56c0 14 5 27 15 37l25 26c16 17 24 39 24 62v179c0 13-11 24-24 24H184c-13 0-24-11-24-24V245c0-23 8-45 24-62l25-26c10-10 15-23 15-37V64z"/>
+  <rect x="160" y="300" width="192" height="148" rx="16" fill="#2f9e63"/>
+</svg>

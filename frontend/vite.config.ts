@@ -1,8 +1,38 @@
 import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['favicon.svg', 'icone.svg'],
+      manifest: {
+        name: 'Bottle Store — Gestão e Vendas',
+        short_name: 'Bottle Store',
+        description: 'Registo de vendas e controlo de stock da loja.',
+        lang: 'pt',
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#0f1117',
+        theme_color: '#2f9e63',
+        icons: [
+          { src: 'icone.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+          { src: 'icone.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        // Só os ficheiros da app. Os dados vêm da API e ficam na base local,
+        // por isso não se guardam respostas da API em cache do service worker.
+        globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        navigateFallback: '/index.html',
+        cleanupOutdatedCaches: true,
+      },
+    }),
+  ],
   server: {
     port: 5173,
   },

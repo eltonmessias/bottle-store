@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { App } from './app/App.tsx';
 import { Providers } from './app/Providers.tsx';
 import './index.css';
+import { registarServiceWorker } from './sw-registo.ts';
 
 const elementoRaiz = document.getElementById('root');
 if (!elementoRaiz) {
@@ -19,3 +20,5 @@ createRoot(elementoRaiz).render(
     </BrowserRouter>
   </StrictMode>,
 );
+
+registarServiceWorker();

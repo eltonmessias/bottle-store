@@ -2,14 +2,30 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ErroDeRede } from '../../lib/api';
 import type { Pagina, Produto, Venda } from '../../types/dominio';
 import { EcraDePontoDeVenda } from './EcraDePontoDeVenda';
 
 // A API é simulada: o que se testa aqui é o ecrã, não a rede.
-const { pedir } = vi.hoisted(() => ({ pedir: vi.fn() }));
+const { pedir, juntarAFila, atualizarContagem } = vi.hoisted(() => ({
+  pedir: vi.fn(),
+  juntarAFila: vi.fn(),
+  atualizarContagem: vi.fn(),
+}));
 vi.mock('../../lib/api', async (original) => ({
   ...(await original<typeof import('../../lib/api')>()),
   pedir,
+}));
+vi.mock('../../sync/outbox', () => ({ juntarAFila }));
+vi.mock('../../sync/useSincronizacao', () => ({
+  useSincronizacao: () => ({
+    online: true,
+    porEnviar: 0,
+    recusadas: 0,
+    aSincronizar: false,
+    sincronizarAgora: vi.fn(),
+    atualizarContagem,
+  }),
 }));
 
 const CIGARROS: Produto = {
@@ -96,6 +112,10 @@ async function juntarUmaCaixa(utilizador: ReturnType<typeof userEvent.setup>) {
 describe('Ecrã de ponto de venda', () => {
   beforeEach(() => {
     pedir.mockReset();
+    juntarAFila.mockReset();
+    juntarAFila.mockResolvedValue(undefined);
+    atualizarContagem.mockReset();
+    atualizarContagem.mockResolvedValue(undefined);
   });
 
   it('mostra os produtos com os seus níveis e preços', async () => {
@@ -242,6 +262,47 @@ describe('Ecrã de ponto de venda', () => {
     await utilizador.click(await screen.findByRole('button', { name: 'Nova venda' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByText(/Carrinho vazio/)).toBeInTheDocument();
+  });
+
+  it('sem ligação, guarda a venda na fila e dá o recibo à mesma', async () => {
+    const utilizador = userEvent.setup();
+    mostrar();
+    // O catálogo já carregou; a venda é que vai falhar por falta de rede.
+    await juntarUmaCaixa(utilizador);
+    pedir.mockRejectedValueOnce(new ErroDeRede());
+
+    await utilizador.type(screen.getByLabelText('Valor recebido (MT)'), '10000');
+    await utilizador.click(screen.getByRole('button', { name: /Confirmar venda/ }));
+
+    const recibo = await screen.findByRole('dialog');
+    expect(within(recibo).getByText('Venda guardada')).toBeInTheDocument();
+    expect(within(recibo).getByText(/É enviada assim que houver ligação/)).toBeInTheDocument();
+    // O total e o troco saem na mesma, calculados no dispositivo.
+    // (8 000,00 MT aparece na linha e no total; basta ver o total.)
+    const total = within(recibo).getByText('Total').closest('div') as HTMLElement;
+    expect(within(total).getByText('8 000,00 MT')).toBeInTheDocument();
+    const troco = within(recibo).getByText('Troco').closest('div') as HTMLElement;
+    expect(within(troco).getByText('2 000,00 MT')).toBeInTheDocument();
+
+    // Foi para a fila com o mesmo id que o pedido levava.
+    expect(juntarAFila).toHaveBeenCalledWith(
+      'venda',
+      expect.objectContaining({ valorRecebido: 10000 }),
+    );
+    expect(atualizarContagem).toHaveBeenCalled();
+  });
+
+  it('sem ligação, o carrinho fica limpo para a venda seguinte', async () => {
+    const utilizador = userEvent.setup();
+    mostrar();
+    await juntarUmaCaixa(utilizador);
+    pedir.mockRejectedValueOnce(new ErroDeRede());
+
+    await utilizador.type(screen.getByLabelText('Valor recebido (MT)'), '10000');
+    await utilizador.click(screen.getByRole('button', { name: /Confirmar venda/ }));
+    await utilizador.click(await screen.findByRole('button', { name: 'Nova venda' }));
+
     expect(screen.getByText(/Carrinho vazio/)).toBeInTheDocument();
   });
 });
