@@ -1,0 +1,247 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Pagina, Produto, Venda } from '../../types/dominio';
+import { EcraDePontoDeVenda } from './EcraDePontoDeVenda';
+
+// A API é simulada: o que se testa aqui é o ecrã, não a rede.
+const { pedir } = vi.hoisted(() => ({ pedir: vi.fn() }));
+vi.mock('../../lib/api', async (original) => ({
+  ...(await original<typeof import('../../lib/api')>()),
+  pedir,
+}));
+
+const CIGARROS: Produto = {
+  id: 'cigarros',
+  nome: 'Cigarros SM',
+  categoriaId: null,
+  categoriaNome: null,
+  unidadeBase: 'unidade',
+  stockInicial: 1000,
+  stockMinimo: 100,
+  ativo: true,
+  stockAtual: 1000,
+  abaixoDoMinimo: false,
+  niveis: [
+    { id: 'caixa', nome: 'Caixa', fatorBase: 200, precoCompra: 7000, precoVenda: 8000, ordem: 2 },
+    { id: 'unidade', nome: 'Unidade', fatorBase: 1, precoCompra: 35, precoVenda: 50, ordem: 1 },
+  ],
+};
+
+function catalogo(produtos: Produto[]): Pagina<Produto> {
+  return { conteudo: produtos, pagina: 0, tamanho: 200, total: produtos.length, totalPaginas: 1 };
+}
+
+/** Venda como o backend a devolve: 1 caixa, em dinheiro, com troco. */
+const VENDA_GRAVADA: Venda = {
+  id: 'venda-1',
+  subtotal: 8000,
+  desconto: 0,
+  total: 8000,
+  formaPagamento: 'dinheiro',
+  formaPagamentoNome: 'Dinheiro',
+  valorRecebido: 10000,
+  troco: 2000,
+  estado: 'ativa',
+  lucro: 1000,
+  criadoPor: null,
+  criadoEm: '2026-10-16T10:30:00Z',
+  itens: [
+    {
+      id: 'item-1',
+      produtoId: 'cigarros',
+      produtoNome: 'Cigarros SM',
+      nivelId: 'caixa',
+      nivelNome: 'Caixa',
+      fatorBase: 200,
+      quantidade: 1,
+      precoVenda: 8000,
+      precoCompra: 7000,
+      totalLinha: 8000,
+      lucroLinha: 1000,
+    },
+  ],
+};
+
+function mostrar(produtos: Produto[] = [CIGARROS]) {
+  pedir.mockImplementation((caminho: string, opcoes?: { metodo?: string }) => {
+    if (caminho === '/products') {
+      return Promise.resolve(catalogo(produtos));
+    }
+    if (caminho === '/sales' && opcoes?.metodo === 'POST') {
+      return Promise.resolve(VENDA_GRAVADA);
+    }
+    throw new Error(`Caminho não simulado: ${caminho}`);
+  });
+
+  const cache = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+
+  render(
+    <QueryClientProvider client={cache}>
+      <EcraDePontoDeVenda />
+    </QueryClientProvider>,
+  );
+}
+
+/** Põe uma caixa no carrinho. */
+async function juntarUmaCaixa(utilizador: ReturnType<typeof userEvent.setup>) {
+  const produto = await screen.findByRole('heading', { name: 'Cigarros SM' });
+  const cartao = produto.closest('li');
+  await utilizador.click(within(cartao as HTMLElement).getByRole('button', { name: /Caixa/ }));
+}
+
+describe('Ecrã de ponto de venda', () => {
+  beforeEach(() => {
+    pedir.mockReset();
+  });
+
+  it('mostra os produtos com os seus níveis e preços', async () => {
+    mostrar();
+
+    expect(await screen.findByRole('heading', { name: 'Cigarros SM' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Caixa/ })).toHaveTextContent('8');
+    expect(screen.getByRole('button', { name: /Unidade/ })).toHaveTextContent('50,00 MT');
+  });
+
+  it('começa com o carrinho vazio', async () => {
+    mostrar();
+
+    expect(await screen.findByText(/Carrinho vazio/)).toBeInTheDocument();
+  });
+
+  it('junta um nível ao carrinho e mostra o total', async () => {
+    const utilizador = userEvent.setup();
+    mostrar();
+
+    await juntarUmaCaixa(utilizador);
+
+    const venda = screen.getByRole('complementary', { name: 'Venda em curso' });
+    expect(within(venda).getByText('Cigarros SM')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Confirmar venda/ })).toHaveTextContent(
+      '8 000,00 MT',
+    );
+  });
+
+  it('aumenta a quantidade e o total acompanha', async () => {
+    const utilizador = userEvent.setup();
+    mostrar();
+    await juntarUmaCaixa(utilizador);
+
+    await utilizador.click(screen.getByRole('button', { name: /Mais um Caixa/ }));
+
+    expect(screen.getByRole('button', { name: /Confirmar venda/ })).toHaveTextContent(
+      '16 000,00 MT',
+    );
+  });
+
+  it('aplica o desconto ao total', async () => {
+    const utilizador = userEvent.setup();
+    mostrar();
+    await juntarUmaCaixa(utilizador);
+
+    await utilizador.type(screen.getByLabelText('Desconto (MT)'), '500');
+
+    expect(screen.getByRole('button', { name: /Confirmar venda/ })).toHaveTextContent(
+      '7 500,00 MT',
+    );
+  });
+
+  it('em dinheiro, mostra o troco', async () => {
+    const utilizador = userEvent.setup();
+    mostrar();
+    await juntarUmaCaixa(utilizador);
+
+    await utilizador.type(screen.getByLabelText('Valor recebido (MT)'), '10000');
+
+    const troco = screen.getByText('Troco').closest('div');
+    expect(within(troco as HTMLElement).getByText('2 000,00 MT')).toBeInTheDocument();
+  });
+
+  it('em M-Pesa, o valor recebido desaparece', async () => {
+    const utilizador = userEvent.setup();
+    mostrar();
+    await juntarUmaCaixa(utilizador);
+
+    await utilizador.click(screen.getByRole('button', { name: 'M-Pesa' }));
+
+    expect(screen.queryByLabelText('Valor recebido (MT)')).not.toBeInTheDocument();
+  });
+
+  it('não deixa confirmar sem dinheiro suficiente', async () => {
+    const utilizador = userEvent.setup();
+    mostrar();
+    await juntarUmaCaixa(utilizador);
+
+    await utilizador.type(screen.getByLabelText('Valor recebido (MT)'), '100');
+
+    expect(screen.getByRole('button', { name: /Confirmar venda/ })).toBeDisabled();
+    expect(screen.getByText(/Faltam/)).toBeInTheDocument();
+  });
+
+  it('não deixa escolher um nível que nem cabe no stock', async () => {
+    // Só há 150 unidades: uma caixa (200) não cabe.
+    mostrar([{ ...CIGARROS, stockAtual: 150 }]);
+
+    expect(await screen.findByRole('button', { name: /Caixa/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Unidade/ })).toBeEnabled();
+  });
+
+  it('avisa quando as linhas juntas passam o stock, antes de enviar', async () => {
+    const utilizador = userEvent.setup();
+    // 250 unidades: a caixa (200) cabe, mas mais 60 unidades já não.
+    mostrar([{ ...CIGARROS, stockAtual: 250 }]);
+
+    await juntarUmaCaixa(utilizador);
+    const unidade = screen.getByRole('button', { name: /Unidade/ });
+    for (let vez = 0; vez < 60; vez += 1) {
+      await utilizador.click(unidade);
+    }
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /Stock insuficiente para Cigarros SM/,
+    );
+    expect(screen.getByRole('button', { name: /Confirmar venda/ })).toBeDisabled();
+    expect(pedir).not.toHaveBeenCalledWith('/sales', expect.anything());
+  });
+
+  it('regista a venda e mostra o recibo', async () => {
+    const utilizador = userEvent.setup();
+    mostrar();
+    await juntarUmaCaixa(utilizador);
+
+    await utilizador.type(screen.getByLabelText('Valor recebido (MT)'), '10000');
+    await utilizador.click(screen.getByRole('button', { name: /Confirmar venda/ }));
+
+    const recibo = await screen.findByRole('dialog');
+    expect(within(recibo).getByText('Venda registada')).toBeInTheDocument();
+    expect(within(recibo).getByText('Dinheiro')).toBeInTheDocument();
+    expect(within(recibo).getByText('2 000,00 MT')).toBeInTheDocument();
+
+    // O pedido levou o id gerado no cliente e o valor recebido.
+    const [, opcoes] = pedir.mock.calls.find(([caminho]) => caminho === '/sales') as [
+      string,
+      { corpo: { id: string; valorRecebido: number; itens: unknown[] } },
+    ];
+    expect(opcoes.corpo.id).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(opcoes.corpo.valorRecebido).toBe(10000);
+    expect(opcoes.corpo.itens).toEqual([
+      { produtoId: 'cigarros', nivelId: 'caixa', quantidade: 1 },
+    ]);
+  });
+
+  it('depois do recibo, o carrinho fica pronto para a venda seguinte', async () => {
+    const utilizador = userEvent.setup();
+    mostrar();
+    await juntarUmaCaixa(utilizador);
+    await utilizador.type(screen.getByLabelText('Valor recebido (MT)'), '10000');
+    await utilizador.click(screen.getByRole('button', { name: /Confirmar venda/ }));
+
+    await utilizador.click(await screen.findByRole('button', { name: 'Nova venda' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByText(/Carrinho vazio/)).toBeInTheDocument();
+  });
+});

@@ -352,3 +352,271 @@ h2 {
   color: var(--texto-suave);
   font-size: 0.9375rem;
 }
+
+/* ------------------------------------------------------------------ balcão */
+
+/* Uma coluna no telemóvel; em ecrã largo, catálogo à esquerda e venda à
+   direita, com a venda sempre à vista. */
+.balcao {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (min-width: 60rem) {
+  .balcao {
+    grid-template-columns: 1fr 22rem;
+    align-items: start;
+  }
+
+  .balcao__venda {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+.balcao__coluna {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.balcao__procura {
+  display: grid;
+  gap: 1rem;
+}
+
+.resultados {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.niveis-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.nivel-botao {
+  display: grid;
+  gap: 0.125rem;
+  text-align: left;
+  min-width: 7rem;
+}
+
+.nivel-botao__nome {
+  font-weight: 600;
+}
+
+.nivel-botao__preco {
+  font-size: 0.875rem;
+  color: var(--texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- carrinho */
+
+.carrinho {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.carrinho__linhas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.carrinho__linha {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.625rem;
+  background: var(--fundo-cartao);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+}
+
+.carrinho__descricao {
+  display: grid;
+  grid-column: 1 / -1;
+}
+
+.carrinho__produto {
+  font-weight: 600;
+}
+
+.carrinho__nivel {
+  font-size: 0.8125rem;
+  color: var(--texto-suave);
+}
+
+.carrinho__quantidade {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.carrinho__campo {
+  width: 3.5rem;
+  text-align: center;
+  font: inherit;
+  padding: 0.375rem;
+  color: var(--texto);
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+}
+
+.carrinho__total {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  margin-left: auto;
+}
+
+.botao--quadrado {
+  min-width: 2.75rem;
+  padding: 0.5rem;
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+/* --------------------------------------------------------------- pagamento */
+
+.pagamento {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.totais {
+  margin: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.totais__linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.totais__linha dt,
+.totais__linha dd {
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+.totais__linha--destaque dt,
+.totais__linha--destaque dd {
+  color: var(--texto);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.formas {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.formas__botoes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+}
+
+.botao--grande {
+  min-height: 3.25rem;
+  font-size: 1.0625rem;
+}
+
+/* ------------------------------------------------------------------ recibo */
+
+.recibo-fundo {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 60%);
+  z-index: 10;
+}
+
+.recibo {
+  width: 100%;
+  max-width: 24rem;
+  max-height: 90vh;
+  overflow-y: auto;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.recibo__titulo {
+  margin: 0;
+}
+
+.recibo__data {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+.recibo__linhas {
+  list-style: none;
+  margin: 0;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--borda);
+  border-bottom: 1px solid var(--borda);
+  display: grid;
+  gap: 0.375rem;
+}
+
+.recibo__linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.recibo__nivel {
+  color: var(--texto-suave);
+}
+
+.recibo__botoes {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.recibo__botoes .botao {
+  flex: 1;
+}
+
+/* No papel só interessa o recibo. */
+@media print {
+  .barra,
+  .balcao__coluna,
+  .recibo__botoes {
+    display: none;
+  }
+
+  .recibo-fundo {
+    position: static;
+    background: none;
+    padding: 0;
+  }
+
+  .recibo {
+    max-width: none;
+    border: 0;
+  }
+}

@@ -153,6 +153,6 @@ Supabase, copia o `id` e faz `POST /api/profiles` com `{ id, nome, papel }`.
 - [x] **Fase 4** — backend: relatórios e export CSV
 - [x] **Fase 5** — autenticação com Supabase Auth (JWT/JWKS) e papéis
 - [x] **Fase 6** — frontend base: router, api client, `formatMT`, login
-- [ ] **Fase 7** — frontend: ponto de venda
+- [x] **Fase 7** — frontend: ponto de venda
 - [ ] **Fase 8** — frontend: produtos/stock e relatórios
 - [ ] **Fase 9** — offline/PWA: IndexedDB, fila de sincronização, service worker

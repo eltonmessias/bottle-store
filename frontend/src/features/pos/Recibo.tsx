@@ -1,0 +1,82 @@
+import { formatMT, formatarQuantidade } from '../../lib/moeda';
+import type { Venda } from '../../types/dominio';
+
+/** Data e hora como se lê em Moçambique. */
+const DATA_E_HORA = new Intl.DateTimeFormat('pt-PT', {
+  dateStyle: 'short',
+  timeStyle: 'short',
+  timeZone: 'Africa/Maputo',
+});
+
+/**
+ * Recibo da venda, no ecrã.
+ *
+ * Mostra o que o backend devolveu — não o que o carrinho calculou. É a conta
+ * que ficou gravada.
+ */
+export function Recibo({ venda, aoFechar }: { venda: Venda; aoFechar: () => void }) {
+  return (
+    <div className="recibo-fundo" role="dialog" aria-modal="true" aria-labelledby="recibo-titulo">
+      <div className="cartao recibo">
+        <h2 id="recibo-titulo" className="recibo__titulo">
+          Venda registada
+        </h2>
+        <p className="recibo__data">{DATA_E_HORA.format(new Date(venda.criadoEm))}</p>
+
+        <ul className="recibo__linhas">
+          {venda.itens.map((item) => (
+            <li key={item.id} className="recibo__linha">
+              <span>
+                {formatarQuantidade(item.quantidade)} × {item.produtoNome}
+                <span className="recibo__nivel"> ({item.nivelNome})</span>
+              </span>
+              <span>{formatMT(item.totalLinha)}</span>
+            </li>
+          ))}
+        </ul>
+
+        <dl className="totais">
+          <div className="totais__linha">
+            <dt>Subtotal</dt>
+            <dd>{formatMT(venda.subtotal)}</dd>
+          </div>
+          {venda.desconto > 0 && (
+            <div className="totais__linha">
+              <dt>Desconto</dt>
+              <dd>−{formatMT(venda.desconto)}</dd>
+            </div>
+          )}
+          <div className="totais__linha totais__linha--destaque">
+            <dt>Total</dt>
+            <dd>{formatMT(venda.total)}</dd>
+          </div>
+          <div className="totais__linha">
+            <dt>Pagamento</dt>
+            <dd>{venda.formaPagamentoNome}</dd>
+          </div>
+          {venda.formaPagamento === 'dinheiro' && (
+            <>
+              <div className="totais__linha">
+                <dt>Recebido</dt>
+                <dd>{formatMT(venda.valorRecebido)}</dd>
+              </div>
+              <div className="totais__linha totais__linha--destaque">
+                <dt>Troco</dt>
+                <dd>{formatMT(venda.troco)}</dd>
+              </div>
+            </>
+          )}
+        </dl>
+
+        <div className="recibo__botoes">
+          <button type="button" className="botao" onClick={() => window.print()}>
+            Imprimir
+          </button>
+          <button type="button" className="botao botao--principal" autoFocus onClick={aoFechar}>
+            Nova venda
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
