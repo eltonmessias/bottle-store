@@ -1,16 +1,21 @@
 package com.bottlestore;
 
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Teste de fumo da Fase 0: garante que o modulo compila e os testes correm.
- * O arranque do contexto com Postgres (Testcontainers) entra na Fase 1,
- * quando existir a migracao V1__schema.sql.
- */
-class BackendApplicationTests {
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
+
+@DisplayName("Arranque da aplicacao")
+class BackendApplicationTests extends TesteIntegracaoBase {
+
+    @Autowired
+    private ApplicationContext contexto;
 
     @Test
-    void contextoDeTestesArranca() {
-        // Sem asserts: valida apenas a infraestrutura de build e testes.
+    @DisplayName("o contexto arranca e as migracoes do Flyway sao aplicadas")
+    void contextoArranca() {
+        assertThat(contexto).isNotNull();
     }
 }
