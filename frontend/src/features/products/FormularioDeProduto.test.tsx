@@ -162,4 +162,52 @@ describe('FormularioDeProduto', () => {
 
     expect(screen.getByLabelText(/Stock inicial/)).toBeDisabled();
   });
+
+  it('a unidade base escolhe-se numa lista, não se escreve', async () => {
+    const utilizador = userEvent.setup();
+    const { aoGravar } = mostrar();
+
+    const unidade = screen.getByLabelText('Unidade base');
+    expect(unidade.tagName).toBe('SELECT');
+
+    await escrever(utilizador, 'Nome do produto', 'Castle Lite');
+    await utilizador.selectOptions(unidade, 'embalagem');
+    await escrever(utilizador, 'Nome', 'Caixa');
+    await escrever(utilizador, 'Vale (unidades base)', '4');
+    await utilizador.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(aoGravar).toHaveBeenCalledWith(
+      expect.objectContaining({ nome: 'Castle Lite', unidadeBase: 'embalagem' }),
+    );
+  });
+
+  it('para o que está fora da lista, abre um campo para escrever', async () => {
+    const utilizador = userEvent.setup();
+    const { aoGravar } = mostrar();
+
+    await utilizador.selectOptions(screen.getByLabelText('Unidade base'), '__outra__');
+
+    const livre = screen.getByLabelText('Escreva a unidade base');
+    await utilizador.type(livre, 'barril');
+
+    await escrever(utilizador, 'Nome do produto', 'Cerveja de pressão');
+    await escrever(utilizador, 'Nome', 'Barril');
+    await escrever(utilizador, 'Vale (unidades base)', '1');
+    await utilizador.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(aoGravar).toHaveBeenCalledWith(expect.objectContaining({ unidadeBase: 'barril' }));
+  });
+
+  it('a editar, uma unidade fora da lista aparece já no campo livre', () => {
+    mostrar({ ...CIGARROS, unidadeBase: 'barril' });
+
+    expect(screen.getByLabelText('Escreva a unidade base')).toHaveValue('barril');
+  });
+
+  it('os nomes dos níveis vêm com sugestões', () => {
+    mostrar();
+
+    expect(screen.getAllByLabelText('Nome')[0]).toHaveAttribute('list', 'nomes-de-nivel');
+    expect(document.querySelectorAll('#nomes-de-nivel option').length).toBeGreaterThan(5);
+  });
 });

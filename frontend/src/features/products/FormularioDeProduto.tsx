@@ -1,8 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useFieldArray, useForm } from 'react-hook-form';
+import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Aviso } from '../../components/Aviso';
+import { CampoDeUnidade } from '../../components/CampoDeUnidade';
 import { mensagemDoErro } from '../../lib/api';
+import { NOMES_DE_NIVEL } from '../../lib/unidades';
 import type { Produto, ProdutoParaGravar } from '../../types/dominio';
 import { useCategorias } from './useCategorias';
 
@@ -142,15 +144,17 @@ export function FormularioDeProduto({
           </select>
         </label>
 
-        <label className="campo">
-          <span className="campo__etiqueta">Unidade base</span>
-          <input
-            {...register('unidadeBase')}
-            placeholder="unidade"
-            aria-invalid={Boolean(errors.unidadeBase)}
-          />
-          {errors.unidadeBase && <span className="campo__erro">{errors.unidadeBase.message}</span>}
-        </label>
+        <Controller
+          name="unidadeBase"
+          control={control}
+          render={({ field }) => (
+            <CampoDeUnidade
+              valor={field.value ?? ''}
+              erro={errors.unidadeBase?.message}
+              aoMudar={field.onChange}
+            />
+          )}
+        />
       </div>
 
       <div className="formulario__par">
@@ -184,6 +188,13 @@ export function FormularioDeProduto({
         </label>
       </div>
 
+      {/* Sugestões para os nomes dos níveis: escolhe-se ou escreve-se. */}
+      <datalist id="nomes-de-nivel">
+        {NOMES_DE_NIVEL.map((nome) => (
+          <option key={nome} value={nome} />
+        ))}
+      </datalist>
+
       <fieldset className="niveis-campos">
         <legend className="campo__etiqueta">Níveis de venda (1 a 3)</legend>
 
@@ -193,6 +204,7 @@ export function FormularioDeProduto({
               <span className="campo__etiqueta">Nome</span>
               <input
                 {...register(`niveis.${posicao}.nome`)}
+                list="nomes-de-nivel"
                 placeholder="Caixa"
                 aria-invalid={Boolean(errors.niveis?.[posicao]?.nome)}
               />
