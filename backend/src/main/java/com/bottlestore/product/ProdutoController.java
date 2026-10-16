@@ -1,0 +1,70 @@
+package com.bottlestore.product;
+
+import com.bottlestore.common.PaginaResposta;
+import com.bottlestore.product.dto.ProdutoPedido;
+import com.bottlestore.product.dto.ProdutoResposta;
+import jakarta.validation.Valid;
+import java.util.UUID;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/products")
+public class ProdutoController {
+
+    private final ProdutoService servico;
+
+    public ProdutoController(ProdutoService servico) {
+        this.servico = servico;
+    }
+
+    /**
+     * @param ativos      por omissao devolve so os produtos ativos
+     * @param categoriaId filtro opcional por categoria
+     * @param q           procura no nome do produto
+     */
+    @GetMapping
+    public PaginaResposta<ProdutoResposta> listar(
+            @RequestParam(defaultValue = "true") boolean ativos,
+            @RequestParam(required = false) UUID categoriaId,
+            @RequestParam(required = false) String q,
+            @PageableDefault(size = 20, sort = "nome", direction = Sort.Direction.ASC)
+            Pageable paginacao) {
+        return PaginaResposta.de(servico.listar(ativos, categoriaId, q, paginacao));
+    }
+
+    @GetMapping("/{id}")
+    public ProdutoResposta porId(@PathVariable UUID id) {
+        return servico.porId(id);
+    }
+
+    @PostMapping
+    public ResponseEntity<ProdutoResposta> criar(@Valid @RequestBody ProdutoPedido pedido) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(servico.criar(pedido));
+    }
+
+    @PutMapping("/{id}")
+    public ProdutoResposta atualizar(@PathVariable UUID id,
+            @Valid @RequestBody ProdutoPedido pedido) {
+        return servico.atualizar(id, pedido);
+    }
+
+    /** Desativa o produto (nunca apaga, para o histórico de vendas se manter). */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> desativar(@PathVariable UUID id) {
+        servico.desativar(id);
+        return ResponseEntity.noContent().build();
+    }
+}

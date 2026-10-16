@@ -101,7 +101,7 @@ completa de variáveis:
 
 - [x] **Fase 0** — esqueleto do monorepo, Postgres local, README
 - [x] **Fase 1** — migração Flyway `V1__schema.sql` e vista `stock_atual`
-- [ ] **Fase 2** — backend: produtos, categorias e stock
+- [x] **Fase 2** — backend: produtos, categorias e stock
 - [ ] **Fase 3** — backend: vendas, validação de stock e cancelamento
 - [ ] **Fase 4** — backend: relatórios e export CSV
 - [ ] **Fase 5** — autenticação com Supabase Auth (JWT/JWKS) e papéis
