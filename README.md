@@ -100,7 +100,7 @@ completa de variáveis:
 ## Estado do desenvolvimento (Parte 1 — MVP)
 
 - [x] **Fase 0** — esqueleto do monorepo, Postgres local, README
-- [ ] **Fase 1** — migração Flyway `V1__schema.sql` e vista `stock_atual`
+- [x] **Fase 1** — migração Flyway `V1__schema.sql` e vista `stock_atual`
 - [ ] **Fase 2** — backend: produtos, categorias e stock
 - [ ] **Fase 3** — backend: vendas, validação de stock e cancelamento
 - [ ] **Fase 4** — backend: relatórios e export CSV
