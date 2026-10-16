@@ -1,12 +1,12 @@
 package com.bottlestore.sale;
 
+import com.bottlestore.common.Datas;
 import com.bottlestore.common.PaginaResposta;
 import com.bottlestore.sale.dto.VendaPedido;
 import com.bottlestore.sale.dto.VendaResposta;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -24,12 +24,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/sales")
 public class VendaController {
-
-    /**
-     * Fuso do negocio. Um "dia de vendas" e o dia em Maputo, nao em UTC: sem
-     * isto, as vendas do fim da tarde cairiam no dia seguinte nos relatorios.
-     */
-    public static final ZoneId FUSO_DO_NEGOCIO = ZoneId.of("Africa/Maputo");
 
     private final VendaService servico;
 
@@ -53,11 +47,11 @@ public class VendaController {
             @RequestParam(required = false) EstadoVenda estado,
             @PageableDefault(size = 20) Pageable paginacao) {
 
-        LocalDate primeiroDia = de == null ? LocalDate.now(FUSO_DO_NEGOCIO) : de;
+        LocalDate primeiroDia = de == null ? Datas.hoje() : de;
         LocalDate ultimoDia = ate == null ? primeiroDia : ate;
 
-        OffsetDateTime inicio = inicioDoDia(primeiroDia);
-        OffsetDateTime fim = inicioDoDia(ultimoDia.plusDays(1));
+        OffsetDateTime inicio = Datas.inicioDoDia(primeiroDia);
+        OffsetDateTime fim = Datas.fimDoDia(ultimoDia);
 
         return PaginaResposta.de(
                 servico.listar(inicio, fim, estado, paginacao), VendaResposta::de);
@@ -85,9 +79,5 @@ public class VendaController {
     @PostMapping("/{id}/cancel")
     public VendaResposta cancelar(@PathVariable UUID id) {
         return VendaResposta.de(servico.cancelar(id, null));
-    }
-
-    private static OffsetDateTime inicioDoDia(LocalDate dia) {
-        return dia.atStartOfDay(FUSO_DO_NEGOCIO).toOffsetDateTime();
     }
 }

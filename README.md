@@ -97,13 +97,25 @@ completa de variáveis:
 7. O `id` de `sales` e `stock_movements` é gerado no cliente (uuid) e o backend faz upsert,
    para o reenvio offline nunca duplicar.
 
+### Convenções dos relatórios
+
+- Um **dia de vendas** é o dia no fuso `Africa/Maputo`, não em UTC.
+- O **valor do stock** usa, por unidade base, o `preco_compra` do nível de maior
+  `fator_base` (é por aí que a mercadoria entra: compra-se à caixa) e o `preco_venda` do
+  nível de menor `fator_base` (é assim que se vende ao balcão).
+- Em **produtos mais vendidos**, a ordem é pela quantidade em unidades base — a única
+  medida comparável entre quem vende à caixa e quem vende à unidade. A receita por produto
+  não distribui o desconto da venda, porque não há forma justa de o repartir.
+- O **CSV** tem uma linha por item vendido, separador `;`, decimais com vírgula e BOM UTF-8,
+  para abrir direto no Excel em Português. Inclui as vendas canceladas, com o estado na linha.
+
 ## Estado do desenvolvimento (Parte 1 — MVP)
 
 - [x] **Fase 0** — esqueleto do monorepo, Postgres local, README
 - [x] **Fase 1** — migração Flyway `V1__schema.sql` e vista `stock_atual`
 - [x] **Fase 2** — backend: produtos, categorias e stock
 - [x] **Fase 3** — backend: vendas, validação de stock e cancelamento
-- [ ] **Fase 4** — backend: relatórios e export CSV
+- [x] **Fase 4** — backend: relatórios e export CSV
 - [ ] **Fase 5** — autenticação com Supabase Auth (JWT/JWKS) e papéis
 - [ ] **Fase 6** — frontend base: router, api client, `formatMT`, login
 - [ ] **Fase 7** — frontend: ponto de venda
