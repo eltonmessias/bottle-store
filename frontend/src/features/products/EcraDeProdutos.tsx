@@ -1,59 +1,190 @@
+import { useState } from 'react';
 import { Aviso } from '../../components/Aviso';
 import { Carregando } from '../../components/Carregando';
+import { Modal } from '../../components/Modal';
 import { mensagemDoErro } from '../../lib/api';
 import { formatMT, formatarQuantidade } from '../../lib/moeda';
+import type { Produto } from '../../types/dominio';
+import { useEDono } from '../auth/useSessao';
+import { FormularioDeEntrada } from './FormularioDeEntrada';
+import { FormularioDeProduto } from './FormularioDeProduto';
+import {
+  novoIdDeMovimento,
+  useDesativarProduto,
+  useGravarProduto,
+  useRegistarMovimento,
+} from './useGravarProduto';
 import { useProdutos } from './useProdutos';
 
-/**
- * Catálogo, por agora só de leitura.
- *
- * A gestão (criar, editar, entradas de stock) chega na Fase 8; este ecrã já
- * mostra os produtos, os níveis e o stock vindos da API.
- */
-export function EcraDeProdutos() {
-  const { data, isPending, error } = useProdutos();
+type Janela =
+  | { tipo: 'fechada' }
+  | { tipo: 'novo' }
+  | { tipo: 'editar'; produto: Produto }
+  | { tipo: 'entrada'; produto: Produto };
 
-  if (isPending) {
-    return <Carregando texto="A carregar os produtos…" />;
-  }
-  if (error) {
-    return <Aviso tipo="erro">{mensagemDoErro(error)}</Aviso>;
-  }
+/** Catálogo e stock: criar, editar, desativar e dar entrada de mercadoria. */
+export function EcraDeProdutos() {
+  const [procura, setProcura] = useState('');
+  const [verDesativados, setVerDesativados] = useState(false);
+  const [janela, setJanela] = useState<Janela>({ tipo: 'fechada' });
+
+  const eDono = useEDono();
+  const { data, isPending, error } = useProdutos({ procura, ativos: !verDesativados });
+  const gravar = useGravarProduto();
+  const desativar = useDesativarProduto();
+  const movimento = useRegistarMovimento();
 
   const produtos = data?.conteudo ?? [];
+  const fechar = () => setJanela({ tipo: 'fechada' });
 
   return (
-    <section>
-      <h1>Produtos</h1>
+    <section className="produtos">
+      <div className="produtos__cabecalho">
+        <h1>Produtos</h1>
+        {eDono && (
+          <button
+            type="button"
+            className="botao botao--principal"
+            onClick={() => setJanela({ tipo: 'novo' })}
+          >
+            Novo produto
+          </button>
+        )}
+      </div>
 
-      {produtos.length === 0 ? (
-        <Aviso>Ainda não há produtos. A criação de produtos chega na Fase 8.</Aviso>
-      ) : (
-        <ul className="lista">
-          {produtos.map((produto) => (
-            <li key={produto.id} className="cartao">
-              <div className="lista__cabecalho">
-                <h2 className="lista__titulo">{produto.nome}</h2>
-                <span className={produto.abaixoDoMinimo ? 'etiqueta etiqueta--alerta' : 'etiqueta'}>
-                  {formatarQuantidade(produto.stockAtual)} {produto.unidadeBase}
-                  {produto.abaixoDoMinimo ? ' · stock baixo' : ''}
-                </span>
-              </div>
+      <div className="produtos__filtros">
+        <label className="campo">
+          <span className="campo__etiqueta">Procurar</span>
+          <input
+            type="search"
+            value={procura}
+            placeholder="Nome do produto"
+            onChange={(evento) => setProcura(evento.target.value)}
+          />
+        </label>
+        <label className="caixa-de-visto">
+          <input
+            type="checkbox"
+            checked={verDesativados}
+            onChange={(evento) => setVerDesativados(evento.target.checked)}
+          />
+          Mostrar também os desativados
+        </label>
+      </div>
 
-              <ul className="niveis">
-                {produto.niveis.map((nivel) => (
-                  <li key={nivel.id} className="niveis__item">
-                    <span className="niveis__nome">{nivel.nome}</span>
-                    <span className="niveis__preco">{formatMT(nivel.precoVenda)}</span>
-                    <span className="niveis__fator">
-                      = {formatarQuantidade(nivel.fatorBase)} {produto.unidadeBase}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
+      {isPending && <Carregando texto="A carregar os produtos…" />}
+      {error && <Aviso tipo="erro">{mensagemDoErro(error)}</Aviso>}
+      {desativar.error ? <Aviso tipo="erro">{mensagemDoErro(desativar.error)}</Aviso> : null}
+
+      {!isPending && !error && produtos.length === 0 && (
+        <Aviso>
+          {procura ? `Nenhum produto encontrado para "${procura}".` : 'Ainda não há produtos.'}
+        </Aviso>
+      )}
+
+      <ul className="lista">
+        {produtos.map((produto) => (
+          <li key={produto.id} className="cartao">
+            <div className="lista__cabecalho">
+              <h2 className="lista__titulo">
+                {produto.nome}
+                {!produto.ativo && <span className="etiqueta"> · desativado</span>}
+              </h2>
+              <span className={produto.abaixoDoMinimo ? 'etiqueta etiqueta--alerta' : 'etiqueta'}>
+                {formatarQuantidade(produto.stockAtual)} {produto.unidadeBase}
+                {produto.abaixoDoMinimo && ' · stock baixo'}
+              </span>
+            </div>
+
+            {produto.categoriaNome && <p className="etiqueta">{produto.categoriaNome}</p>}
+
+            <ul className="niveis">
+              {produto.niveis.map((nivel) => (
+                <li key={nivel.id} className="niveis__item">
+                  <span className="niveis__nome">{nivel.nome}</span>
+                  <span className="niveis__preco">{formatMT(nivel.precoVenda)}</span>
+                  <span className="niveis__fator">
+                    compra {formatMT(nivel.precoCompra)} · = {formatarQuantidade(nivel.fatorBase)}{' '}
+                    {produto.unidadeBase}
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="lista__acoes">
+              <button
+                type="button"
+                className="botao"
+                onClick={() => setJanela({ tipo: 'entrada', produto })}
+              >
+                Entrada de stock
+              </button>
+              {eDono && (
+                <>
+                  <button
+                    type="button"
+                    className="botao"
+                    onClick={() => setJanela({ tipo: 'editar', produto })}
+                  >
+                    Editar
+                  </button>
+                  {produto.ativo && (
+                    <button
+                      type="button"
+                      className="botao botao--discreto"
+                      disabled={desativar.isPending}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `Desativar ${produto.nome}? Deixa de aparecer no balcão, mas o histórico mantém-se.`,
+                          )
+                        ) {
+                          desativar.mutate(produto.id);
+                        }
+                      }}
+                    >
+                      Desativar
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      {(janela.tipo === 'novo' || janela.tipo === 'editar') && (
+        <Modal
+          titulo={janela.tipo === 'novo' ? 'Novo produto' : `Editar ${janela.produto.nome}`}
+          aoFechar={fechar}
+        >
+          <FormularioDeProduto
+            produto={janela.tipo === 'editar' ? janela.produto : undefined}
+            aGravar={gravar.isPending}
+            erro={gravar.error}
+            aoCancelar={fechar}
+            aoGravar={(produto) =>
+              gravar.mutate(
+                { id: janela.tipo === 'editar' ? janela.produto.id : undefined, produto },
+                { onSuccess: fechar },
+              )
+            }
+          />
+        </Modal>
+      )}
+
+      {janela.tipo === 'entrada' && (
+        <Modal titulo="Entrada de stock" aoFechar={fechar}>
+          <FormularioDeEntrada
+            produto={janela.produto}
+            aGravar={movimento.isPending}
+            erro={movimento.error}
+            aoCancelar={fechar}
+            aoGravar={(dados) =>
+              movimento.mutate({ id: novoIdDeMovimento(), ...dados }, { onSuccess: fechar })
+            }
+          />
+        </Modal>
       )}
     </section>
   );

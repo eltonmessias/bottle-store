@@ -620,3 +620,203 @@ h2 {
     border: 0;
   }
 }
+
+/* ------------------------------------------------- produtos e relatórios */
+
+.produtos,
+.relatorios {
+  display: grid;
+  gap: 1.25rem;
+  align-content: start;
+}
+
+.produtos__cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.produtos__cabecalho h1 {
+  margin: 0;
+}
+
+.produtos__filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem 1rem;
+}
+
+.produtos__filtros .campo {
+  min-width: 11rem;
+  flex: 1;
+}
+
+.caixa-de-visto {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-size: 0.9375rem;
+  color: var(--texto-suave);
+}
+
+.atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.lista__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.875rem;
+}
+
+/* ------------------------------------------------------------- formulários */
+
+.formulario {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.formulario__par {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.875rem;
+}
+
+.formulario__nota {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--texto-suave);
+}
+
+.formulario__botoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.niveis-campos {
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 0.875rem;
+  margin: 0;
+  display: grid;
+  gap: 0.875rem;
+}
+
+.nivel-campo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.625rem;
+  padding-bottom: 0.875rem;
+  border-bottom: 1px solid var(--borda);
+}
+
+.nivel-campo:last-of-type {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+/* ------------------------------------------------------------------- modal */
+
+.modal-fundo {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 60%);
+  z-index: 10;
+}
+
+.modal {
+  width: 100%;
+  max-width: 34rem;
+  max-height: 90vh;
+  overflow-y: auto;
+  display: grid;
+  gap: 1rem;
+}
+
+.modal__cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.modal__titulo {
+  margin: 0;
+}
+
+/* -------------------------------------------------------------- relatórios */
+
+.cartoes-resumo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+}
+
+.resumo {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.875rem;
+  background: var(--fundo-cartao);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+}
+
+.resumo--destaque {
+  border-color: var(--realce);
+}
+
+.resumo__titulo {
+  font-size: 0.8125rem;
+  color: var(--texto-suave);
+}
+
+.resumo__valor {
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  /* Em telemóvel a tabela rola de lado em vez de espremer as colunas. */
+  display: block;
+  overflow-x: auto;
+}
+
+.tabela__legenda {
+  text-align: left;
+  color: var(--texto-suave);
+  font-size: 0.8125rem;
+  padding-bottom: 0.375rem;
+}
+
+.tabela th,
+.tabela td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--borda);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tabela td {
+  font-variant-numeric: tabular-nums;
+}
+
+.tabela thead th {
+  color: var(--texto-suave);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
