@@ -1,0 +1,468 @@
+
+Prompt — Sistema de Gestão e Vendas (Bottle Store)
+Oct 16, 2026 · @Elton
+Especificação completa para construir um sistema de gestão e vendas para uma bottle store, com frontend em React, backend em Spring Boot e base de dados PostgreSQL (Supabase). O documento serve tanto para entregar a um programador como para usar como prompt numa ferramenta de IA de desenvolvimento. Idioma: Português. Moeda: Metical (MT).
+Como usar este prompt
+Este documento é a especificação de um produto, não código. Serve dois caminhos: entregar a um programador, ou colar numa ferramenta de IA de desenvolvimento (Claude Code, Cursor, etc.) para gerar o projeto.
+Com uma IA de código, trabalhe por fases e não peça tudo de uma vez:
+1. Comece pela base de dados (secção "Modelo de domínio e base de dados") — crie as migrações primeiro.
+2. Depois o backend Spring Boot (entidades, repositórios, serviços, controladores), uma área de cada vez.
+3. Depois o frontend React, ecrã a ecrã, começando pelo ponto de venda.
+4. Só então o offline/PWA e a sincronização.
+Regras para quem implementa:
+• Respeite as "Regras de negócio críticas" à risca — são a parte onde é fácil errar (stock e lucro).
+• Entregue a Parte 1 (MVP) completa e testável antes de começar a Parte 2.
+• Idioma de toda a interface e mensagens: Português. Moeda: Metical, apresentada como "1 234,50 MT".
+Visão geral do produto
+Um sistema para gerir e registar as vendas de uma bottle store: regista vendas ao balcão, controla o stock e mostra relatórios de vendas e lucro.
+O negócio vende produtos de várias categorias (bebidas, cigarros, tabaco, snacks) e em diferentes formatos de venda: há produtos vendidos só à caixa, outros à unidade e à grade, e outros em três níveis (caixa → embalagem/maço → unidade), todos partindo do mesmo stock.
+Princípios de design:
+• Rápido no balcão: registar uma venda em poucos toques, funcionar em telemóvel e computador.
+• À prova de erros de stock: o stock nunca fica negativo nem se perde quando várias pessoas vendem ao mesmo tempo.
+• Multi-utilizador: o dono e os funcionários usam ao mesmo tempo, com dados sincronizados.
+• Funciona com internet instável: a app opera offline enquanto aberta e sincroniza quando a ligação volta.
+Stack tecnológica e decisões de arquitetura
+Camada
+Tecnologia
+Versão alvo
+Papel
+Frontend
+React + Vite + TypeScript
+React 18, Vite 5
+Interface (PWA), estado local e sincronização
+Backend
+Spring Boot (Java)
+Spring Boot 3.3, Java 21
+API REST, lógica de negócio, validação de JWT
+Base de dados
+PostgreSQL via Supabase
+Postgres 15+
+Persistência; plano gratuito
+Autenticação
+Supabase Auth
+—
+Registo/login de utilizadores, emissão de JWT
+Papel do Supabase (decisão): o Supabase é usado como Postgres gerido (grátis) + serviço de autenticação, não como backend completo. O Spring Boot liga-se ao Postgres do Supabase por JDBC e trata de toda a lógica de negócio; o Supabase Auth emite o JWT e o Spring Boot valida esse token em cada pedido.
+Porquê assim: concentra a lógica (stock, lucro, sincronização) num só sítio controlado (Spring Boot), aproveitando o alojamento gratuito de BD e a autenticação pronta do Supabase.
+Alternativa (não escolhida): usar o Supabase sozinho (PostgREST + RLS + Realtime) sem Spring Boot — mais rápido de montar, menos controlo sobre a lógica. Como foi pedido Spring Boot, segue-se a opção acima. Se mais tarde quiser dispensar o Spring Boot, a BD desenhada aqui continua válida.
+Arquitetura do sistema
+Fluxo: o browser corre a app React (PWA), que lê e escreve primeiro numa base local no dispositivo (IndexedDB) e, em segundo plano, sincroniza com o backend. O Spring Boot expõe uma API REST, aplica as regras de negócio e persiste no Postgres do Supabase.
+[ React PWA ]  ->  base local (IndexedDB) + fila de sincronizacao
+     |  HTTPS + JWT
+     v
+[ Spring Boot API REST ]  ->  regras de negocio, validacao
+     |  JDBC
+     v
+[ PostgreSQL (Supabase) ]
+     ^
+[ Supabase Auth ]  ->  emite JWT usado pelo React e validado pelo Spring Boot
+Princípios:
+• O frontend nunca fala diretamente com a base de dados; passa sempre pela API.
+• A API é sem estado (stateless): cada pedido traz o JWT.
+• A fonte de verdade do stock é o registo de movimentos (ledger) no Postgres, nunca um contador editável.
+Modelo de domínio e base de dados
+Tabelas principais da Parte 1 (PostgreSQL). Chaves primárias id do tipo uuid (default gen_random_uuid()). Datas em timestamptz. Valores monetários em numeric(12,2); quantidades em numeric(12,3).
+profiles
+Perfil do utilizador, ligado a auth.users do Supabase.
+Coluna
+Tipo
+Notas
+id
+uuid
+= auth.users.id (PK)
+nome
+text
+nome a mostrar
+papel
+text
+'dono' ou 'funcionario'
+criado_em
+timestamptz
+default now()
+categories
+Coluna
+Tipo
+Notas
+id
+uuid
+PK
+nome
+text
+ex.: Cerveja, Vinho, Cigarros
+products
+Coluna
+Tipo
+Notas
+id
+uuid
+PK
+nome
+text
+nome do produto
+categoria_id
+uuid
+FK categories
+unidade_base
+text
+nome da menor unidade vendida (ex.: "unidade", "maço")
+stock_inicial
+numeric(12,3)
+stock de arranque, na unidade base
+stock_minimo
+numeric(12,3)
+alerta de stock baixo, na unidade base
+ativo
+boolean
+default true
+criado_em
+timestamptz
+default now()
+product_levels
+Cada nível de venda de um produto (caixa, maço, unidade). Cada nível tem o seu preço.
+Coluna
+Tipo
+Notas
+id
+uuid
+PK
+produto_id
+uuid
+FK products
+nome
+text
+ex.: "Caixa", "Maço", "Unidade"
+fator_base
+numeric(12,3)
+quantas unidades base equivale 1 deste nível (unidade = 1)
+preco_compra
+numeric(12,2)
+custo deste nível
+preco_venda
+numeric(12,2)
+preço de venda deste nível
+ordem
+int
+ordem de apresentação (maior -> menor)
+stock_movements (ledger — fonte de verdade do stock)
+Cada entrada/saída de stock. O stock atual é calculado a partir daqui.
+Coluna
+Tipo
+Notas
+id
+uuid
+PK (gerado no cliente, para idempotência)
+produto_id
+uuid
+FK products
+tipo
+text
+'entrada', 'venda', 'devolucao', 'ajuste'
+qtd_base
+numeric(12,3)
+quantidade em unidades base (+entrada/devolução, −venda)
+venda_id
+uuid
+FK sales (quando aplicável)
+nota
+text
+opcional
+criado_por
+uuid
+FK profiles
+criado_em
+timestamptz
+default now()
+sales
+Coluna
+Tipo
+Notas
+id
+uuid
+PK (gerado no cliente)
+total
+numeric(12,2)
+total após desconto
+desconto
+numeric(12,2)
+desconto aplicado ao total
+forma_pagamento
+text
+'dinheiro','mpesa','emola','cartao'
+valor_recebido
+numeric(12,2)
+para troco (dinheiro)
+troco
+numeric(12,2)
+calculado
+estado
+text
+'ativa' ou 'cancelada'
+criado_por
+uuid
+FK profiles
+criado_em
+timestamptz
+default now()
+sale_items
+Cada linha de uma venda, no nível em que foi vendida.
+Coluna
+Tipo
+Notas
+id
+uuid
+PK
+venda_id
+uuid
+FK sales
+produto_id
+uuid
+FK products
+nivel_id
+uuid
+FK product_levels
+nivel_nome
+text
+guardado para histórico
+fator_base
+numeric(12,3)
+copiado no momento da venda
+quantidade
+numeric(12,3)
+quantos deste nível
+preco_venda
+numeric(12,2)
+preço do nível no momento
+preco_compra
+numeric(12,2)
+custo do nível no momento (para lucro)
+Nota: preco_venda, preco_compra e fator_base são copiados para sale_items no momento da venda, para que relatórios históricos não mudem quando os preços forem atualizados.
+Tabelas da Parte 2 (resumo, a detalhar depois): customers, credit_payments (fiado); cashier_pins (PIN por funcionário); cash_closings (fecho de caixa).
+Regras de negócio críticas
+Níveis de venda: cada produto tem 1 a 3 níveis. Cada nível guarda fator_base = quantas unidades base equivale (unidade = 1; maço = 20; caixa = 200). Vender q de um nível move q × fator_base unidades base no stock.
+Stock calculado (ledger): o stock atual de um produto é sempre calculado, nunca guardado como número editável:
+stock_atual = stock_inicial + soma(qtd_base dos movimentos)
+Entradas e devoluções somam (qtd_base positivo) e vendas subtraem (qtd_base negativo). Assim, se dois dispositivos venderem offline o mesmo produto, ao sincronizar cada venda é um movimento próprio e nada se perde. Recomenda-se uma vista SQL ou uma query agregada para obter o stock por produto.
+Validação de stock: antes de confirmar uma venda, o backend recalcula o stock e rejeita se ficar negativo (erro claro: "Stock insuficiente para X"). O cliente também verifica para dar feedback imediato, mas a decisão final é do backend.
+Lucro: o lucro de uma linha = (preco_venda − preco_compra) × quantidade, usando os preços copiados em sale_items. O lucro de uma venda é a soma das linhas; vendas canceladas não contam.
+Desconto: aplicado ao total da venda (valor em MT ou percentagem convertida em valor). O desconto reduz a receita e, por consequência, o lucro.
+Troco: só para pagamento em dinheiro; troco = valor_recebido − total. Para M-Pesa/e-Mola/cartão não há troco.
+Cancelar / devolver: cancelar uma venda muda estado para 'cancelada' e cria movimentos de devolucao que repõem o stock. Nunca se apaga uma venda — mantém-se o histórico.
+Idempotência: o id de sales e stock_movements é gerado no cliente (uuid). Reenvios (após falha de rede) usam o mesmo id, por isso o backend faz "upsert" e nunca duplica.
+Backend — Spring Boot
+Estrutura de pacotes (por funcionalidade, não só por camada técnica):
+com.bottlestore
+├── config        // seguranca, CORS, Jackson
+├── common        // erros, respostas, utilitarios
+├── auth          // validacao de JWT do Supabase
+├── product       // controller, service, repository, entity, dto, mapper
+├── stock         // movimentos e calculo de stock
+├── sale          // vendas e itens
+└── report        // relatorios e exportacao CSV
+Camadas por funcionalidade:
+• Controller: recebe o pedido, valida o DTO, devolve DTO de resposta. Sem lógica de negócio.
+• Service: lógica de negócio e transações (@Transactional). Onde vive a validação de stock e o cálculo de lucro.
+• Repository: Spring Data JPA. Queries específicas com @Query quando preciso (ex.: stock agregado).
+• Entity: mapeia a tabela. DTOs separados das entidades — nunca expor entidades na API.
+Boas práticas obrigatórias:
+• DTOs de entrada e saída distintos; mapear com MapStruct ou mapeadores manuais.
+• Validação com Bean Validation (@NotNull, @Positive, etc.) nos DTOs.
+• Tratamento de erros central com @RestControllerAdvice, devolvendo um corpo consistente { "codigo", "mensagem", "detalhes" } e o HTTP correto (400, 401, 403, 404, 409 para stock insuficiente/conflito).
+• Transações: criar uma venda (venda + itens + movimentos de stock) é uma só transação.
+• Migrações de BD com Flyway (V1__schema.sql, ...). Nunca ddl-auto=update em produção.
+• Logs estruturados; nunca registar dados sensíveis nem o JWT.
+• Testes: unitários aos services (regras de stock e lucro) e de integração aos controllers.
+• Paginação em todas as listagens (Pageable).
+API REST
+Prefixo: /api. Todos os endpoints exigem JWT válido. Respostas em JSON. Permissões: D = dono, F = funcionário.
+Método
+Caminho
+Descrição
+Permissão
+GET
+/api/products
+Listar produtos (com níveis e stock atual)
+D, F
+POST
+/api/products
+Criar produto com níveis
+D
+PUT
+/api/products/{id}
+Editar produto e níveis
+D
+DELETE
+/api/products/{id}
+Desativar produto
+D
+GET
+/api/categories
+Listar categorias
+D, F
+POST
+/api/categories
+Criar categoria
+D
+POST
+/api/stock/movements
+Registar entrada/ajuste de stock
+D, F
+GET
+/api/stock
+Stock atual por produto (com alerta de mínimo)
+D, F
+POST
+/api/sales
+Registar venda (itens + pagamento + desconto)
+D, F
+GET
+/api/sales
+Listar vendas (filtro por data)
+D, F
+POST
+/api/sales/{id}/cancel
+Cancelar/devolver venda
+D
+GET
+/api/reports/daily
+Vendas, receita e lucro por dia
+D
+GET
+/api/reports/top-products
+Produtos mais vendidos
+D
+GET
+/api/reports/export.csv
+Exportar vendas em CSV
+D
+POST
+/api/sync
+Sincronizar lote de operações offline
+D, F
+Contrato de POST /api/sales (exemplo):
+{
+  "id": "uuid-gerado-no-cliente",
+  "itens": [
+    { "produtoId": "...", "nivelId": "...", "quantidade": 2 }
+  ],
+  "desconto": 0,
+  "formaPagamento": "dinheiro",
+  "valorRecebido": 500
+}
+O backend calcula total, troco e lucro; valida o stock; devolve a venda completa com os dados do recibo.
+Frontend — React
+Estrutura de pastas (por funcionalidade):
+src/
+├── app/            // arranque, router, providers
+├── components/     // UI reutilizavel (Button, Modal...)
+├── features/
+│   ├── pos/        // ponto de venda (carrinho, pagamento, recibo)
+│   ├── products/   // gestao de produtos e stock
+│   ├── reports/    // relatorios e exportacao
+│   └── auth/       // login / sessao
+├── lib/            // api client, formatacao de moeda, utils
+├── sync/           // base local (IndexedDB) e fila de sincronizacao
+├── hooks/          // hooks partilhados
+└── types/          // tipos TypeScript do dominio
+Boas práticas obrigatórias:
+• TypeScript em todo o lado; tipos do domínio partilhados (produto, venda, nível).
+• Estado do servidor com TanStack Query (cache, revalidação, mutations) — não guardar dados do servidor em estado global manual.
+• Estado de UI local com useState/useReducer; estado global mínimo (sessão, carrinho) com Context ou Zustand.
+• Componentes pequenos e puros; lógica em hooks (useCart, useProducts, useSync).
+• Formatação de moeda numa só função (formatMT), nunca espalhada.
+• Formulários com react-hook-form + validação (zod), com mensagens em Português.
+• Acessibilidade: foco visível, labels, navegação por teclado no balcão.
+• Sem segredos no frontend; só a chave pública (anon) do Supabase e o URL da API.
+• Responsivo: o ponto de venda funciona bem em telemóvel e em ecrã grande.
+Fluxo do ponto de venda: procurar produto -> escolher nível -> ajustar quantidade -> carrinho -> desconto -> forma de pagamento -> (dinheiro: valor recebido e troco) -> confirmar -> recibo no ecrã.
+Offline e PWA
+Objetivo: a app funciona enquanto está aberta mesmo sem internet, e sincroniza quando a ligação volta.
+Estratégia local-first:
+• A app é uma PWA (manifest + service worker) para carregar depressa e manter os ficheiros em cache.
+• Os dados de trabalho (produtos, vendas, movimentos) ficam em IndexedDB no dispositivo.
+• A interface lê sempre da base local — por isso continua a mostrar produtos e a registar vendas offline.
+• Cada venda ou movimento criado offline entra numa fila de sincronização (outbox) com o seu uuid.
+Sincronização:
+• Quando há ligação, a fila é enviada ao backend (POST /api/sync ou pedidos individuais). Como os ids são gerados no cliente, o reenvio é seguro (upsert, sem duplicados).
+• O cliente também puxa alterações recentes do servidor (vendas e movimentos de outros dispositivos) e recalcula o stock localmente.
+• Não há conflito de stock por sobreposição: o stock é derivado da soma dos movimentos, por isso juntar movimentos de vários dispositivos dá sempre o valor certo.
+Limites honestos a documentar na própria app:
+• A primeira abertura em cada dispositivo precisa de internet (para descarregar a app).
+• Se a app for totalmente fechada sem internet, pode não reabrir até haver ligação. Recomendação: manter a app aberta no dispositivo do balcão.
+Autenticação e segurança
+Autenticação:
+• Os utilizadores são geridos pelo Supabase Auth (email/password). O login acontece no frontend com o SDK do Supabase, que devolve um JWT.
+• O frontend envia o JWT no cabeçalho Authorization: Bearer <token> em cada pedido à API.
+• O Spring Boot valida o JWT como Resource Server (OAuth2), verificando a assinatura contra as chaves públicas (JWKS) do projeto Supabase. Nada de validar password no backend.
+Autorização:
+• O papel (dono/funcionario) vem da tabela profiles e é verificado no backend com @PreAuthorize nos endpoints que o exigem (ex.: apagar produto, ver relatórios de lucro).
+• No frontend, esconder/desativar ações que o papel não permite — mas a decisão final é sempre do backend.
+Proteção de dados:
+• HTTPS obrigatório. CORS restrito ao domínio do frontend.
+• Segredos (connection string do Postgres, service key do Supabase) só no backend, em variáveis de ambiente — nunca no frontend nem no repositório.
+• Se usar RLS no Supabase, lembrar que o acesso é feito pelo Spring Boot com uma ligação de serviço; as regras de acesso aplicam-se na camada de serviço do backend.
+• Validar e sanitizar todas as entradas; usar sempre queries parametrizadas (o JPA já o faz).
+Funcionalidades por fases
+Parte 1 — MVP (construir e testar primeiro):
+Área
+Funcionalidade
+Produtos
+Criar/editar/desativar; categorias; 1–3 níveis com preço de compra e venda por nível
+Stock
+Entrada de mercadoria; stock calculado pelo ledger; alerta de stock mínimo
+Venda
+Carrinho; venda por qualquer nível; desconto; formas de pagamento (dinheiro, M-Pesa, e-Mola, cartão); troco; recibo no ecrã
+Venda
+Cancelar/devolver venda (repõe stock)
+Relatórios
+Vendas por dia, receita, lucro, produtos mais vendidos, valor do stock
+Relatórios
+Exportar vendas para CSV
+Base
+Multi-utilizador sincronizado; offline enquanto aberta; Português; MT
+Parte 2 — Roadmap (depois de validar a Parte 1):
+Área
+Funcionalidade
+Clientes
+Cadastro de clientes
+Fiado
+Venda a crédito; dívida por cliente; registo de pagamentos
+Funcionários
+PIN por funcionário; identificar quem fez cada venda
+Caixa
+Fecho de caixa diário (esperado vs. contado, diferença)
+Configuração, ambiente, testes e deployment
+Variáveis de ambiente (backend):
+DB_URL=jdbc:postgresql://<host>.supabase.co:5432/postgres
+DB_USER=postgres
+DB_PASSWORD=...
+SUPABASE_JWT_ISSUER=https://<projeto>.supabase.co/auth/v1
+SUPABASE_JWKS_URI=https://<projeto>.supabase.co/auth/v1/.well-known/jwks.json
+CORS_ALLOWED_ORIGINS=https://<frontend>
+Variáveis de ambiente (frontend):
+VITE_API_URL=https://<backend>/api
+VITE_SUPABASE_URL=https://<projeto>.supabase.co
+VITE_SUPABASE_ANON_KEY=...
+Testes e qualidade:
+• Backend: testes unitários aos services (stock, lucro, cancelamento) e de integração aos controllers (Testcontainers com Postgres). Meta: cobrir as regras de negócio críticas.
+• Frontend: testes aos hooks de carrinho e sincronização; testes de componente ao ponto de venda (Vitest + Testing Library).
+• Lint/format: ESLint + Prettier (frontend), Spotless/Checkstyle (backend).
+• CI: GitHub Actions a correr build + testes em cada push.
+Deployment (planos gratuitos):
+• Base de dados e Auth: Supabase (free).
+• Backend Spring Boot: um serviço com free tier (ex.: Railway, Render ou Fly.io). Atenção ao "sleep" do free tier — o primeiro pedido pode ser lento.
+• Frontend: Vercel, Netlify ou Cloudflare Pages (free).
+• Guardar segredos nas definições de ambiente de cada plataforma, nunca no código.
+Critérios de aceitação (Parte 1)
+O MVP está pronto quando tudo isto se verifica:
+[ ] É possível criar um produto com 1, 2 ou 3 níveis, cada nível com o seu preço de compra e de venda.
+[ ] Registar uma entrada de mercadoria aumenta o stock na quantidade certa (convertida para unidades base).
+[ ] Vender 1 caixa de um produto de 200 unidades reduz o stock em 200 unidades base.
+[ ] Uma venda calcula o total, aplica o desconto e (em dinheiro) mostra o troco correto.
+[ ] As formas de pagamento dinheiro, M-Pesa, e-Mola e cartão são registadas e aparecem nos relatórios.
+[ ] Tentar vender mais do que há em stock é rejeitado com uma mensagem clara.
+[ ] Cancelar uma venda repõe o stock e deixa de contar nos relatórios.
+[ ] O relatório diário mostra receita e lucro corretos (lucro = venda − compra, por nível).
+[ ] A exportação CSV das vendas descarrega um ficheiro válido.
+[ ] Dois dispositivos a vender ao mesmo tempo acabam com o stock correto após sincronizar.
+[ ] Com a app aberta e sem internet, é possível registar uma venda; ao voltar a internet, sincroniza sem duplicar.
+[ ] Toda a interface está em Português e os valores aparecem em MT.

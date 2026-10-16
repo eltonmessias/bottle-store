@@ -1,0 +1,155 @@
+Esquema SQL (migrações Flyway)
+Migrações PostgreSQL prontas a usar com Flyway. V1 cobre a Parte 1 (MVP); V2 adiciona a Parte 2. Colocar em backend/src/main/resources/db/migration/. O stock e a dívida são vistas calculadas — nunca campos editáveis.
+V1__schema.sql (Parte 1)
+-- V1__schema.sql  (Parte 1 - MVP)
+
+create table profiles (
+  id uuid primary key,                 -- = auth.users.id (Supabase)
+  nome text not null,
+  papel text not null default 'funcionario'
+    check (papel in ('dono','funcionario')),
+  criado_em timestamptz not null default now()
+);
+
+create table categories (
+  id uuid primary key default gen_random_uuid(),
+  nome text not null unique
+);
+
+create table products (
+  id uuid primary key default gen_random_uuid(),
+  nome text not null,
+  categoria_id uuid references categories(id),
+  unidade_base text not null default 'unidade',
+  stock_inicial numeric(12,3) not null default 0,
+  stock_minimo numeric(12,3) not null default 0,
+  ativo boolean not null default true,
+  criado_em timestamptz not null default now()
+);
+create index idx_products_categoria on products(categoria_id);
+
+create table product_levels (
+  id uuid primary key default gen_random_uuid(),
+  produto_id uuid not null references products(id) on delete cascade,
+  nome text not null,
+  fator_base numeric(12,3) not null check (fator_base > 0),
+  preco_compra numeric(12,2) not null default 0,
+  preco_venda numeric(12,2) not null check (preco_venda >= 0),
+  ordem int not null default 0
+);
+create index idx_levels_produto on product_levels(produto_id);
+
+create table sales (
+  id uuid primary key,                 -- gerado no cliente (idempotencia)
+  total numeric(12,2) not null,
+  desconto numeric(12,2) not null default 0,
+  forma_pagamento text not null
+    check (forma_pagamento in ('dinheiro','mpesa','emola','cartao')),
+  valor_recebido numeric(12,2),
+  troco numeric(12,2) not null default 0,
+  estado text not null default 'ativa'
+    check (estado in ('ativa','cancelada')),
+  criado_por uuid references profiles(id),
+  criado_em timestamptz not null default now()
+);
+create index idx_sales_criado_em on sales(criado_em);
+
+create table sale_items (
+  id uuid primary key default gen_random_uuid(),
+  venda_id uuid not null references sales(id) on delete cascade,
+  produto_id uuid not null references products(id),
+  nivel_id uuid references product_levels(id),
+  nivel_nome text not null,
+  fator_base numeric(12,3) not null,
+  quantidade numeric(12,3) not null check (quantidade > 0),
+  preco_venda numeric(12,2) not null,
+  preco_compra numeric(12,2) not null default 0
+);
+create index idx_items_venda on sale_items(venda_id);
+create index idx_items_produto on sale_items(produto_id);
+
+create table stock_movements (
+  id uuid primary key,                 -- gerado no cliente (idempotencia)
+  produto_id uuid not null references products(id),
+  tipo text not null
+    check (tipo in ('entrada','venda','devolucao','ajuste')),
+  qtd_base numeric(12,3) not null,     -- + entrada/devolucao, - venda
+  venda_id uuid references sales(id),
+  nota text,
+  criado_por uuid references profiles(id),
+  criado_em timestamptz not null default now()
+);
+create index idx_mov_produto on stock_movements(produto_id);
+
+-- Stock atual por produto (fonte de verdade: o ledger)
+create view stock_atual as
+select p.id as produto_id,
+       p.stock_inicial + coalesce(sum(m.qtd_base), 0) as stock
+from products p
+left join stock_movements m on m.produto_id = p.id
+group by p.id, p.stock_inicial;
+V2__parte2.sql (Parte 2)
+-- V2__parte2.sql  (fiado, PIN, fecho de caixa)
+
+create table customers (
+  id uuid primary key default gen_random_uuid(),
+  nome text not null,
+  telefone text,
+  nota text,
+  criado_em timestamptz not null default now()
+);
+
+-- Fiado: ligar vendas a clientes e aceitar pagamento 'fiado'
+alter table sales add column cliente_id uuid references customers(id);
+alter table sales drop constraint sales_forma_pagamento_check;
+alter table sales add constraint sales_forma_pagamento_check
+  check (forma_pagamento in ('dinheiro','mpesa','emola','cartao','fiado'));
+
+-- Pagamentos de divida (ledger do credito)
+create table credit_payments (
+  id uuid primary key default gen_random_uuid(),
+  cliente_id uuid not null references customers(id),
+  valor numeric(12,2) not null check (valor > 0),
+  forma_pagamento text not null
+    check (forma_pagamento in ('dinheiro','mpesa','emola','cartao')),
+  nota text,
+  criado_por uuid references profiles(id),
+  criado_em timestamptz not null default now()
+);
+create index idx_credit_cliente on credit_payments(cliente_id);
+
+-- Divida por cliente (calculada)
+create view customer_balance as
+select c.id as cliente_id,
+       coalesce(v.total_fiado, 0) - coalesce(p.total_pago, 0) as divida
+from customers c
+left join (
+  select cliente_id, sum(total) as total_fiado
+  from sales
+  where forma_pagamento = 'fiado' and estado = 'ativa'
+  group by cliente_id
+) v on v.cliente_id = c.id
+left join (
+  select cliente_id, sum(valor) as total_pago
+  from credit_payments
+  group by cliente_id
+) p on p.cliente_id = c.id;
+
+-- PIN por funcionario (atribuicao, nao e seguranca forte)
+alter table profiles add column pin_hash text;
+
+-- Sessoes de caixa (fecho de caixa)
+create table cash_sessions (
+  id uuid primary key default gen_random_uuid(),
+  aberta_por uuid references profiles(id),
+  aberta_em timestamptz not null default now(),
+  fundo_inicial numeric(12,2) not null default 0,
+  fechada_por uuid references profiles(id),
+  fechada_em timestamptz,
+  dinheiro_contado numeric(12,2),
+  estado text not null default 'aberta'
+    check (estado in ('aberta','fechada'))
+);
+
+alter table sales add column sessao_id uuid references cash_sessions(id);
+Nota: o dinheiro esperado de uma sessão calcula-se no backend — fundo_inicial + vendas em dinheiro da sessão + pagamentos de dívida em dinheiro da sessão — e compara-se com dinheiro_contado para obter a diferença.

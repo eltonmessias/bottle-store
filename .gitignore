@@ -1,0 +1,13 @@
+# ambiente (os segredos nunca entram no repositorio)
+.env
+.env.local
+.env.*.local
+
+# sistema operativo
+Thumbs.db
+.DS_Store
+
+# editores
+.idea/
+.vscode/
+*.iml
