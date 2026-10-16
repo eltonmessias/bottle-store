@@ -15,7 +15,11 @@ import {
   IconeStock,
   IconeUtilizadores,
 } from '../components/Icone';
+import { BarraDeProporcao } from '../components/BarraDeProporcao';
+import { GraficoDeBarras } from '../components/GraficoDeBarras';
 import { Modal } from '../components/Modal';
+import { Paginacao } from '../components/Paginacao';
+import { Segmentado } from '../components/Segmentado';
 import { Vazio } from '../components/Vazio';
 import { formatMT } from '../lib/moeda';
 
@@ -26,8 +30,21 @@ import { formatMT } from '../lib/moeda';
  * tabelas, estados — sem ter de passar pelo login nem inventar dados. Só
  * existe em desenvolvimento; a rota não entra na build de produção.
  */
+/** Uma semana de vendas inventada, só para o catálogo. */
+const DIAS = [
+  ['14/10', 12400, 2100],
+  ['15/10', 9800, 1650],
+  ['16/10', 16500, 2150],
+  ['17/10', 7200, 1180],
+  ['18/10', 21300, 3400],
+  ['19/10', 18750, 2980],
+  ['20/10', 11200, 1720],
+] as const;
+
 export function EcraDeEstilos() {
   const [modalAberta, setModalAberta] = useState(false);
+  const [periodo, setPeriodo] = useState<'hoje' | 'semana' | 'mes'>('semana');
+  const [pagina, setPagina] = useState(0);
 
   return (
     <section>
@@ -172,6 +189,54 @@ export function EcraDeEstilos() {
         <Aviso tipo="sucesso">Está tudo enviado. Não há nada à espera.</Aviso>
       </Seccao>
 
+      <Seccao titulo="Período e gráfico">
+        <Segmentado
+          etiqueta="Período"
+          valor={periodo}
+          opcoes={[
+            { valor: 'hoje', nome: 'Hoje' },
+            { valor: 'semana', nome: '7 dias' },
+            { valor: 'mes', nome: '30 dias' },
+          ]}
+          aoMudar={setPeriodo}
+        />
+
+        <div className="painel">
+          <div className="painel__cabecalho">
+            <div>
+              <h3 className="painel__titulo">Receita e lucro por dia</h3>
+              <p className="painel__legenda">Os dois já sem descontos.</p>
+            </div>
+          </div>
+          <div className="painel__corpo">
+            <GraficoDeBarras
+              pontos={DIAS.map(([etiqueta, receita, lucro]) => ({
+                etiqueta,
+                descricao: etiqueta,
+                primeiro: receita,
+                segundo: lucro,
+              }))}
+              nomePrimeiro="Receita"
+              nomeSegundo="Lucro"
+              titulo="Receita e lucro por dia"
+            />
+          </div>
+        </div>
+
+        <div className="painel">
+          <div className="painel__cabecalho">
+            <h3 className="painel__titulo">Formas de pagamento</h3>
+          </div>
+          <div className="painel__corpo">
+            <div className="proporcoes">
+              <BarraDeProporcao nome="M-Pesa" valor={28400} total={48250} nota="14 vendas" />
+              <BarraDeProporcao nome="Dinheiro" valor={14600} total={48250} nota="8 vendas" />
+              <BarraDeProporcao nome="e-Mola" valor={5250} total={48250} nota="2 vendas" />
+            </div>
+          </div>
+        </div>
+      </Seccao>
+
       <Seccao titulo="Tabela">
         <div className="painel tabela-envolvente">
           <table className="tabela tabela--numerica">
@@ -205,6 +270,7 @@ export function EcraDeEstilos() {
               </tr>
             </tbody>
           </table>
+          <Paginacao pagina={pagina} tamanho={25} total={64} aoMudarPagina={setPagina} />
         </div>
       </Seccao>
 

@@ -709,3 +709,291 @@
   font-size: var(--t-sm);
   color: var(--texto-suave);
 }
+
+/* ------------------------------------------------------------- segmentado */
+
+.segmentado-campo {
+  display: grid;
+  gap: var(--e-2);
+}
+
+.segmentado {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--r-md);
+  background: var(--superficie-forte);
+  box-shadow: var(--sombra-xs);
+}
+
+.segmentado__opcao {
+  min-height: calc(var(--altura-campo) - 6px);
+  padding: 0 var(--e-3);
+  border: 0;
+  border-radius: calc(var(--r-md) - 2px);
+  background: transparent;
+  color: var(--texto-medio);
+  font-size: var(--t-base);
+  font-weight: var(--peso-medio);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--transicao),
+    color var(--transicao);
+}
+
+.segmentado__opcao:hover {
+  color: var(--texto);
+}
+
+.segmentado__opcao.ativa {
+  background: var(--superficie);
+  color: var(--texto);
+  box-shadow: var(--sombra-xs);
+}
+
+/* -------------------------------------------------------------- paginação */
+
+.paginacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+  padding: var(--e-3) var(--e-4);
+  border-top: 1px solid var(--borda);
+  font-size: var(--t-sm);
+  color: var(--texto-suave);
+}
+
+.paginacao__botoes {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+}
+
+.paginacao__pagina {
+  font-variant-numeric: tabular-nums;
+}
+
+/* -------------------------------------------------------------- proporção */
+
+.proporcoes {
+  display: grid;
+  gap: var(--e-4);
+}
+
+.proporcao {
+  display: grid;
+  gap: var(--e-1);
+}
+
+.proporcao__topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--e-3);
+}
+
+.proporcao__nome {
+  font-weight: var(--peso-medio);
+}
+
+.proporcao__valor {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--peso-forte);
+}
+
+.proporcao__barra {
+  height: 0.5rem;
+  border-radius: var(--r-pilula);
+  background: var(--superficie-forte);
+  overflow: hidden;
+}
+
+.proporcao__preenchimento {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-pilula);
+  background: var(--serie-receita);
+}
+
+.proporcao__nota {
+  font-size: var(--t-xs);
+  color: var(--texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- gráfico */
+
+.grafico {
+  margin: 0;
+  display: grid;
+  gap: var(--e-3);
+  position: relative;
+}
+
+.grafico__legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-4);
+  font-size: var(--t-sm);
+  color: var(--texto-medio);
+}
+
+.grafico__serie {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+}
+
+.grafico__marca {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 3px;
+  flex: none;
+}
+
+.grafico__marca--primeira {
+  background: var(--serie-receita);
+}
+
+.grafico__marca--segunda {
+  background: var(--serie-lucro);
+}
+
+.grafico__area {
+  overflow-x: auto;
+}
+
+.grafico__svg {
+  width: 100%;
+  min-width: 35rem;
+  height: auto;
+  display: block;
+}
+
+.grafico__grelha {
+  stroke: var(--grafico-grelha);
+  stroke-width: 1;
+}
+
+.grafico__base {
+  stroke: var(--borda-forte);
+  stroke-width: 1;
+}
+
+.grafico__eixo-texto {
+  fill: var(--grafico-eixo);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.grafico__rotulo {
+  /* Em tom de texto, não na cor da série: o texto nunca veste a cor dos dados. */
+  fill: var(--texto-medio);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.grafico__alvo {
+  fill: transparent;
+}
+
+.grafico__grupo--foco .grafico__rotulo {
+  /* Em tom de texto, não na cor da série: o texto nunca veste a cor dos dados. */
+  fill: var(--texto-medio);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.grafico__alvo {
+  fill: var(--superficie-forte);
+}
+
+.grafico__barra--primeira {
+  fill: var(--serie-receita);
+}
+
+.grafico__barra--segunda {
+  fill: var(--serie-lucro);
+}
+
+.grafico__grupo:not(.grafico__grupo--foco) .grafico__barra {
+  transition: opacity var(--transicao);
+}
+
+.grafico__dica {
+  display: grid;
+  gap: var(--e-1);
+  padding: var(--e-3);
+  border: 1px solid var(--borda);
+  border-radius: var(--r-md);
+  background: var(--superficie-alt);
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.grafico__dica span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+}
+
+/* ------------------------------------------- composição de painéis e grelha */
+
+.seccao {
+  margin-bottom: var(--e-5);
+}
+
+/** Dois painéis lado a lado em ecrã largo; empilhados no telemóvel. */
+.grelha-dupla {
+  display: grid;
+  gap: var(--e-4);
+  margin-bottom: var(--e-5);
+}
+
+@media (min-width: 64rem) {
+  .grelha-dupla {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+  }
+}
+
+/** Números de destaque no cabeçalho de um painel. */
+.painel__numeros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-5);
+}
+
+.painel__numeros span {
+  display: grid;
+  gap: 2px;
+}
+
+.painel__numeros strong {
+  font-size: var(--t-lg);
+  font-weight: var(--peso-destaque);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------- colunas de tabela de dados */
+
+.coluna--numero {
+  text-align: right;
+}
+
+.coluna--forte {
+  font-weight: var(--peso-forte);
+}
+
+/** Linha de um registo anulado: continua legível, mas recuada. */
+.linha--apagada th,
+.linha--apagada td {
+  color: var(--texto-suave);
+}
+
+.linha--apagada .coluna--forte {
+  text-decoration: line-through;
+}

@@ -64,3 +64,21 @@ export function paraNumero(valor: number | string | null | undefined): number {
   }
   return 0;
 }
+
+/**
+ * Valor curto, para eixos de gráficos onde não cabe o número todo:
+ * 48 250 dá "48 k", 1 200 000 dá "1,2 M". Só para rótulos — as contas e os
+ * totais usam sempre `formatMT`.
+ */
+export function formatarCompacto(valor: number): string {
+  const numero = paraNumero(valor);
+  const absoluto = Math.abs(numero);
+
+  if (absoluto >= 1_000_000) {
+    return `${formatarNumero(numero / 1_000_000, 1).replace(/,0$/, '')} M`;
+  }
+  if (absoluto >= 1_000) {
+    return `${formatarNumero(numero / 1_000, 0)} k`;
+  }
+  return formatarNumero(numero, 0);
+}

@@ -80,13 +80,29 @@ describe('Ecrã de vendas', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
   });
 
-  it('lista as vendas do intervalo com o total', async () => {
+  it('lista as vendas numa tabela, com estado e total', async () => {
     mostrar();
 
-    expect(await screen.findByRole('button', { name: 'Ver recibo' })).toBeInTheDocument();
-    expect(screen.getByText(/1 artigo · M-Pesa/)).toBeInTheDocument();
-    // O total aparece na linha e no cartão de resumo do intervalo.
-    expect(screen.getAllByText('8 000,00 MT')).toHaveLength(2);
+    const linha = (await screen.findByRole('button', { name: 'Ver recibo' })).closest(
+      'tr',
+    ) as HTMLElement;
+
+    expect(within(linha).getByText('M-Pesa')).toBeInTheDocument();
+    expect(within(linha).getByText('ativa')).toBeInTheDocument();
+    expect(within(linha).getByText('8 000,00 MT')).toBeInTheDocument();
+  });
+
+  it('resume o período nos indicadores', async () => {
+    mostrar();
+    await screen.findByRole('button', { name: 'Ver recibo' });
+
+    const recebido = screen.getByText('Recebido', { selector: '.resumo__titulo' });
+    expect(
+      within(recebido.closest('div') as HTMLElement).getByText('8 000,00 MT'),
+    ).toBeInTheDocument();
+
+    const canceladas = screen.getByText('Canceladas', { selector: '.resumo__titulo' });
+    expect(within(canceladas.closest('div') as HTMLElement).getByText('0')).toBeInTheDocument();
   });
 
   it('abre o recibo da venda', async () => {
@@ -142,10 +158,13 @@ describe('Ecrã de vendas', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('uma venda cancelada aparece marcada', async () => {
+  it('uma venda cancelada aparece marcada na tabela', async () => {
     mostrar([venda({ estado: 'cancelada' })]);
 
-    expect(await screen.findByText(/cancelada/)).toBeInTheDocument();
+    const linha = (await screen.findByRole('button', { name: 'Ver recibo' })).closest(
+      'tr',
+    ) as HTMLElement;
+    expect(within(linha).getByText('cancelada')).toBeInTheDocument();
   });
 
   it('avisa quando não há vendas', async () => {
@@ -159,7 +178,7 @@ describe('Ecrã de vendas', () => {
     mostrar();
     await screen.findByRole('button', { name: 'Ver recibo' });
 
-    await utilizador.selectOptions(screen.getByLabelText('Estado'), 'cancelada');
+    await utilizador.click(screen.getByRole('button', { name: 'Canceladas' }));
 
     await waitFor(() =>
       expect(pedir).toHaveBeenCalledWith(
@@ -169,5 +188,25 @@ describe('Ecrã de vendas', () => {
         }),
       ),
     );
+  });
+
+  it('a paginação diz quantas vendas há ao todo', async () => {
+    pedir.mockImplementation(() =>
+      Promise.resolve({ conteudo: [venda()], pagina: 0, tamanho: 25, total: 60, totalPaginas: 3 }),
+    );
+    eDono.mockReturnValue(true);
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <EcraDeVendas />
+      </QueryClientProvider>,
+    );
+
+    // O texto é montado com vários pedaços: compara-se pelo conteúdo todo.
+    expect(await screen.findByText(/de 60$/)).toBeInTheDocument();
+    expect(screen.getByText(/^1 de 3$/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Seguinte' })).toBeEnabled();
   });
 });

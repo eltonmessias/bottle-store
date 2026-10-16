@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Aviso } from '../../components/Aviso';
 import { CabecalhoDePagina } from '../../components/CabecalhoDePagina';
 import { Carregando } from '../../components/Carregando';
+import { Paginacao } from '../../components/Paginacao';
+import { Segmentado } from '../../components/Segmentado';
 import { Vazio } from '../../components/Vazio';
 import { mensagemDoErro } from '../../lib/api';
 import { formatarDataHora, haDias, hoje } from '../../lib/datas';
@@ -10,6 +12,10 @@ import type { EstadoVenda, Venda } from '../../types/dominio';
 import { useEDono } from '../auth/useSessao';
 import { Recibo } from '../pos/Recibo';
 import { useCancelarVenda, useVendas } from './useVendas';
+
+const TAMANHO_DA_PAGINA = 25;
+
+type FiltroDeEstado = 'todas' | EstadoVenda;
 
 /**
  * Histórico de vendas.
@@ -20,17 +26,31 @@ import { useCancelarVenda, useVendas } from './useVendas';
 export function EcraDeVendas() {
   const [de, setDe] = useState(hoje());
   const [ate, setAte] = useState(hoje());
-  const [estado, setEstado] = useState<EstadoVenda | ''>('');
+  const [estado, setEstado] = useState<FiltroDeEstado>('todas');
+  const [pagina, setPagina] = useState(0);
   const [aberta, setAberta] = useState<Venda | null>(null);
 
   const eDono = useEDono();
-  const { data, isPending, error } = useVendas({ de, ate, estado: estado || null });
+  const { data, isPending, error } = useVendas({
+    de,
+    ate,
+    estado: estado === 'todas' ? null : estado,
+    pagina,
+    tamanho: TAMANHO_DA_PAGINA,
+  });
   const cancelar = useCancelarVenda();
 
   const vendas = data?.conteudo ?? [];
-  const totalDoPeriodo = vendas
-    .filter((venda) => venda.estado === 'ativa')
-    .reduce((soma, venda) => soma + venda.total, 0);
+  const ativas = vendas.filter((venda) => venda.estado === 'ativa');
+  const recebido = ativas.reduce((soma, venda) => soma + venda.total, 0);
+  const canceladas = vendas.length - ativas.length;
+  const ticketMedio = ativas.length > 0 ? recebido / ativas.length : 0;
+
+  /** Qualquer mudança de filtro volta à primeira página. */
+  function mudarFiltro(aplicar: () => void) {
+    aplicar();
+    setPagina(0);
+  }
 
   function cancelarVenda(venda: Venda) {
     if (
@@ -46,19 +66,32 @@ export function EcraDeVendas() {
   }
 
   return (
-    <section className="vendas">
-      <CabecalhoDePagina titulo="Vendas" subtitulo="Histórico, recibos e cancelamentos." />
+    <section>
+      <CabecalhoDePagina
+        titulo="Vendas"
+        subtitulo="Histórico do período, recibos e cancelamentos."
+      />
 
       <div className="resumos">
         <div className="resumo">
           <span className="resumo__titulo">Vendas</span>
           <strong className="resumo__valor">{data?.total ?? 0}</strong>
-          <span className="resumo__nota">no intervalo escolhido</span>
+          <span className="resumo__nota">no período escolhido</span>
         </div>
         <div className="resumo resumo--destaque">
           <span className="resumo__titulo">Recebido</span>
-          <strong className="resumo__valor">{formatMT(totalDoPeriodo)}</strong>
-          <span className="resumo__nota">só as vendas ativas</span>
+          <strong className="resumo__valor">{formatMT(recebido)}</strong>
+          <span className="resumo__nota">nesta página, só vendas ativas</span>
+        </div>
+        <div className="resumo">
+          <span className="resumo__titulo">Venda média</span>
+          <strong className="resumo__valor">{formatMT(ticketMedio)}</strong>
+          <span className="resumo__nota">por venda ativa</span>
+        </div>
+        <div className="resumo">
+          <span className="resumo__titulo">Canceladas</span>
+          <strong className="resumo__valor">{canceladas}</strong>
+          <span className="resumo__nota">stock já reposto</span>
         </div>
       </div>
 
@@ -69,7 +102,7 @@ export function EcraDeVendas() {
             type="date"
             value={de}
             max={ate}
-            onChange={(evento) => setDe(evento.target.value)}
+            onChange={(evento) => mudarFiltro(() => setDe(evento.target.value))}
           />
         </label>
         <label className="campo">
@@ -79,38 +112,43 @@ export function EcraDeVendas() {
             value={ate}
             min={de}
             max={hoje()}
-            onChange={(evento) => setAte(evento.target.value)}
+            onChange={(evento) => mudarFiltro(() => setAte(evento.target.value))}
           />
         </label>
-        <label className="campo">
-          <span className="campo__etiqueta">Estado</span>
-          <select
-            value={estado}
-            onChange={(evento) => setEstado(evento.target.value as EstadoVenda | '')}
-          >
-            <option value="">Todas</option>
-            <option value="ativa">Ativas</option>
-            <option value="cancelada">Canceladas</option>
-          </select>
-        </label>
+
+        <Segmentado
+          etiqueta="Estado"
+          valor={estado}
+          opcoes={[
+            { valor: 'todas', nome: 'Todas' },
+            { valor: 'ativa', nome: 'Ativas' },
+            { valor: 'cancelada', nome: 'Canceladas' },
+          ]}
+          aoMudar={(novo) => mudarFiltro(() => setEstado(novo))}
+        />
+
         <div className="filtros__grupo">
           <button
             type="button"
             className="botao"
-            onClick={() => {
-              setDe(hoje());
-              setAte(hoje());
-            }}
+            onClick={() =>
+              mudarFiltro(() => {
+                setDe(hoje());
+                setAte(hoje());
+              })
+            }
           >
             Hoje
           </button>
           <button
             type="button"
             className="botao"
-            onClick={() => {
-              setDe(haDias(6));
-              setAte(hoje());
-            }}
+            onClick={() =>
+              mudarFiltro(() => {
+                setDe(haDias(6));
+                setAte(hoje());
+              })
+            }
           >
             Últimos 7 dias
           </button>
@@ -121,6 +159,17 @@ export function EcraDeVendas() {
       {cancelar.error ? <Aviso tipo="erro">{mensagemDoErro(cancelar.error)}</Aviso> : null}
 
       <div className="painel">
+        <div className="painel__cabecalho">
+          <h2 className="painel__titulo">Movimento do período</h2>
+          <span className="painel__legenda">
+            {estado === 'todas'
+              ? 'Todas as vendas'
+              : estado === 'ativa'
+                ? 'Só as vendas ativas'
+                : 'Só as vendas canceladas'}
+          </span>
+        </div>
+
         {isPending && <Carregando texto="A carregar as vendas…" />}
 
         {!isPending && !error && vendas.length === 0 && (
@@ -131,37 +180,63 @@ export function EcraDeVendas() {
         )}
 
         {vendas.length > 0 && (
-          <ul className="vendas-lista">
-            {vendas.map((venda) => (
-              <li
-                key={venda.id}
-                className={
-                  venda.estado === 'cancelada'
-                    ? 'venda-linha venda-linha--cancelada'
-                    : 'venda-linha'
-                }
-              >
-                <div className="venda-linha__dados">
-                  <span className="venda-linha__hora">{formatarDataHora(venda.criadoEm)}</span>
-                  <span className="venda-linha__detalhe">
-                    {venda.itens.length} artigo{venda.itens.length === 1 ? '' : 's'} ·{' '}
-                    {venda.formaPagamentoNome}
-                    {venda.estado === 'cancelada' && ' · cancelada'}
-                  </span>
-                </div>
+          <>
+            <div className="tabela-envolvente">
+              <table className="tabela">
+                <caption className="so-leitor">Vendas do período</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Data e hora</th>
+                    <th scope="col">Artigos</th>
+                    <th scope="col">Pagamento</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col" className="coluna--numero">
+                      Total
+                    </th>
+                    <th scope="col">
+                      <span className="so-leitor">Ações</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {vendas.map((venda) => (
+                    <tr
+                      key={venda.id}
+                      className={venda.estado === 'cancelada' ? 'linha--apagada' : undefined}
+                    >
+                      <th scope="row">{formatarDataHora(venda.criadoEm)}</th>
+                      <td>{venda.itens.length}</td>
+                      <td>{venda.formaPagamentoNome}</td>
+                      <td>
+                        {venda.estado === 'cancelada' ? (
+                          <span className="etiqueta etiqueta--erro">cancelada</span>
+                        ) : (
+                          <span className="etiqueta etiqueta--positiva">ativa</span>
+                        )}
+                      </td>
+                      <td className="coluna--numero coluna--forte">{formatMT(venda.total)}</td>
+                      <td className="tabela__acoes">
+                        <button
+                          type="button"
+                          className="botao botao--pequeno"
+                          onClick={() => setAberta(venda)}
+                        >
+                          Ver recibo
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-                <span className="venda-linha__total">{formatMT(venda.total)}</span>
-
-                <button
-                  type="button"
-                  className="botao botao--pequeno"
-                  onClick={() => setAberta(venda)}
-                >
-                  Ver recibo
-                </button>
-              </li>
-            ))}
-          </ul>
+            <Paginacao
+              pagina={pagina}
+              tamanho={TAMANHO_DA_PAGINA}
+              total={data?.total ?? 0}
+              aoMudarPagina={setPagina}
+            />
+          </>
         )}
       </div>
 

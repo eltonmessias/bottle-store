@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import { Aviso } from '../../components/Aviso';
+import { BarraDeProporcao } from '../../components/BarraDeProporcao';
 import { CabecalhoDePagina } from '../../components/CabecalhoDePagina';
 import { Carregando } from '../../components/Carregando';
+import { GraficoDeBarras, type PontoDoGrafico } from '../../components/GraficoDeBarras';
 import { IconeDescarregar } from '../../components/Icone';
+import { Segmentado } from '../../components/Segmentado';
+import { Vazio } from '../../components/Vazio';
 import { mensagemDoErro } from '../../lib/api';
 import { formatarDia, haDias, hoje } from '../../lib/datas';
 import { formatMT, formatarQuantidade } from '../../lib/moeda';
@@ -14,8 +18,30 @@ import {
   type Intervalo,
 } from './useRelatorios';
 
+type Periodo = 'hoje' | 'semana' | 'mes' | 'personalizado';
+
+function intervaloDe(periodo: Periodo, atual: Intervalo): Intervalo {
+  switch (periodo) {
+    case 'hoje':
+      return { de: hoje(), ate: hoje() };
+    case 'semana':
+      return { de: haDias(6), ate: hoje() };
+    case 'mes':
+      return { de: haDias(29), ate: hoje() };
+    default:
+      return atual;
+  }
+}
+
+/** Dia curto para o eixo do gráfico: "2026-10-16" dá "16/10". */
+function diaCurto(dia: string): string {
+  const [, mes, data] = dia.split('-');
+  return `${data}/${mes}`;
+}
+
 /** Relatórios: receita, lucro, mais vendidos, valor do stock e CSV. */
 export function EcraDeRelatorios() {
+  const [periodo, setPeriodo] = useState<Periodo>('hoje');
   const [intervalo, setIntervalo] = useState<Intervalo>({ de: hoje(), ate: hoje() });
   const [erroDoCsv, setErroDoCsv] = useState<string | null>(null);
   const [aExportar, setAExportar] = useState(false);
@@ -23,6 +49,11 @@ export function EcraDeRelatorios() {
   const diario = useRelatorioDiario(intervalo);
   const maisVendidos = useMaisVendidos(intervalo);
   const valorDoStock = useValorDoStock();
+
+  function escolherPeriodo(novo: Periodo) {
+    setPeriodo(novo);
+    setIntervalo((atual) => intervaloDe(novo, atual));
+  }
 
   async function descarregarCsv() {
     setErroDoCsv(null);
@@ -36,11 +67,26 @@ export function EcraDeRelatorios() {
     }
   }
 
+  const totais = diario.data?.totais;
+  const receita = totais?.receita ?? 0;
+  const lucro = totais?.lucro ?? 0;
+  // Quanto de cada 100 MT vendidos fica na loja.
+  const margem = receita > 0 ? Math.round((lucro / receita) * 100) : 0;
+  const receitaPorForma = diario.data?.porFormaPagamento ?? [];
+  const totalPorForma = receitaPorForma.reduce((soma, forma) => soma + forma.receita, 0);
+
+  const pontos: PontoDoGrafico[] = (diario.data?.dias ?? []).map((dia) => ({
+    etiqueta: diaCurto(dia.dia),
+    descricao: formatarDia(dia.dia),
+    primeiro: dia.receita,
+    segundo: dia.lucro,
+  }));
+
   return (
-    <section className="relatorios">
+    <section>
       <CabecalhoDePagina
         titulo="Relatórios"
-        subtitulo="Receita e lucro do intervalo escolhido. Só contam vendas ativas."
+        subtitulo="Receita, lucro e stock. Só contam vendas ativas — as canceladas ficam de fora."
         acoes={
           <button
             type="button"
@@ -55,13 +101,28 @@ export function EcraDeRelatorios() {
       />
 
       <div className="filtros">
+        <Segmentado
+          etiqueta="Período"
+          valor={periodo}
+          opcoes={[
+            { valor: 'hoje', nome: 'Hoje' },
+            { valor: 'semana', nome: '7 dias' },
+            { valor: 'mes', nome: '30 dias' },
+            { valor: 'personalizado', nome: 'Escolher' },
+          ]}
+          aoMudar={escolherPeriodo}
+        />
+
         <label className="campo">
           <span className="campo__etiqueta">De</span>
           <input
             type="date"
             value={intervalo.de}
             max={intervalo.ate}
-            onChange={(evento) => setIntervalo((atual) => ({ ...atual, de: evento.target.value }))}
+            onChange={(evento) => {
+              setPeriodo('personalizado');
+              setIntervalo((atual) => ({ ...atual, de: evento.target.value }));
+            }}
           />
         </label>
         <label className="campo">
@@ -71,56 +132,76 @@ export function EcraDeRelatorios() {
             value={intervalo.ate}
             min={intervalo.de}
             max={hoje()}
-            onChange={(evento) => setIntervalo((atual) => ({ ...atual, ate: evento.target.value }))}
+            onChange={(evento) => {
+              setPeriodo('personalizado');
+              setIntervalo((atual) => ({ ...atual, ate: evento.target.value }));
+            }}
           />
         </label>
-        <div className="filtros__grupo">
-          <button
-            type="button"
-            className="botao"
-            onClick={() => setIntervalo({ de: hoje(), ate: hoje() })}
-          >
-            Hoje
-          </button>
-          <button
-            type="button"
-            className="botao"
-            onClick={() => setIntervalo({ de: haDias(6), ate: hoje() })}
-          >
-            Últimos 7 dias
-          </button>
-          <button
-            type="button"
-            className="botao"
-            onClick={() => setIntervalo({ de: haDias(29), ate: hoje() })}
-          >
-            Últimos 30 dias
-          </button>
-        </div>
       </div>
 
       {erroDoCsv && <Aviso tipo="erro">{erroDoCsv}</Aviso>}
-
-      {/* ------------------------------------------------------ vendas por dia */}
-
-      <h2 className="pagina__subtitulo">Vendas</h2>
-      {diario.isPending && <Carregando texto="A calcular…" />}
       {diario.error && <Aviso tipo="erro">{mensagemDoErro(diario.error)}</Aviso>}
 
-      {diario.data && (
-        <>
-          <div className="resumos">
-            <Resumo titulo="Vendas" valor={String(diario.data.totais.vendas)} />
-            <Resumo titulo="Receita" valor={formatMT(diario.data.totais.receita)} />
-            <Resumo titulo="Lucro" valor={formatMT(diario.data.totais.lucro)} destaque />
-            <Resumo titulo="Descontos" valor={formatMT(diario.data.totais.desconto)} />
-          </div>
+      {/* ----------------------------------------------------- indicadores */}
 
-          {diario.data.dias.length === 0 ? (
-            <Aviso>Não há vendas neste intervalo.</Aviso>
-          ) : (
+      <div className="resumos">
+        <div className="resumo">
+          <span className="resumo__titulo">Vendas</span>
+          <strong className="resumo__valor">{totais?.vendas ?? 0}</strong>
+          <span className="resumo__nota">registadas no período</span>
+        </div>
+        <div className="resumo resumo--destaque">
+          <span className="resumo__titulo">Receita</span>
+          <strong className="resumo__valor">{formatMT(receita)}</strong>
+          <span className="resumo__nota">já com os descontos aplicados</span>
+        </div>
+        <div className="resumo">
+          <span className="resumo__titulo">Lucro</span>
+          <strong className="resumo__valor">{formatMT(lucro)}</strong>
+          <span className="resumo__nota">venda menos compra, menos descontos</span>
+        </div>
+        <div className="resumo">
+          <span className="resumo__titulo">Margem</span>
+          <strong className="resumo__valor">{margem}%</strong>
+          <span className="resumo__nota">do que vende, fica na loja</span>
+        </div>
+      </div>
+
+      {/* ---------------------------------------------------------- gráfico */}
+
+      <div className="painel seccao">
+        <div className="painel__cabecalho">
+          <div>
+            <h2 className="painel__titulo">Receita e lucro por dia</h2>
+            <p className="painel__legenda">
+              Os dois já sem descontos. Os números estão na tabela abaixo.
+            </p>
+          </div>
+        </div>
+
+        <div className="painel__corpo">
+          {diario.isPending && <Carregando texto="A calcular…" />}
+          {!diario.isPending && pontos.length === 0 && (
+            <Vazio
+              titulo="Sem vendas neste período"
+              texto="Escolha outro intervalo ou registe uma venda no balcão."
+            />
+          )}
+          {pontos.length > 0 && (
+            <GraficoDeBarras
+              pontos={pontos}
+              nomePrimeiro="Receita"
+              nomeSegundo="Lucro"
+              titulo="Receita e lucro por dia"
+            />
+          )}
+        </div>
+
+        {(diario.data?.dias.length ?? 0) > 0 && (
+          <div className="tabela-envolvente">
             <table className="tabela tabela--numerica">
-              <caption className="tabela__legenda">Receita e lucro por dia</caption>
+              <caption className="so-leitor">Receita e lucro, dia a dia</caption>
               <thead>
                 <tr>
                   <th scope="col">Dia</th>
@@ -131,7 +212,7 @@ export function EcraDeRelatorios() {
                 </tr>
               </thead>
               <tbody>
-                {diario.data.dias.map((dia) => (
+                {diario.data?.dias.map((dia) => (
                   <tr key={dia.dia}>
                     <th scope="row">{formatarDia(dia.dia)}</th>
                     <td>{dia.vendas}</td>
@@ -142,87 +223,122 @@ export function EcraDeRelatorios() {
                 ))}
               </tbody>
             </table>
-          )}
+          </div>
+        )}
+      </div>
 
-          {diario.data.porFormaPagamento.length > 0 && (
-            <table className="tabela tabela--numerica">
-              <caption className="tabela__legenda">Receita por forma de pagamento</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Forma</th>
-                  <th scope="col">Vendas</th>
-                  <th scope="col">Receita</th>
-                </tr>
-              </thead>
-              <tbody>
-                {diario.data.porFormaPagamento.map((forma) => (
-                  <tr key={forma.formaPagamento}>
-                    <th scope="row">{forma.nome}</th>
-                    <td>{forma.vendas}</td>
-                    <td>{formatMT(forma.receita)}</td>
-                  </tr>
+      {/* -------------------------------------- pagamentos e mais vendidos */}
+
+      <div className="grelha-dupla">
+        <div className="painel">
+          <div className="painel__cabecalho">
+            <h2 className="painel__titulo">Formas de pagamento</h2>
+          </div>
+          <div className="painel__corpo">
+            {receitaPorForma.length === 0 ? (
+              <Vazio titulo="Sem pagamentos no período" />
+            ) : (
+              <div className="proporcoes">
+                {receitaPorForma.map((forma) => (
+                  <BarraDeProporcao
+                    key={forma.formaPagamento}
+                    nome={forma.nome}
+                    valor={forma.receita}
+                    total={totalPorForma}
+                    nota={`${forma.vendas} venda${forma.vendas === 1 ? '' : 's'}`}
+                  />
                 ))}
-              </tbody>
-            </table>
-          )}
-        </>
-      )}
+              </div>
+            )}
+          </div>
+        </div>
 
-      {/* --------------------------------------------------- produtos vendidos */}
-
-      <h2 className="pagina__subtitulo">Produtos mais vendidos</h2>
-      {maisVendidos.isPending && <Carregando texto="A calcular…" />}
-      {maisVendidos.error && <Aviso tipo="erro">{mensagemDoErro(maisVendidos.error)}</Aviso>}
-
-      {maisVendidos.data &&
-        (maisVendidos.data.length === 0 ? (
-          <Aviso>Não há vendas neste intervalo.</Aviso>
-        ) : (
-          <table className="tabela tabela--numerica">
-            <caption className="tabela__legenda">Por quantidade vendida, em unidades base</caption>
-            <thead>
-              <tr>
-                <th scope="col">Produto</th>
-                <th scope="col">Quantidade</th>
-                <th scope="col">Receita</th>
-                <th scope="col">Lucro</th>
-              </tr>
-            </thead>
-            <tbody>
-              {maisVendidos.data.map((produto) => (
-                <tr key={produto.produtoId}>
-                  <th scope="row">{produto.nome}</th>
-                  <td>
-                    {formatarQuantidade(produto.unidadesBase)} {produto.unidadeBase}
-                  </td>
-                  <td>{formatMT(produto.receita)}</td>
-                  <td>{formatMT(produto.lucro)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ))}
-
-      {/* -------------------------------------------------------- valor do stock */}
-
-      <h2 className="pagina__subtitulo">Valor do stock</h2>
-      {valorDoStock.isPending && <Carregando texto="A calcular…" />}
-      {valorDoStock.error && <Aviso tipo="erro">{mensagemDoErro(valorDoStock.error)}</Aviso>}
-
-      {valorDoStock.data && (
-        <>
-          <div className="resumos">
-            <Resumo titulo="Ao custo" valor={formatMT(valorDoStock.data.totalDeCusto)} destaque />
-            <Resumo titulo="A preço de venda" valor={formatMT(valorDoStock.data.totalDeVenda)} />
+        <div className="painel">
+          <div className="painel__cabecalho">
+            <div>
+              <h2 className="painel__titulo">Produtos mais vendidos</h2>
+              <p className="painel__legenda">Por quantidade, em unidades base</p>
+            </div>
           </div>
 
-          {valorDoStock.data.produtos.conteudo.length === 0 ? (
-            <Aviso>Não há produtos com stock.</Aviso>
-          ) : (
+          {maisVendidos.isPending && <Carregando texto="A calcular…" />}
+          {maisVendidos.error && (
+            <div className="painel__corpo">
+              <Aviso tipo="erro">{mensagemDoErro(maisVendidos.error)}</Aviso>
+            </div>
+          )}
+          {maisVendidos.data?.length === 0 && <Vazio titulo="Sem vendas neste período" />}
+
+          {(maisVendidos.data?.length ?? 0) > 0 && (
+            <div className="tabela-envolvente">
+              <table className="tabela tabela--numerica">
+                <caption className="so-leitor">
+                  Produtos mais vendidos, por quantidade em unidades base
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Produto</th>
+                    <th scope="col">Quantidade</th>
+                    <th scope="col">Receita</th>
+                    <th scope="col">Lucro</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {maisVendidos.data?.map((produto) => (
+                    <tr key={produto.produtoId}>
+                      <th scope="row">{produto.nome}</th>
+                      <td>
+                        {formatarQuantidade(produto.unidadesBase)} {produto.unidadeBase}
+                      </td>
+                      <td>{formatMT(produto.receita)}</td>
+                      <td>{formatMT(produto.lucro)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ---------------------------------------------------- valor do stock */}
+
+      <div className="painel seccao">
+        <div className="painel__cabecalho">
+          <div>
+            <h2 className="painel__titulo">Valor do stock</h2>
+            <p className="painel__legenda">
+              Custo pelo nível de compra, venda ao preço de balcão. Não depende do período.
+            </p>
+          </div>
+          {valorDoStock.data && (
+            <div className="painel__numeros">
+              <span>
+                <span className="painel__legenda">Ao custo</span>
+                <strong>{formatMT(valorDoStock.data.totalDeCusto)}</strong>
+              </span>
+              <span>
+                <span className="painel__legenda">A preço de venda</span>
+                <strong>{formatMT(valorDoStock.data.totalDeVenda)}</strong>
+              </span>
+            </div>
+          )}
+        </div>
+
+        {valorDoStock.isPending && <Carregando texto="A calcular…" />}
+        {valorDoStock.error && (
+          <div className="painel__corpo">
+            <Aviso tipo="erro">{mensagemDoErro(valorDoStock.error)}</Aviso>
+          </div>
+        )}
+        {valorDoStock.data?.produtos.conteudo.length === 0 && (
+          <Vazio titulo="Não há produtos com stock." />
+        )}
+
+        {(valorDoStock.data?.produtos.conteudo.length ?? 0) > 0 && (
+          <div className="tabela-envolvente">
             <table className="tabela tabela--numerica">
-              <caption className="tabela__legenda">
-                Custo por unidade base do nível de compra; venda ao preço de balcão
-              </caption>
+              <caption className="so-leitor">Valor do stock por produto</caption>
               <thead>
                 <tr>
                   <th scope="col">Produto</th>
@@ -232,7 +348,7 @@ export function EcraDeRelatorios() {
                 </tr>
               </thead>
               <tbody>
-                {valorDoStock.data.produtos.conteudo.map((produto) => (
+                {valorDoStock.data?.produtos.conteudo.map((produto) => (
                   <tr key={produto.produtoId}>
                     <th scope="row">{produto.nome}</th>
                     <td>
@@ -244,26 +360,9 @@ export function EcraDeRelatorios() {
                 ))}
               </tbody>
             </table>
-          )}
-        </>
-      )}
+          </div>
+        )}
+      </div>
     </section>
-  );
-}
-
-function Resumo({
-  titulo,
-  valor,
-  destaque = false,
-}: {
-  titulo: string;
-  valor: string;
-  destaque?: boolean;
-}) {
-  return (
-    <div className={destaque ? 'resumo resumo--destaque' : 'resumo'}>
-      <span className="resumo__titulo">{titulo}</span>
-      <strong className="resumo__valor">{valor}</strong>
-    </div>
   );
 }

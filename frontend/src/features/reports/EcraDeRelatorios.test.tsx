@@ -58,19 +58,17 @@ const VALOR_DO_STOCK: ValorDoStock = {
   },
 };
 
+const SEM_VENDAS: RelatorioDiario = {
+  ...DIARIO,
+  dias: [],
+  totais: { vendas: 0, receita: 0, desconto: 0, lucro: 0 },
+  porFormaPagamento: [],
+};
+
 function mostrar(vazio = false) {
   pedir.mockImplementation((caminho: string) => {
     if (caminho === '/reports/daily') {
-      return Promise.resolve(
-        vazio
-          ? {
-              ...DIARIO,
-              dias: [],
-              totais: { vendas: 0, receita: 0, desconto: 0, lucro: 0 },
-              porFormaPagamento: [],
-            }
-          : DIARIO,
-      );
+      return Promise.resolve(vazio ? SEM_VENDAS : DIARIO);
     }
     if (caminho === '/reports/top-products') {
       return Promise.resolve(vazio ? [] : MAIS_VENDIDOS);
@@ -90,8 +88,13 @@ function mostrar(vazio = false) {
   );
 }
 
+/** O cartão de indicador com este título. */
+function indicador(titulo: string): HTMLElement {
+  return screen.getByText(titulo, { selector: '.resumo__titulo' }).closest('div') as HTMLElement;
+}
+
 /** A tabela com esta legenda. */
-function tabela(legenda: string | RegExp) {
+function tabela(legenda: string | RegExp): HTMLElement {
   return screen.getByText(legenda).closest('table') as HTMLElement;
 }
 
@@ -102,36 +105,48 @@ describe('Ecrã de relatórios', () => {
     descarregar.mockResolvedValue(undefined);
   });
 
-  it('mostra receita e lucro do intervalo', async () => {
+  it('mostra receita, lucro e margem do período', async () => {
     mostrar();
+    // Os títulos dos painéis aparecem logo; esperar por um valor calculado.
+    await screen.findByText('13%');
 
-    const receita = await screen.findByText('Receita', { selector: '.resumo__titulo' });
-    expect(
-      within(receita.closest('div') as HTMLElement).getByText('16 500,00 MT'),
-    ).toBeInTheDocument();
-
-    const lucro = screen.getByText('Lucro', { selector: '.resumo__titulo' });
-    expect(
-      within(lucro.closest('div') as HTMLElement).getByText('2 150,00 MT'),
-    ).toBeInTheDocument();
+    expect(within(indicador('Receita')).getByText('16 500,00 MT')).toBeInTheDocument();
+    expect(within(indicador('Lucro')).getByText('2 150,00 MT')).toBeInTheDocument();
+    // 2 150 de 16 500 dá 13%.
+    expect(within(indicador('Margem')).getByText('13%')).toBeInTheDocument();
+    expect(within(indicador('Vendas')).getByText('2')).toBeInTheDocument();
   });
 
-  it('mostra a receita por forma de pagamento', async () => {
+  it('desenha o gráfico e deixa os mesmos números numa tabela', async () => {
     mostrar();
 
-    const porForma = await screen.findByText('Receita por forma de pagamento');
-    const linhas = within(porForma.closest('table') as HTMLElement).getAllByRole('row');
+    expect(await screen.findByRole('img', { name: /Receita e lucro por dia/ })).toBeInTheDocument();
 
-    expect(linhas[1]).toHaveTextContent('M-Pesa');
-    expect(linhas[1]).toHaveTextContent('16 000,00 MT');
-    expect(linhas[2]).toHaveTextContent('Dinheiro');
+    // A tabela é a alternativa para quem não distingue as cores.
+    const linha = within(tabela('Receita e lucro, dia a dia')).getAllByRole('row')[1];
+    expect(linha).toHaveTextContent('16 500,00 MT');
+    expect(linha).toHaveTextContent('2 150,00 MT');
+  });
+
+  it('mostra o peso de cada forma de pagamento', async () => {
+    mostrar();
+    await screen.findByRole('img', { name: 'M-Pesa: 97% do total' });
+
+    // 16 000 de 16 500 dá 97%.
+    const mpesa = screen
+      .getByRole('img', { name: 'M-Pesa: 97% do total' })
+      .closest('.proporcao') as HTMLElement;
+
+    expect(within(mpesa).getByText('16 000,00 MT')).toBeInTheDocument();
+    expect(within(mpesa).getByText(/1 venda/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Dinheiro: 3% do total' })).toBeInTheDocument();
   });
 
   it('mostra os produtos mais vendidos em unidades base', async () => {
     mostrar();
+    await screen.findByText(/Produtos mais vendidos, por quantidade/);
 
-    await screen.findByText(/Por quantidade vendida/);
-    const linha = within(tabela(/Por quantidade vendida/)).getAllByRole('row')[1];
+    const linha = within(tabela(/Produtos mais vendidos, por quantidade/)).getAllByRole('row')[1];
 
     expect(linha).toHaveTextContent('Cigarros SM');
     expect(linha).toHaveTextContent('200 unidade');
@@ -141,27 +156,27 @@ describe('Ecrã de relatórios', () => {
   it('mostra o valor do stock ao custo e a preço de venda', async () => {
     mostrar();
 
-    const aoCusto = await screen.findByText('Ao custo', { selector: '.resumo__titulo' });
-    expect(
-      within(aoCusto.closest('div') as HTMLElement).getByText('28 000,00 MT'),
-    ).toBeInTheDocument();
+    await screen.findAllByText('28 000,00 MT');
+    const cabecalho = screen
+      .getByText('Valor do stock')
+      .closest('.painel__cabecalho') as HTMLElement;
 
-    const aPrecoDeVenda = screen.getByText('A preço de venda', { selector: '.resumo__titulo' });
-    expect(
-      within(aPrecoDeVenda.closest('div') as HTMLElement).getByText('40 000,00 MT'),
-    ).toBeInTheDocument();
+    expect(within(cabecalho).getByText('28 000,00 MT')).toBeInTheDocument();
+    expect(within(cabecalho).getByText('40 000,00 MT')).toBeInTheDocument();
   });
 
-  it('avisa quando não há vendas no intervalo', async () => {
+  it('avisa quando não há vendas no período', async () => {
     mostrar(true);
 
-    expect(await screen.findAllByText('Não há vendas neste intervalo.')).toHaveLength(2);
+    // Uma no painel do gráfico, outra nos mais vendidos.
+    expect(await screen.findAllByText('Sem vendas neste período')).toHaveLength(2);
+    expect(screen.getByText('Sem pagamentos no período')).toBeInTheDocument();
   });
 
-  it('exporta o CSV do intervalo escolhido', async () => {
+  it('exporta o CSV do período escolhido', async () => {
     const utilizador = userEvent.setup();
     mostrar();
-    await screen.findByText(/Por quantidade vendida/);
+    await screen.findByText(/Produtos mais vendidos, por quantidade/);
 
     await utilizador.click(screen.getByRole('button', { name: 'Exportar CSV' }));
 
@@ -180,19 +195,19 @@ describe('Ecrã de relatórios', () => {
     const utilizador = userEvent.setup();
     descarregar.mockRejectedValue(new Error('Sem ligação ao servidor.'));
     mostrar();
-    await screen.findByText(/Por quantidade vendida/);
+    await screen.findByText(/Produtos mais vendidos, por quantidade/);
 
     await utilizador.click(screen.getByRole('button', { name: 'Exportar CSV' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Sem ligação ao servidor.');
   });
 
-  it('os atalhos mudam o intervalo', async () => {
+  it('o período escolhido muda o intervalo pedido', async () => {
     const utilizador = userEvent.setup();
     mostrar();
-    await screen.findByText(/Por quantidade vendida/);
+    await screen.findByText(/Produtos mais vendidos, por quantidade/);
 
-    await utilizador.click(screen.getByRole('button', { name: 'Últimos 7 dias' }));
+    await utilizador.click(screen.getByRole('button', { name: '7 dias' }));
 
     const de = screen.getByLabelText('De') as HTMLInputElement;
     const ate = screen.getByLabelText('Até') as HTMLInputElement;

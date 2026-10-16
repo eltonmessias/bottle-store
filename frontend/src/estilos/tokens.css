@@ -85,6 +85,17 @@
   --erro: var(--vermelho-600);
   --erro-suave: var(--vermelho-50);
 
+  /* ------------------------------------------------- séries dos gráficos */
+  /*
+   * Validadas com o verificador de paletas contra o fundo claro: separação
+   * ΔE 30.1 em deuteranopia, contraste acima de 3:1. O modo escuro usa passos
+   * escolhidos para esse fundo, não as mesmas cores invertidas.
+   */
+  --serie-receita: #2544e4;
+  --serie-lucro: #039855;
+  --grafico-grelha: var(--cinza-200);
+  --grafico-eixo: var(--cinza-500);
+
   /* ------------------------------------------------------------- espaço */
   --e-1: 0.25rem;
   --e-2: 0.5rem;
@@ -164,6 +175,11 @@
     --alerta-suave: rgb(247 144 9 / 14%);
     --erro: var(--vermelho-500);
     --erro-suave: rgb(240 68 56 / 14%);
+
+    --serie-receita: #5d87f9;
+    --serie-lucro: #16a34a;
+    --grafico-grelha: #243043;
+    --grafico-eixo: var(--cinza-400);
 
     --sombra-xs: 0 1px 2px rgb(0 0 0 / 40%);
     --sombra-sm: 0 1px 3px rgb(0 0 0 / 45%);

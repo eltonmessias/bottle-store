@@ -221,6 +221,13 @@ O visual é um sistema próprio, em `frontend/src/estilos/`:
 - `moldura.css` — navegação lateral no computador, barra inferior no telemóvel.
 - `ecras.css` — o que é próprio do balcão, do recibo e das listas.
 
+Os gráficos são feitos à mão em SVG (`GraficoDeBarras`): uma biblioteca de gráficos pesaria
+mais do que a aplicação e seria descarregada no primeiro arranque, que é o único momento em
+que a app precisa mesmo de internet. As cores das séries foram validadas com o verificador
+de paletas em modo claro e escuro — separação ΔE 30 em deuteranopia, contraste acima de 3:1
+— e cada série é também identificada por rótulo, nunca só pela cor. Ao lado de cada gráfico
+há sempre a tabela com os mesmos números.
+
 Modo claro e escuro, ambos tratados. Em desenvolvimento, **`/estilos`** mostra o catálogo
 de todas as peças num sítio só — serve para ver o sistema sem passar pelo login e para
 manter a coerência quando se acrescentam ecrãs. A rota não existe na build de produção.

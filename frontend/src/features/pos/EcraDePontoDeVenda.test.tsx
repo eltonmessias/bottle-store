@@ -215,10 +215,16 @@ describe('Ecrã de ponto de venda', () => {
     mostrar([{ ...CIGARROS, stockAtual: 250 }]);
 
     await juntarUmaCaixa(utilizador);
-    const unidade = screen.getByRole('button', { name: /Unidade/ });
-    for (let vez = 0; vez < 60; vez += 1) {
-      await utilizador.click(unidade);
-    }
+    await utilizador.click(screen.getByRole('button', { name: /Unidade/ }));
+
+    // 1 caixa (200) + 60 unidades = 260, mas só há 250.
+    const quantidade = screen.getByRole('spinbutton', {
+      name: /Quantidade de Unidade de Cigarros SM/,
+    });
+    // Selecionar e escrever por cima: limpar poria a quantidade a zero, e a
+    // linha sairia do carrinho.
+    await utilizador.tripleClick(quantidade);
+    await utilizador.type(quantidade, '60');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       /Stock insuficiente para Cigarros SM/,
