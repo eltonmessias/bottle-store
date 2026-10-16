@@ -98,6 +98,31 @@ completa de variáveis:
 7. O `id` de `sales` e `stock_movements` é gerado no cliente (uuid) e o backend faz upsert,
    para o reenvio offline nunca duplicar.
 
+### Acesso direto à base de dados (Supabase)
+
+No Supabase, tudo o que está no esquema `public` é exposto pela Data API
+(PostgREST) e alcançável com a chave `anon` — que vai dentro do JavaScript, à vista de
+todos. Sem proteção, qualquer pessoa leria e escreveria nas tabelas por fora da API,
+contornando as regras de stock, os preços e os papéis.
+
+A migração `V1_1__seguranca.sql` fecha isso: liga RLS em todas as tabelas, sem criar
+nenhuma política, por isso nenhum papel que não seja o dono tem acesso. O backend liga-se
+como dono e não é afetado. A vista `stock_atual` leva `security_invoker = on`, senão
+correria com as permissões de quem a criou e passaria por cima do RLS das tabelas.
+
+> **Um passo manual, só no Supabase.** A tabela `flyway_schema_history` não pode ser
+> fechada por uma migração: o `ALTER` precisa de um lock que o próprio Flyway segura
+> enquanto migra, e a instrução fica à espera até expirar. Aplica-se uma vez, por fora:
+>
+> ```sql
+> alter table flyway_schema_history enable row level security;
+> ```
+>
+> Já está aplicada no projeto atual. Só guarda versões de migrações, mas não há razão
+> para a deixar aberta.
+
+Qualquer tabela nova (Parte 2) precisa da mesma linha de RLS na sua migração.
+
 ### Autenticação e papéis
 
 O login acontece no frontend, com o Supabase Auth. A API valida o JWT contra a chave
@@ -177,3 +202,6 @@ tratado como temporário — volta a ser tentado quando a sessão voltar.
 - [x] **Fase 7** — frontend: ponto de venda
 - [x] **Fase 8** — frontend: produtos/stock e relatórios
 - [x] **Fase 9** — offline/PWA: IndexedDB, fila de sincronização, service worker
+
+**Parte 1 completa.** O esquema está aplicado no Supabase (`V1` e `V1_1`) e a API arranca
+ligada a ele.
