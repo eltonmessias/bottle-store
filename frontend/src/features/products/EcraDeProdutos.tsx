@@ -7,6 +7,7 @@ import { Vazio } from '../../components/Vazio';
 import { Modal } from '../../components/Modal';
 import { mensagemDoErro } from '../../lib/api';
 import { formatMT, formatarQuantidade } from '../../lib/moeda';
+import { formatarPorNiveis } from '../../lib/niveis';
 import type { Produto } from '../../types/dominio';
 import { useEDono } from '../auth/useSessao';
 import { FormularioDeCategoria } from './FormularioDeCategoria';
@@ -138,8 +139,11 @@ export function EcraDeProdutos() {
                 {produto.nome}
                 {!produto.ativo && <span className="etiqueta">desativado</span>}
               </h2>
-              <span className={produto.abaixoDoMinimo ? 'etiqueta etiqueta--alerta' : 'etiqueta'}>
-                {formatarQuantidade(produto.stockAtual)} {produto.unidadeBase}
+              <span
+                className={produto.abaixoDoMinimo ? 'etiqueta etiqueta--alerta' : 'etiqueta'}
+                title={`${formatarQuantidade(produto.stockAtual)} ${produto.unidadeBase} em stock`}
+              >
+                {formatarPorNiveis(produto.stockAtual, produto)}
                 {produto.abaixoDoMinimo && ' · stock baixo'}
               </span>
             </div>

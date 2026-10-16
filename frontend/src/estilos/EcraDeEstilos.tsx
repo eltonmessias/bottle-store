@@ -23,6 +23,7 @@ import { Paginacao } from '../components/Paginacao';
 import { Segmentado } from '../components/Segmentado';
 import { Vazio } from '../components/Vazio';
 import { formatMT } from '../lib/moeda';
+import { formatarPorNiveis } from '../lib/niveis';
 
 /**
  * Catálogo visual do sistema de design.
@@ -343,6 +344,41 @@ export function EcraDeEstilos() {
             </div>
           </li>
         </ul>
+      </Seccao>
+
+      <Seccao titulo="Stock repartido pelos níveis">
+        <p className="texto-suave pequeno">
+          O stock vive numa só unidade; estas frases são a tradução para como se conta na loja.
+          Castle Lite: a caixa leva 4 embalagens.
+        </p>
+        <div className="painel tabela-envolvente">
+          <table className="tabela">
+            <thead>
+              <tr>
+                <th scope="col">Em unidades base</th>
+                <th scope="col">Como se diz na loja</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[8, 7, 4, 3, 1, 0].map((unidades) => (
+                <tr key={unidades}>
+                  <th scope="row">
+                    {unidades} {unidades === 1 ? 'embalagem' : 'embalagens'}
+                  </th>
+                  <td>
+                    {formatarPorNiveis(unidades, {
+                      unidadeBase: 'embalagem',
+                      niveis: [
+                        { nome: 'Caixa', fatorBase: 4 },
+                        { nome: 'Embalagem', fatorBase: 1 },
+                      ],
+                    })}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Seccao>
 
       <Seccao titulo="Estados">

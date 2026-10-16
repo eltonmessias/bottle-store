@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Aviso } from '../../components/Aviso';
 import { mensagemDoErro } from '../../lib/api';
 import { formatarQuantidade, paraNumero } from '../../lib/moeda';
+import { formatarPorNiveis } from '../../lib/niveis';
 import type { MovimentoParaGravar, Produto } from '../../types/dominio';
 
 /**
@@ -113,7 +114,7 @@ export function FormularioDeEntrada({
           <strong>
             {formatarQuantidade(Math.abs(emUnidadesBase))} {produto.unidadeBase}
           </strong>
-          . Stock depois: <strong>{formatarQuantidade(stockDepois)}</strong>.
+          . O stock fica em <strong>{formatarPorNiveis(stockDepois, produto)}</strong>.
         </p>
       )}
 

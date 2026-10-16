@@ -4,6 +4,7 @@ import { Carregando } from '../../components/Carregando';
 import { IconeProcurar } from '../../components/Icone';
 import { Vazio } from '../../components/Vazio';
 import { mensagemDoErro } from '../../lib/api';
+import { formatarPorNiveis } from '../../lib/niveis';
 import { formatMT, formatarQuantidade } from '../../lib/moeda';
 import type { NivelDeVenda, Produto } from '../../types/dominio';
 import { useProdutos } from '../products/useProdutos';
@@ -71,8 +72,11 @@ export function ProcuraDeProdutos({
                   <span className="produto-cartao__categoria">{produto.categoriaNome}</span>
                 )}
               </div>
-              <span className={produto.abaixoDoMinimo ? 'etiqueta etiqueta--alerta' : 'etiqueta'}>
-                {formatarQuantidade(produto.stockAtual)} {produto.unidadeBase}
+              <span
+                className={produto.abaixoDoMinimo ? 'etiqueta etiqueta--alerta' : 'etiqueta'}
+                title={`${formatarQuantidade(produto.stockAtual)} ${produto.unidadeBase} em stock`}
+              >
+                {formatarPorNiveis(produto.stockAtual, produto)}
               </span>
             </div>
 

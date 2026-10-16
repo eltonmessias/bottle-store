@@ -75,13 +75,13 @@ function pagina<T>(conteudo: T[]): Pagina<T> {
   return { conteudo, pagina: 0, tamanho: 100, total: conteudo.length, totalPaginas: 1 };
 }
 
-function mostrar() {
+function mostrar(linhas: LinhaDeStock[] = LINHAS) {
   pedir.mockImplementation(
     (caminho: string, opcoes?: { parametros?: { abaixoDoMinimo?: boolean } }) => {
       if (caminho === '/stock') {
         const apenasAlerta = opcoes?.parametros?.abaixoDoMinimo;
         return Promise.resolve(
-          pagina(apenasAlerta ? LINHAS.filter((linha) => linha.abaixoDoMinimo) : LINHAS),
+          pagina(apenasAlerta ? linhas.filter((linha) => linha.abaixoDoMinimo) : linhas),
         );
       }
       if (caminho === '/products') {
@@ -110,12 +110,23 @@ describe('Ecrã de stock', () => {
     pedir.mockReset();
   });
 
-  it('lista o stock com a unidade base', async () => {
+  it('mostra o stock repartido pelos níveis, e também em unidades base', async () => {
     mostrar();
 
     const linha = (await screen.findByText('Cigarros SM')).closest('tr') as HTMLElement;
-    expect(within(linha).getByText(/80 unidade/)).toBeInTheDocument();
+
+    // 80 unidades, com caixa de 200: ainda não dá uma caixa.
+    expect(within(linha).getByText(/80 unidades/)).toBeInTheDocument();
+    expect(within(linha).getByText(/80 unidade$/)).toBeInTheDocument();
     expect(within(linha).getByText('100')).toBeInTheDocument();
+  });
+
+  it('reparte em caixas quando já dá', async () => {
+    mostrar([{ ...LINHAS[0]!, stock: 480, abaixoDoMinimo: false }]);
+
+    const linha = (await screen.findByText('Cigarros SM')).closest('tr') as HTMLElement;
+    // 480 com caixa de 200: duas caixas e sobram 80 unidades.
+    expect(within(linha).getByText(/2 caixas e 80 unidades/)).toBeInTheDocument();
   });
 
   it('conta os produtos em alerta', async () => {
@@ -159,9 +170,9 @@ describe('Ecrã de stock', () => {
     const janela = await screen.findByRole('dialog');
     await utilizador.type(within(janela).getByLabelText(/Quantidade/), '2');
 
-    // 2 caixas de 200 = 400 unidades; 80 + 400 = 480.
+    // 2 caixas de 200 = 400 unidades; 80 + 400 = 480, ou seja 2 caixas e 80.
     expect(within(janela).getByText(/400 unidade/)).toBeInTheDocument();
-    expect(within(janela).getByText('480')).toBeInTheDocument();
+    expect(within(janela).getByText(/2 caixas e 80 unidades/)).toBeInTheDocument();
 
     await utilizador.click(within(janela).getByRole('button', { name: 'Registar' }));
 

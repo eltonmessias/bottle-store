@@ -7,6 +7,7 @@ import { Vazio } from '../../components/Vazio';
 import { Modal } from '../../components/Modal';
 import { mensagemDoErro } from '../../lib/api';
 import { formatarQuantidade } from '../../lib/moeda';
+import { formatarPorNiveis } from '../../lib/niveis';
 import type { LinhaDeStock } from '../../types/dominio';
 import { FormularioDeEntrada } from '../products/FormularioDeEntrada';
 import { novoIdDeMovimento, useRegistarMovimento } from '../products/useGravarProduto';
@@ -38,6 +39,11 @@ export function EcraDeStock() {
   const linhas = data?.conteudo ?? [];
   const emAlerta = linhas.filter((linha) => linha.abaixoDoMinimo).length;
   const fechar = () => setJanela({ tipo: 'fechada' });
+
+  /** Os níveis de cada produto, para mostrar o stock em caixas e embalagens. */
+  const niveisPorProduto = new Map(
+    (catalogo?.conteudo ?? []).map((produto) => [produto.id, produto.niveis]),
+  );
 
   const produtoDaJanela =
     janela.tipo === 'entrada'
@@ -102,11 +108,14 @@ export function EcraDeStock() {
         {linhas.length > 0 && (
           <div className="tabela-envolvente">
             <table className="tabela tabela--numerica">
-              <caption className="tabela__legenda">Stock em unidades base</caption>
+              <caption className="tabela__legenda">
+                Stock repartido pelos níveis de venda do produto
+              </caption>
               <thead>
                 <tr>
                   <th scope="col">Produto</th>
                   <th scope="col">Stock</th>
+                  <th scope="col">Em unidades base</th>
                   <th scope="col">Mínimo</th>
                   <th scope="col">Ações</th>
                 </tr>
@@ -118,11 +127,18 @@ export function EcraDeStock() {
                       {linha.nome}
                       {!linha.ativo && <span className="etiqueta"> · desativado</span>}
                     </th>
-                    <td>
-                      {formatarQuantidade(linha.stock)} {linha.unidadeBase}
+                    <td className="coluna--forte">
+                      {formatarPorNiveis(linha.stock, {
+                        unidadeBase: linha.unidadeBase,
+                        niveis: niveisPorProduto.get(linha.produtoId) ?? [],
+                      })}
                       {linha.abaixoDoMinimo && (
                         <span className="etiqueta etiqueta--alerta">no mínimo</span>
                       )}
+                    </td>
+                    {/* A conta em unidades base fica à vista: é dela que sai tudo. */}
+                    <td className="texto-suave">
+                      {formatarQuantidade(linha.stock)} {linha.unidadeBase}
                     </td>
                     <td>{formatarQuantidade(linha.stockMinimo)}</td>
                     <td className="tabela__acoes">

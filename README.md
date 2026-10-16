@@ -178,6 +178,26 @@ tratado como temporário — volta a ser tentado quando a sessão voltar.
 - Se a app for totalmente fechada sem ligação, pode não reabrir até haver rede.
   Recomendação: manter a app aberta no dispositivo do balcão.
 
+### Caixas, embalagens e unidades
+
+Um produto vende-se em 1 a 3 níveis, e o stock vive **sempre na unidade mais pequena**.
+A Castle Lite, com caixa de 4 embalagens e venda nas duas formas, fica assim:
+
+| | |
+|---|---|
+| Unidade base | `embalagem` |
+| Nível *Caixa* | `fator_base = 4` |
+| Nível *Embalagem* | `fator_base = 1` |
+
+Entrada de 2 caixas soma 8; vender 1 embalagem subtrai 1; ficam 7 — que a interface
+mostra como **"1 caixa e 3 embalagens"** (`lib/niveis.ts`). Só a apresentação é repartida:
+guardar dois contadores criaria estados impossíveis (−1 embalagem com 2 caixas) e partiria
+o offline, onde dois dispositivos somam movimentos na mesma unidade sem conflito.
+
+O que não encher nenhum nível fica no resto, em unidades base — é o que acontece quando os
+fatores não são múltiplos uns dos outros (um nível de 6 e outro de 4). O ecrã de Stock
+mostra as duas leituras lado a lado: a repartida e a conta em unidades base.
+
 ### Convenções dos relatórios
 
 - Um **dia de vendas** é o dia no fuso `Africa/Maputo`, não em UTC.
