@@ -15,7 +15,7 @@ services:
       POSTGRES_USER: bottlestore
       POSTGRES_PASSWORD: bottlestore
     ports:
-      - '5432:5432'
+      - '${POSTGRES_PORT:-5433}:5432'
     volumes:
       - postgres-dados:/var/lib/postgresql/data
     healthcheck:

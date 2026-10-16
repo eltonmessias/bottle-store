@@ -33,6 +33,10 @@ Para desenvolvimento local, sobe o Postgres com Docker:
 docker compose up -d
 ```
 
+O Postgres local fica na porta **5433** (a 5432 costuma estar ocupada por outras
+instalações). Para mudar, define `POSTGRES_PORT` antes do `docker compose up` e ajusta
+`DB_URL` no `.env` do backend.
+
 Em alternativa, aponta para o Postgres do Supabase através das variáveis de ambiente
 (ver `backend/.env.example`).
 

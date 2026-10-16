@@ -3,7 +3,7 @@ spring:
     name: bottle-store-backend
 
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/bottlestore}
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/bottlestore}
     username: ${DB_USER:bottlestore}
     password: ${DB_PASSWORD:bottlestore}
 
