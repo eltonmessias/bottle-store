@@ -1,0 +1,140 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Pagina, Perfil } from '../../types/dominio';
+import { EcraDeUtilizadores } from './EcraDeUtilizadores';
+
+const { pedir } = vi.hoisted(() => ({ pedir: vi.fn() }));
+vi.mock('../../lib/api', async (original) => ({
+  ...(await original<typeof import('../../lib/api')>()),
+  pedir,
+}));
+vi.mock('../auth/useSessao', () => ({
+  useSessao: () => ({ perfil: { id: 'dona', nome: 'Dona Maria', papel: 'dono', dono: true } }),
+  useEDono: () => true,
+}));
+
+const PERFIS: Perfil[] = [
+  { id: 'dona', nome: 'Dona Maria', papel: 'dono', dono: true, criadoEm: '2026-10-01T08:00:00Z' },
+  {
+    id: 'joao',
+    nome: 'João',
+    papel: 'funcionario',
+    dono: false,
+    criadoEm: '2026-10-02T08:00:00Z',
+  },
+];
+
+function pagina(perfis: Perfil[]): Pagina<Perfil> {
+  return { conteudo: perfis, pagina: 0, tamanho: 100, total: perfis.length, totalPaginas: 1 };
+}
+
+function mostrar() {
+  pedir.mockImplementation((caminho: string, opcoes?: { metodo?: string }) => {
+    if (caminho === '/profiles' && !opcoes?.metodo) {
+      return Promise.resolve(pagina(PERFIS));
+    }
+    if (caminho === '/profiles' && opcoes?.metodo === 'POST') {
+      return Promise.resolve(PERFIS[1]);
+    }
+    if (caminho.includes('/papel')) {
+      return Promise.resolve(PERFIS[1]);
+    }
+    throw new Error(`Caminho não simulado: ${caminho}`);
+  });
+
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <EcraDeUtilizadores />
+    </QueryClientProvider>,
+  );
+}
+
+describe('Ecrã de utilizadores', () => {
+  beforeEach(() => {
+    pedir.mockReset();
+  });
+
+  it('lista quem tem acesso, com o papel', async () => {
+    mostrar();
+
+    const linha = (await screen.findByText(/Dona Maria/)).closest('tr') as HTMLElement;
+    expect(within(linha).getByText('Dono')).toBeInTheDocument();
+    expect(within(linha).getByText(/é você/)).toBeInTheDocument();
+
+    const outra = screen.getByText('João').closest('tr') as HTMLElement;
+    expect(within(outra).getByText('Funcionário')).toBeInTheDocument();
+  });
+
+  it('dá acesso a alguém pelo id do Supabase', async () => {
+    const utilizador = userEvent.setup();
+    mostrar();
+    await screen.findByText('João');
+
+    await utilizador.click(screen.getByRole('button', { name: 'Dar acesso' }));
+    const janela = await screen.findByRole('dialog');
+    await utilizador.type(
+      within(janela).getByLabelText(/Id do utilizador/),
+      '11111111-2222-4333-8444-555555555555',
+    );
+    await utilizador.type(within(janela).getByLabelText('Nome a mostrar'), 'Ana');
+    await utilizador.click(within(janela).getByRole('button', { name: 'Dar acesso' }));
+
+    await waitFor(() =>
+      expect(pedir).toHaveBeenCalledWith('/profiles', {
+        metodo: 'POST',
+        corpo: {
+          id: '11111111-2222-4333-8444-555555555555',
+          nome: 'Ana',
+          papel: 'funcionario',
+        },
+      }),
+    );
+  });
+
+  it('não deixa gravar um id que não é um UID', async () => {
+    const utilizador = userEvent.setup();
+    mostrar();
+    await screen.findByText('João');
+
+    await utilizador.click(screen.getByRole('button', { name: 'Dar acesso' }));
+    const janela = await screen.findByRole('dialog');
+    await utilizador.type(within(janela).getByLabelText(/Id do utilizador/), 'joao@loja.co.mz');
+    await utilizador.type(within(janela).getByLabelText('Nome a mostrar'), 'João');
+
+    expect(within(janela).getByText(/O id tem de ser o UID/)).toBeInTheDocument();
+    expect(within(janela).getByRole('button', { name: 'Dar acesso' })).toBeDisabled();
+  });
+
+  it('muda o papel de um funcionário', async () => {
+    const utilizador = userEvent.setup();
+    mostrar();
+    const linha = (await screen.findByText('João')).closest('tr') as HTMLElement;
+
+    await utilizador.click(within(linha).getByRole('button', { name: 'Passar a dono' }));
+
+    await waitFor(() =>
+      expect(pedir).toHaveBeenCalledWith('/profiles/joao/papel', {
+        metodo: 'PUT',
+        parametros: { papel: 'dono' },
+      }),
+    );
+  });
+
+  it('mostra a recusa do backend ao tirar o último dono', async () => {
+    const utilizador = userEvent.setup();
+    mostrar();
+    const linha = (await screen.findByText(/Dona Maria/)).closest('tr') as HTMLElement;
+
+    const { ErroDaApiError } = await import('../../lib/api');
+    pedir.mockRejectedValueOnce(
+      new ErroDaApiError(409, 'ULTIMO_DONO', 'Esta é a única conta de dono.'),
+    );
+    await utilizador.click(within(linha).getByRole('button', { name: 'Passar a funcionário' }));
+
+    expect(await screen.findByText(/Esta é a única conta de dono/)).toBeInTheDocument();
+  });
+});

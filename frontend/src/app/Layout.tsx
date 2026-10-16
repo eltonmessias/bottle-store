@@ -15,13 +15,24 @@ export function Layout() {
           <NavLink to="/" end className="barra__ligacao">
             Balcão
           </NavLink>
+          <NavLink to="/vendas" className="barra__ligacao">
+            Vendas
+          </NavLink>
           <NavLink to="/produtos" className="barra__ligacao">
             Produtos
           </NavLink>
+          <NavLink to="/stock" className="barra__ligacao">
+            Stock
+          </NavLink>
           {perfil?.dono && (
-            <NavLink to="/relatorios" className="barra__ligacao">
-              Relatórios
-            </NavLink>
+            <>
+              <NavLink to="/relatorios" className="barra__ligacao">
+                Relatórios
+              </NavLink>
+              <NavLink to="/utilizadores" className="barra__ligacao">
+                Utilizadores
+              </NavLink>
+            </>
           )}
         </nav>
 

@@ -203,5 +203,20 @@ tratado como temporário — volta a ser tentado quando a sessão voltar.
 - [x] **Fase 8** — frontend: produtos/stock e relatórios
 - [x] **Fase 9** — offline/PWA: IndexedDB, fila de sincronização, service worker
 
+- [x] **Fase 10** — frontend completo: histórico de vendas com cancelamento, ecrã de stock
+      com o ledger, categorias, utilizadores e fila de sincronização
+
 **Parte 1 completa.** O esquema está aplicado no Supabase (`V1` e `V1_1`) e a API arranca
 ligada a ele.
+
+### Ecrãs
+
+| Ecrã | Quem | O que faz |
+|---|---|---|
+| Balcão | Dono, Funcionário | Procurar, carrinho, desconto, pagamento, troco, recibo |
+| Vendas | Dono, Funcionário | Histórico por data, recibo; o dono cancela (repõe o stock) |
+| Produtos | Dono, Funcionário | Catálogo e entrada de stock; o dono cria, edita, desativa e cria categorias |
+| Stock | Dono, Funcionário | Stock com alerta de mínimo, entrada e o ledger de cada produto |
+| Relatórios | Dono | Receita, lucro, mais vendidos, valor do stock, export CSV |
+| Utilizadores | Dono | Dar acesso pelo id do Supabase e mudar papéis |
+| Por enviar | Dono, Funcionário | O que ficou no dispositivo; enviar agora e descartar recusadas |

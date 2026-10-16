@@ -6,8 +6,10 @@ import { mensagemDoErro } from '../../lib/api';
 import { formatMT, formatarQuantidade } from '../../lib/moeda';
 import type { Produto } from '../../types/dominio';
 import { useEDono } from '../auth/useSessao';
+import { FormularioDeCategoria } from './FormularioDeCategoria';
 import { FormularioDeEntrada } from './FormularioDeEntrada';
 import { FormularioDeProduto } from './FormularioDeProduto';
+import { useCategorias, useCriarCategoria } from './useCategorias';
 import {
   novoIdDeMovimento,
   useDesativarProduto,
@@ -19,17 +21,25 @@ import { useProdutos } from './useProdutos';
 type Janela =
   | { tipo: 'fechada' }
   | { tipo: 'novo' }
+  | { tipo: 'categoria' }
   | { tipo: 'editar'; produto: Produto }
   | { tipo: 'entrada'; produto: Produto };
 
 /** Catálogo e stock: criar, editar, desativar e dar entrada de mercadoria. */
 export function EcraDeProdutos() {
   const [procura, setProcura] = useState('');
+  const [categoriaId, setCategoriaId] = useState('');
   const [verDesativados, setVerDesativados] = useState(false);
   const [janela, setJanela] = useState<Janela>({ tipo: 'fechada' });
 
   const eDono = useEDono();
-  const { data, isPending, error } = useProdutos({ procura, ativos: !verDesativados });
+  const { data, isPending, error } = useProdutos({
+    procura,
+    categoriaId: categoriaId || null,
+    ativos: !verDesativados,
+  });
+  const { data: categorias } = useCategorias();
+  const criarCategoria = useCriarCategoria();
   const gravar = useGravarProduto();
   const desativar = useDesativarProduto();
   const movimento = useRegistarMovimento();
@@ -42,13 +52,22 @@ export function EcraDeProdutos() {
       <div className="produtos__cabecalho">
         <h1>Produtos</h1>
         {eDono && (
-          <button
-            type="button"
-            className="botao botao--principal"
-            onClick={() => setJanela({ tipo: 'novo' })}
-          >
-            Novo produto
-          </button>
+          <div className="atalhos">
+            <button
+              type="button"
+              className="botao"
+              onClick={() => setJanela({ tipo: 'categoria' })}
+            >
+              Nova categoria
+            </button>
+            <button
+              type="button"
+              className="botao botao--principal"
+              onClick={() => setJanela({ tipo: 'novo' })}
+            >
+              Novo produto
+            </button>
+          </div>
         )}
       </div>
 
@@ -61,6 +80,17 @@ export function EcraDeProdutos() {
             placeholder="Nome do produto"
             onChange={(evento) => setProcura(evento.target.value)}
           />
+        </label>
+        <label className="campo">
+          <span className="campo__etiqueta">Categoria</span>
+          <select value={categoriaId} onChange={(evento) => setCategoriaId(evento.target.value)}>
+            <option value="">Todas</option>
+            {(categorias?.conteudo ?? []).map((categoria) => (
+              <option key={categoria.id} value={categoria.id}>
+                {categoria.nome}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="caixa-de-visto">
           <input
@@ -169,6 +199,17 @@ export function EcraDeProdutos() {
                 { onSuccess: fechar },
               )
             }
+          />
+        </Modal>
+      )}
+
+      {janela.tipo === 'categoria' && (
+        <Modal titulo="Nova categoria" aoFechar={fechar}>
+          <FormularioDeCategoria
+            aGravar={criarCategoria.isPending}
+            erro={criarCategoria.error}
+            aoCancelar={fechar}
+            aoGravar={(nome) => criarCategoria.mutate(nome, { onSuccess: fechar })}
           />
         </Modal>
       )}

@@ -2,6 +2,9 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { EcraDeProdutos } from '../features/products/EcraDeProdutos';
 import { EcraDePontoDeVenda } from '../features/pos/EcraDePontoDeVenda';
 import { EcraDeRelatorios } from '../features/reports/EcraDeRelatorios';
+import { EcraDeVendas } from '../features/sales/EcraDeVendas';
+import { EcraDeStock } from '../features/stock/EcraDeStock';
+import { EcraDeUtilizadores } from '../features/users/EcraDeUtilizadores';
 import { Layout } from './Layout';
 import { RotaProtegida } from './RotaProtegida';
 
@@ -17,12 +20,22 @@ export function App() {
         }
       >
         <Route index element={<EcraDePontoDeVenda />} />
+        <Route path="vendas" element={<EcraDeVendas />} />
         <Route path="produtos" element={<EcraDeProdutos />} />
+        <Route path="stock" element={<EcraDeStock />} />
         <Route
           path="relatorios"
           element={
             <RotaProtegida apenasDono>
               <EcraDeRelatorios />
+            </RotaProtegida>
+          }
+        />
+        <Route
+          path="utilizadores"
+          element={
+            <RotaProtegida apenasDono>
+              <EcraDeUtilizadores />
             </RotaProtegida>
           }
         />

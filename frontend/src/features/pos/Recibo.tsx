@@ -17,13 +17,23 @@ const DATA_E_HORA = new Intl.DateTimeFormat('pt-PT', {
 export function Recibo({
   venda,
   porEnviar = false,
+  rotuloFechar = 'Nova venda',
+  aCancelar = false,
+  aoCancelarVenda,
   aoFechar,
 }: {
   venda: Venda;
   /** Venda guardada no dispositivo, ainda por enviar ao servidor. */
   porEnviar?: boolean;
+  /** No balcão fecha para a venda seguinte; no histórico é só fechar. */
+  rotuloFechar?: string;
+  aCancelar?: boolean;
+  /** Só vem preenchido para quem pode cancelar (o dono). */
+  aoCancelarVenda?: () => void;
   aoFechar: () => void;
 }) {
+  const podeCancelar = Boolean(aoCancelarVenda) && venda.estado === 'ativa' && !porEnviar;
+
   return (
     <div className="recibo-fundo" role="dialog" aria-modal="true" aria-labelledby="recibo-titulo">
       <div className="cartao recibo">
@@ -88,9 +98,26 @@ export function Recibo({
             Imprimir
           </button>
           <button type="button" className="botao botao--principal" autoFocus onClick={aoFechar}>
-            Nova venda
+            {rotuloFechar}
           </button>
         </div>
+
+        {venda.estado === 'cancelada' && (
+          <p className="aviso aviso--alerta">
+            Venda cancelada. O stock foi reposto e ela não conta nos relatórios.
+          </p>
+        )}
+
+        {podeCancelar && (
+          <button
+            type="button"
+            className="botao botao--discreto"
+            disabled={aCancelar}
+            onClick={aoCancelarVenda}
+          >
+            {aCancelar ? 'A cancelar…' : 'Cancelar esta venda e repor o stock'}
+          </button>
+        )}
       </div>
     </div>
   );

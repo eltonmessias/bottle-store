@@ -60,7 +60,9 @@ async function escrever(
 }
 
 describe('FormularioDeProduto', () => {
-  beforeEach(() => pedir.mockReset());
+  beforeEach(() => {
+    pedir.mockReset();
+  });
 
   it('começa com um nível, o mínimo permitido', () => {
     mostrar();
