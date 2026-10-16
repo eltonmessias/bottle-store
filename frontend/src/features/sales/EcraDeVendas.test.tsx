@@ -83,14 +83,16 @@ describe('Ecrã de vendas', () => {
   it('lista as vendas do intervalo com o total', async () => {
     mostrar();
 
-    expect(await screen.findByText('8 000,00 MT')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Ver recibo' })).toBeInTheDocument();
     expect(screen.getByText(/1 artigo · M-Pesa/)).toBeInTheDocument();
+    // O total aparece na linha e no cartão de resumo do intervalo.
+    expect(screen.getAllByText('8 000,00 MT')).toHaveLength(2);
   });
 
   it('abre o recibo da venda', async () => {
     const utilizador = userEvent.setup();
     mostrar();
-    await screen.findByText('8 000,00 MT');
+    await screen.findByRole('button', { name: 'Ver recibo' });
 
     await utilizador.click(screen.getByRole('button', { name: 'Ver recibo' }));
 
@@ -102,7 +104,7 @@ describe('Ecrã de vendas', () => {
   it('o dono pode cancelar a venda a partir do recibo', async () => {
     const utilizador = userEvent.setup();
     mostrar();
-    await screen.findByText('8 000,00 MT');
+    await screen.findByRole('button', { name: 'Ver recibo' });
     await utilizador.click(screen.getByRole('button', { name: 'Ver recibo' }));
 
     await utilizador.click(
@@ -119,7 +121,7 @@ describe('Ecrã de vendas', () => {
     const utilizador = userEvent.setup();
     vi.spyOn(window, 'confirm').mockReturnValue(false);
     mostrar();
-    await screen.findByText('8 000,00 MT');
+    await screen.findByRole('button', { name: 'Ver recibo' });
     await utilizador.click(screen.getByRole('button', { name: 'Ver recibo' }));
 
     await utilizador.click(await screen.findByRole('button', { name: /Cancelar esta venda/ }));
@@ -130,7 +132,7 @@ describe('Ecrã de vendas', () => {
   it('o funcionário não vê a opção de cancelar', async () => {
     const utilizador = userEvent.setup();
     mostrar([venda()], false);
-    await screen.findByText('8 000,00 MT');
+    await screen.findByRole('button', { name: 'Ver recibo' });
 
     await utilizador.click(screen.getByRole('button', { name: 'Ver recibo' }));
 
@@ -155,7 +157,7 @@ describe('Ecrã de vendas', () => {
   it('o filtro de estado vai no pedido', async () => {
     const utilizador = userEvent.setup();
     mostrar();
-    await screen.findByText('8 000,00 MT');
+    await screen.findByRole('button', { name: 'Ver recibo' });
 
     await utilizador.selectOptions(screen.getByLabelText('Estado'), 'cancelada');
 

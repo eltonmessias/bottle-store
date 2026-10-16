@@ -1,0 +1,165 @@
+/*
+ * Base: reset leve, tipografia e as regras que valem para tudo.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family:
+    'Inter var',
+    'Inter',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    sans-serif;
+  font-size: var(--t-base);
+  line-height: 1.5;
+  /* Deixa o texto nítido em ecrãs de alta densidade. */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: var(--peso-forte);
+  letter-spacing: -0.015em;
+  color: var(--texto);
+}
+
+h1 {
+  font-size: var(--t-xl);
+  line-height: 1.3;
+}
+
+h2 {
+  font-size: var(--t-lg);
+  line-height: 1.35;
+}
+
+h3 {
+  font-size: var(--t-base);
+}
+
+p {
+  margin: 0;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: var(--primaria);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* Foco sempre visível: ao balcão navega-se muito por teclado. */
+:focus-visible {
+  outline: 2px solid var(--primaria);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+/* Todos os números de dinheiro e quantidade alinham na vertical. */
+.numero,
+td,
+.valor {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--primaria-suave);
+}
+
+/* Barras de deslocamento discretas, para não sujarem painéis densos. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--borda-forte) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--borda-forte);
+  border: 3px solid transparent;
+  border-radius: var(--r-pilula);
+  background-clip: content-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* --------------------------------------------------------------- auxiliares */
+
+/** Visível só para leitores de ecrã. */
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.texto-suave {
+  color: var(--texto-suave);
+}
+
+.texto-medio {
+  color: var(--texto-medio);
+}
+
+.pequeno {
+  font-size: var(--t-sm);
+}
+
+.mono-numero {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}

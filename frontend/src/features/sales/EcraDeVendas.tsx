@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Aviso } from '../../components/Aviso';
+import { CabecalhoDePagina } from '../../components/CabecalhoDePagina';
 import { Carregando } from '../../components/Carregando';
+import { Vazio } from '../../components/Vazio';
 import { mensagemDoErro } from '../../lib/api';
 import { formatarDataHora, haDias, hoje } from '../../lib/datas';
 import { formatMT } from '../../lib/moeda';
@@ -45,15 +47,22 @@ export function EcraDeVendas() {
 
   return (
     <section className="vendas">
-      <div className="produtos__cabecalho">
-        <h1>Vendas</h1>
-        <span className="etiqueta">
-          {data?.total ?? 0} venda{(data?.total ?? 0) === 1 ? '' : 's'} · ativas:{' '}
-          {formatMT(totalDoPeriodo)}
-        </span>
+      <CabecalhoDePagina titulo="Vendas" subtitulo="Histórico, recibos e cancelamentos." />
+
+      <div className="resumos">
+        <div className="resumo">
+          <span className="resumo__titulo">Vendas</span>
+          <strong className="resumo__valor">{data?.total ?? 0}</strong>
+          <span className="resumo__nota">no intervalo escolhido</span>
+        </div>
+        <div className="resumo resumo--destaque">
+          <span className="resumo__titulo">Recebido</span>
+          <strong className="resumo__valor">{formatMT(totalDoPeriodo)}</strong>
+          <span className="resumo__nota">só as vendas ativas</span>
+        </div>
       </div>
 
-      <div className="produtos__filtros">
+      <div className="filtros">
         <label className="campo">
           <span className="campo__etiqueta">De</span>
           <input
@@ -84,7 +93,7 @@ export function EcraDeVendas() {
             <option value="cancelada">Canceladas</option>
           </select>
         </label>
-        <div className="atalhos">
+        <div className="filtros__grupo">
           <button
             type="button"
             className="botao"
@@ -108,39 +117,53 @@ export function EcraDeVendas() {
         </div>
       </div>
 
-      {isPending && <Carregando texto="A carregar as vendas…" />}
       {error && <Aviso tipo="erro">{mensagemDoErro(error)}</Aviso>}
       {cancelar.error ? <Aviso tipo="erro">{mensagemDoErro(cancelar.error)}</Aviso> : null}
 
-      {!isPending && !error && vendas.length === 0 && <Aviso>Não há vendas neste intervalo.</Aviso>}
+      <div className="painel">
+        {isPending && <Carregando texto="A carregar as vendas…" />}
 
-      {vendas.length > 0 && (
-        <ul className="lista">
-          {vendas.map((venda) => (
-            <li
-              key={venda.id}
-              className={
-                venda.estado === 'cancelada' ? 'cartao venda venda--cancelada' : 'cartao venda'
-              }
-            >
-              <div className="venda__dados">
-                <span className="venda__hora">{formatarDataHora(venda.criadoEm)}</span>
-                <span className="venda__detalhe">
-                  {venda.itens.length} artigo{venda.itens.length === 1 ? '' : 's'} ·{' '}
-                  {venda.formaPagamentoNome}
-                  {venda.estado === 'cancelada' && ' · cancelada'}
-                </span>
-              </div>
+        {!isPending && !error && vendas.length === 0 && (
+          <Vazio
+            titulo="Não há vendas neste intervalo."
+            texto="Escolha outras datas ou registe uma venda no balcão."
+          />
+        )}
 
-              <span className="venda__total">{formatMT(venda.total)}</span>
+        {vendas.length > 0 && (
+          <ul className="vendas-lista">
+            {vendas.map((venda) => (
+              <li
+                key={venda.id}
+                className={
+                  venda.estado === 'cancelada'
+                    ? 'venda-linha venda-linha--cancelada'
+                    : 'venda-linha'
+                }
+              >
+                <div className="venda-linha__dados">
+                  <span className="venda-linha__hora">{formatarDataHora(venda.criadoEm)}</span>
+                  <span className="venda-linha__detalhe">
+                    {venda.itens.length} artigo{venda.itens.length === 1 ? '' : 's'} ·{' '}
+                    {venda.formaPagamentoNome}
+                    {venda.estado === 'cancelada' && ' · cancelada'}
+                  </span>
+                </div>
 
-              <button type="button" className="botao" onClick={() => setAberta(venda)}>
-                Ver recibo
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+                <span className="venda-linha__total">{formatMT(venda.total)}</span>
+
+                <button
+                  type="button"
+                  className="botao botao--pequeno"
+                  onClick={() => setAberta(venda)}
+                >
+                  Ver recibo
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       {aberta && (
         <Recibo

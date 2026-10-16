@@ -53,21 +53,21 @@ export function FilaDeOperacoes() {
     <div className="formulario">
       <button
         type="button"
-        className="botao botao--principal"
+        className="botao botao--principal botao--largo"
         disabled={aSincronizar || porEnviar === 0}
         onClick={() => void sincronizarAgora()}
       >
         {aSincronizar ? 'A enviar…' : `Enviar agora (${porEnviar})`}
       </button>
 
-      <ul className="lista">
+      <ul className="fila">
         {operacoes.map((operacao) => (
           <li
             key={operacao.id}
-            className={operacao.recusada ? 'cartao operacao--recusada' : 'cartao'}
+            className={operacao.recusada ? 'fila__item fila__item--recusada' : 'fila__item'}
           >
-            <div className="lista__cabecalho">
-              <h3 className="lista__titulo">{descrever(operacao)}</h3>
+            <div className="fila__topo">
+              <h3 className="fila__titulo">{descrever(operacao)}</h3>
               {/* O total não vem no pedido: é o backend que o calcula ao gravar. */}
               <span className="etiqueta">{operacao.tipo}</span>
             </div>
@@ -84,7 +84,7 @@ export function FilaDeOperacoes() {
                 </Aviso>
                 <button
                   type="button"
-                  className="botao botao--discreto"
+                  className="botao botao--perigo botao--pequeno"
                   onClick={async () => {
                     await descartar(operacao.id);
                     await atualizarContagem();

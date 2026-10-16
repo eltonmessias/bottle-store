@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { IconeFechar } from './Icone';
 
 /**
  * Janela sobreposta, para formulários curtos.
@@ -41,7 +42,7 @@ export function Modal({
       onMouseDown={(evento) => evento.target === evento.currentTarget && aoFechar()}
     >
       <div
-        className="cartao modal"
+        className="modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby={tituloId}
@@ -58,10 +59,10 @@ export function Modal({
             aria-label="Fechar"
             onClick={aoFechar}
           >
-            ×
+            <IconeFechar className="botao__icone" />
           </button>
         </div>
-        {children}
+        <div className="modal__corpo">{children}</div>
       </div>
     </div>
   );

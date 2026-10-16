@@ -79,37 +79,39 @@ export function EcraDePontoDeVenda() {
 
   return (
     <section className="balcao">
-      <div className="balcao__coluna">
-        <h1>Balcão</h1>
-        <ProcuraDeProdutos
-          procura={procura}
-          aoMudarProcura={setProcura}
-          aoEscolher={(produto, nivel) => carrinho.adicionar(produto, nivel)}
-        />
-      </div>
+      <ProcuraDeProdutos
+        procura={procura}
+        aoMudarProcura={setProcura}
+        aoEscolher={(produto, nivel) => carrinho.adicionar(produto, nivel)}
+      />
 
-      <aside className="balcao__coluna balcao__venda" aria-label="Venda em curso">
-        <h2>
-          Venda
+      <aside className="painel balcao__venda" aria-label="Venda em curso">
+        <div className="painel__cabecalho">
+          <h2 className="painel__titulo">Venda</h2>
           {carrinho.totalDeArtigos > 0 && (
-            <span className="etiqueta"> · {carrinho.totalDeArtigos} artigos</span>
+            <span className="etiqueta etiqueta--primaria">
+              {carrinho.totalDeArtigos} artigo{carrinho.totalDeArtigos === 1 ? '' : 's'}
+            </span>
           )}
-        </h2>
+        </div>
 
-        <Carrinho carrinho={carrinho} />
+        <div className="painel__corpo">
+          <Carrinho carrinho={carrinho} />
 
-        {erro && (
-          <Aviso tipo="erro">
-            {mensagemDoErro(erro)}
-            {stockInsuficienteNoServidor && ' Entretanto o stock mudou — confirme as quantidades.'}
-          </Aviso>
-        )}
+          {erro && (
+            <Aviso tipo="erro">
+              {mensagemDoErro(erro)}
+              {stockInsuficienteNoServidor &&
+                ' Entretanto o stock mudou — confirme as quantidades.'}
+            </Aviso>
+          )}
 
-        <PainelDePagamento
-          carrinho={carrinho}
-          aConfirmar={registar.isPending}
-          aoConfirmar={() => void confirmar()}
-        />
+          <PainelDePagamento
+            carrinho={carrinho}
+            aConfirmar={registar.isPending}
+            aoConfirmar={() => void confirmar()}
+          />
+        </div>
       </aside>
 
       {vendaFeita && (

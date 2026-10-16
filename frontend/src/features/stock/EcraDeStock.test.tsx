@@ -121,7 +121,7 @@ describe('Ecrã de stock', () => {
   it('conta os produtos em alerta', async () => {
     mostrar();
 
-    expect(await screen.findByText('1 produto em alerta')).toBeInTheDocument();
+    expect(await screen.findByText(/1 produto no mínimo/)).toBeInTheDocument();
   });
 
   it('o filtro de mínimo deixa só os que estão em alerta', async () => {

@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { Aviso } from '../../components/Aviso';
+import { CabecalhoDePagina } from '../../components/CabecalhoDePagina';
 import { Carregando } from '../../components/Carregando';
+import { IconeMais, IconeProcurar } from '../../components/Icone';
+import { Vazio } from '../../components/Vazio';
 import { Modal } from '../../components/Modal';
 import { mensagemDoErro } from '../../lib/api';
 import { formatMT, formatarQuantidade } from '../../lib/moeda';
@@ -49,38 +52,46 @@ export function EcraDeProdutos() {
 
   return (
     <section className="produtos">
-      <div className="produtos__cabecalho">
-        <h1>Produtos</h1>
-        {eDono && (
-          <div className="atalhos">
-            <button
-              type="button"
-              className="botao"
-              onClick={() => setJanela({ tipo: 'categoria' })}
-            >
-              Nova categoria
-            </button>
-            <button
-              type="button"
-              className="botao botao--principal"
-              onClick={() => setJanela({ tipo: 'novo' })}
-            >
-              Novo produto
-            </button>
-          </div>
-        )}
-      </div>
+      <CabecalhoDePagina
+        titulo="Produtos"
+        subtitulo="Catálogo, níveis de venda e entradas de mercadoria."
+        acoes={
+          eDono ? (
+            <>
+              <button
+                type="button"
+                className="botao"
+                onClick={() => setJanela({ tipo: 'categoria' })}
+              >
+                Nova categoria
+              </button>
+              <button
+                type="button"
+                className="botao botao--principal"
+                onClick={() => setJanela({ tipo: 'novo' })}
+              >
+                <IconeMais className="botao__icone" />
+                Novo produto
+              </button>
+            </>
+          ) : undefined
+        }
+      />
 
-      <div className="produtos__filtros">
-        <label className="campo">
-          <span className="campo__etiqueta">Procurar</span>
+      <div className="filtros">
+        <div className="campo campo--com-icone">
+          <label className="campo__etiqueta" htmlFor="procurar-produto">
+            Procurar
+          </label>
+          <IconeProcurar className="campo__icone" />
           <input
+            id="procurar-produto"
             type="search"
             value={procura}
             placeholder="Nome do produto"
             onChange={(evento) => setProcura(evento.target.value)}
           />
-        </label>
+        </div>
         <label className="campo">
           <span className="campo__etiqueta">Categoria</span>
           <select value={categoriaId} onChange={(evento) => setCategoriaId(evento.target.value)}>
@@ -107,18 +118,25 @@ export function EcraDeProdutos() {
       {desativar.error ? <Aviso tipo="erro">{mensagemDoErro(desativar.error)}</Aviso> : null}
 
       {!isPending && !error && produtos.length === 0 && (
-        <Aviso>
-          {procura ? `Nenhum produto encontrado para "${procura}".` : 'Ainda não há produtos.'}
-        </Aviso>
+        <div className="painel">
+          <Vazio
+            titulo={procura ? 'Nenhum produto encontrado' : 'Ainda não há produtos'}
+            texto={
+              procura
+                ? `Nada corresponde a "${procura}".`
+                : 'Crie o primeiro produto com os níveis a que vende: caixa, maço, unidade.'
+            }
+          />
+        </div>
       )}
 
-      <ul className="lista">
+      <ul className="lista-produtos">
         {produtos.map((produto) => (
-          <li key={produto.id} className="cartao">
-            <div className="lista__cabecalho">
-              <h2 className="lista__titulo">
+          <li key={produto.id} className="cartao produto-item">
+            <div className="produto-item__topo">
+              <h2 className="produto-item__titulo">
                 {produto.nome}
-                {!produto.ativo && <span className="etiqueta"> · desativado</span>}
+                {!produto.ativo && <span className="etiqueta">desativado</span>}
               </h2>
               <span className={produto.abaixoDoMinimo ? 'etiqueta etiqueta--alerta' : 'etiqueta'}>
                 {formatarQuantidade(produto.stockAtual)} {produto.unidadeBase}
@@ -144,7 +162,7 @@ export function EcraDeProdutos() {
             <div className="lista__acoes">
               <button
                 type="button"
-                className="botao"
+                className="botao botao--pequeno"
                 onClick={() => setJanela({ tipo: 'entrada', produto })}
               >
                 Entrada de stock
@@ -153,7 +171,7 @@ export function EcraDeProdutos() {
                 <>
                   <button
                     type="button"
-                    className="botao"
+                    className="botao botao--pequeno"
                     onClick={() => setJanela({ tipo: 'editar', produto })}
                   >
                     Editar
@@ -161,7 +179,7 @@ export function EcraDeProdutos() {
                   {produto.ativo && (
                     <button
                       type="button"
-                      className="botao botao--discreto"
+                      className="botao botao--perigo botao--pequeno"
                       disabled={desativar.isPending}
                       onClick={() => {
                         if (

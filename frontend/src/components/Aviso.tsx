@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { IconeAlerta } from './Icone';
 
 type Tipo = 'erro' | 'alerta' | 'informacao' | 'sucesso';
 
@@ -6,7 +7,8 @@ type Tipo = 'erro' | 'alerta' | 'informacao' | 'sucesso';
 export function Aviso({ tipo = 'informacao', children }: { tipo?: Tipo; children: ReactNode }) {
   return (
     <p className={`aviso aviso--${tipo}`} role={tipo === 'erro' ? 'alert' : 'status'}>
-      {children}
+      {(tipo === 'erro' || tipo === 'alerta') && <IconeAlerta className="aviso__icone" />}
+      <span>{children}</span>
     </p>
   );
 }

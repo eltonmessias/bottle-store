@@ -1,0 +1,174 @@
+/*
+ * Tokens do sistema.
+ *
+ * Tudo o que é cor, espaço, tamanho e sombra vive aqui. Os ecrãs usam tokens,
+ * nunca valores soltos — é o que mantém a aplicação coerente à medida que
+ * cresce.
+ *
+ * Escala de espaço: múltiplos de 4px. Escala de texto: razão ~1.2.
+ */
+
+:root {
+  /* ---------------------------------------------------------------- marca */
+  --azul-50: #eef4ff;
+  --azul-100: #dbe6fe;
+  --azul-200: #bed0fe;
+  --azul-300: #91b1fd;
+  --azul-400: #5d87f9;
+  --azul-500: #3a63f3;
+  --azul-600: #2544e4;
+  --azul-700: #1e34d0;
+  --azul-800: #1e2ea9;
+  --azul-900: #1e2d85;
+
+  /* Verde: dinheiro que entra, confirmações. */
+  --verde-50: #ecfdf3;
+  --verde-100: #d1fadf;
+  --verde-500: #12b76a;
+  --verde-600: #039855;
+  --verde-700: #027a48;
+
+  /* Âmbar: stock no mínimo, avisos. */
+  --ambar-50: #fffaeb;
+  --ambar-100: #fef0c7;
+  --ambar-500: #f79009;
+  --ambar-600: #dc6803;
+  --ambar-700: #b54708;
+
+  /* Vermelho: erros e recusas. */
+  --vermelho-50: #fef3f2;
+  --vermelho-100: #fee4e2;
+  --vermelho-500: #f04438;
+  --vermelho-600: #d92d20;
+  --vermelho-700: #b42318;
+
+  /* ------------------------------------------------------------- neutros */
+  --cinza-25: #fcfcfd;
+  --cinza-50: #f8f9fc;
+  --cinza-100: #f2f4f7;
+  --cinza-200: #e4e7ec;
+  --cinza-300: #d0d5dd;
+  --cinza-400: #98a2b3;
+  --cinza-500: #667085;
+  --cinza-600: #475467;
+  --cinza-700: #344054;
+  --cinza-800: #1d2939;
+  --cinza-900: #101828;
+  --cinza-950: #0c111d;
+
+  /* --------------------------------------------------------- superfícies */
+  --fundo: var(--cinza-50);
+  --superficie: #ffffff;
+  --superficie-alt: var(--cinza-50);
+  --superficie-forte: var(--cinza-100);
+  --barra-lateral: var(--cinza-900);
+  --barra-lateral-texto: var(--cinza-300);
+  --barra-lateral-ativo: var(--azul-600);
+
+  --borda: var(--cinza-200);
+  --borda-forte: var(--cinza-300);
+
+  /* -------------------------------------------------------------- texto */
+  --texto: var(--cinza-900);
+  --texto-medio: var(--cinza-600);
+  --texto-suave: var(--cinza-500);
+  --texto-invertido: #ffffff;
+
+  /* ------------------------------------------------------------ estados */
+  --primaria: var(--azul-600);
+  --primaria-forte: var(--azul-700);
+  --primaria-suave: var(--azul-50);
+  --positivo: var(--verde-600);
+  --positivo-suave: var(--verde-50);
+  --alerta: var(--ambar-600);
+  --alerta-suave: var(--ambar-50);
+  --erro: var(--vermelho-600);
+  --erro-suave: var(--vermelho-50);
+
+  /* ------------------------------------------------------------- espaço */
+  --e-1: 0.25rem;
+  --e-2: 0.5rem;
+  --e-3: 0.75rem;
+  --e-4: 1rem;
+  --e-5: 1.25rem;
+  --e-6: 1.5rem;
+  --e-8: 2rem;
+  --e-10: 2.5rem;
+  --e-12: 3rem;
+
+  /* -------------------------------------------------------------- texto */
+  --t-xs: 0.75rem; /* 12px — etiquetas */
+  --t-sm: 0.8125rem; /* 13px — tabelas, apoio */
+  --t-base: 0.875rem; /* 14px — base da aplicação */
+  --t-md: 1rem; /* 16px — campos (evita zoom no telemóvel) */
+  --t-lg: 1.125rem;
+  --t-xl: 1.375rem;
+  --t-2xl: 1.75rem;
+  --t-3xl: 2.25rem;
+
+  --peso-normal: 400;
+  --peso-medio: 500;
+  --peso-forte: 600;
+  --peso-destaque: 700;
+
+  /* -------------------------------------------------------------- raios */
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+  --r-pilula: 999px;
+
+  /* ------------------------------------------------------------ sombras */
+  --sombra-xs: 0 1px 2px rgb(16 24 40 / 5%);
+  --sombra-sm: 0 1px 3px rgb(16 24 40 / 10%), 0 1px 2px rgb(16 24 40 / 6%);
+  --sombra-md: 0 4px 8px -2px rgb(16 24 40 / 10%), 0 2px 4px -2px rgb(16 24 40 / 6%);
+  --sombra-lg: 0 12px 16px -4px rgb(16 24 40 / 8%), 0 4px 6px -2px rgb(16 24 40 / 3%);
+  --sombra-xl: 0 20px 24px -4px rgb(16 24 40 / 10%), 0 8px 8px -4px rgb(16 24 40 / 4%);
+
+  /* ------------------------------------------------------------ medidas */
+  --altura-campo: 2.5rem; /* 40px */
+  --altura-campo-grande: 3rem; /* 48px — balcão, uso com o dedo */
+  --barra-largura: 15rem; /* 240px */
+  --topo-altura: 3.5rem;
+  --conteudo-largura: 90rem;
+
+  --transicao: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/*
+ * Modo escuro. O balcão trabalha muitas vezes com pouca luz, e a mesma
+ * aplicação tem de se ler bem nos dois.
+ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: var(--cinza-950);
+    --superficie: #141c2b;
+    --superficie-alt: #19212f;
+    --superficie-forte: #1f2937;
+    --barra-lateral: #0a0f1a;
+    --barra-lateral-texto: var(--cinza-400);
+
+    --borda: #243043;
+    --borda-forte: #30405a;
+
+    --texto: var(--cinza-50);
+    --texto-medio: var(--cinza-300);
+    --texto-suave: var(--cinza-400);
+
+    --primaria: var(--azul-500);
+    --primaria-forte: var(--azul-400);
+    --primaria-suave: rgb(58 99 243 / 14%);
+    --positivo: var(--verde-500);
+    --positivo-suave: rgb(18 183 106 / 14%);
+    --alerta: var(--ambar-500);
+    --alerta-suave: rgb(247 144 9 / 14%);
+    --erro: var(--vermelho-500);
+    --erro-suave: rgb(240 68 56 / 14%);
+
+    --sombra-xs: 0 1px 2px rgb(0 0 0 / 40%);
+    --sombra-sm: 0 1px 3px rgb(0 0 0 / 45%);
+    --sombra-md: 0 4px 10px rgb(0 0 0 / 45%);
+    --sombra-lg: 0 12px 20px rgb(0 0 0 / 50%);
+    --sombra-xl: 0 24px 32px rgb(0 0 0 / 55%);
+  }
+}

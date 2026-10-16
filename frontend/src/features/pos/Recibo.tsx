@@ -29,89 +29,96 @@ export function Recibo({
   const podeCancelar = Boolean(aoCancelarVenda) && venda.estado === 'ativa' && !porEnviar;
 
   return (
-    <div className="recibo-fundo" role="dialog" aria-modal="true" aria-labelledby="recibo-titulo">
-      <div className="cartao recibo">
-        <h2 id="recibo-titulo" className="recibo__titulo">
-          {porEnviar ? 'Venda guardada' : 'Venda registada'}
-        </h2>
-        <p className="recibo__data">{formatarDataHora(venda.criadoEm)}</p>
+    <div className="modal-fundo" role="dialog" aria-modal="true" aria-labelledby="recibo-titulo">
+      <div className="modal recibo">
+        <div className="modal__corpo">
+          <h2 id="recibo-titulo" className="recibo__titulo">
+            {porEnviar ? 'Venda guardada' : 'Venda registada'}
+          </h2>
+          <p className="recibo__data">{formatarDataHora(venda.criadoEm)}</p>
 
-        {porEnviar && (
-          <p className="aviso aviso--alerta">
-            Guardada neste dispositivo. É enviada assim que houver ligação.
-          </p>
-        )}
+          {porEnviar && (
+            <p className="aviso aviso--alerta">
+              Guardada neste dispositivo. É enviada assim que houver ligação.
+            </p>
+          )}
 
-        <ul className="recibo__linhas">
-          {venda.itens.map((item) => (
-            <li key={item.id} className="recibo__linha">
-              <span>
-                {formatarQuantidade(item.quantidade)} × {item.produtoNome}
-                <span className="recibo__nivel"> ({item.nivelNome})</span>
-              </span>
-              <span>{formatMT(item.totalLinha)}</span>
-            </li>
-          ))}
-        </ul>
+          <ul className="recibo__linhas">
+            {venda.itens.map((item) => (
+              <li key={item.id} className="recibo__linha">
+                <span>
+                  {formatarQuantidade(item.quantidade)} × {item.produtoNome}
+                  <span className="recibo__nivel"> ({item.nivelNome})</span>
+                </span>
+                <span>{formatMT(item.totalLinha)}</span>
+              </li>
+            ))}
+          </ul>
 
-        <dl className="totais">
-          <div className="totais__linha">
-            <dt>Subtotal</dt>
-            <dd>{formatMT(venda.subtotal)}</dd>
-          </div>
-          {venda.desconto > 0 && (
+          <dl className="totais">
             <div className="totais__linha">
-              <dt>Desconto</dt>
-              <dd>−{formatMT(venda.desconto)}</dd>
+              <dt>Subtotal</dt>
+              <dd>{formatMT(venda.subtotal)}</dd>
             </div>
-          )}
-          <div className="totais__linha totais__linha--destaque">
-            <dt>Total</dt>
-            <dd>{formatMT(venda.total)}</dd>
-          </div>
-          <div className="totais__linha">
-            <dt>Pagamento</dt>
-            <dd>{venda.formaPagamentoNome}</dd>
-          </div>
-          {venda.formaPagamento === 'dinheiro' && (
-            <>
+            {venda.desconto > 0 && (
               <div className="totais__linha">
-                <dt>Recebido</dt>
-                <dd>{formatMT(venda.valorRecebido)}</dd>
+                <dt>Desconto</dt>
+                <dd>−{formatMT(venda.desconto)}</dd>
               </div>
-              <div className="totais__linha totais__linha--destaque">
-                <dt>Troco</dt>
-                <dd>{formatMT(venda.troco)}</dd>
-              </div>
-            </>
+            )}
+            <div className="totais__linha totais__linha--destaque">
+              <dt>Total</dt>
+              <dd>{formatMT(venda.total)}</dd>
+            </div>
+            <div className="totais__linha">
+              <dt>Pagamento</dt>
+              <dd>{venda.formaPagamentoNome}</dd>
+            </div>
+            {venda.formaPagamento === 'dinheiro' && (
+              <>
+                <div className="totais__linha">
+                  <dt>Recebido</dt>
+                  <dd>{formatMT(venda.valorRecebido)}</dd>
+                </div>
+                <div className="totais__linha totais__linha--destaque">
+                  <dt>Troco</dt>
+                  <dd>{formatMT(venda.troco)}</dd>
+                </div>
+              </>
+            )}
+          </dl>
+
+          <div className="recibo__botoes">
+            <button type="button" className="botao" onClick={() => window.print()}>
+              Imprimir
+            </button>
+            <button
+              type="button"
+              className="botao botao--principal botao--grande"
+              autoFocus
+              onClick={aoFechar}
+            >
+              {rotuloFechar}
+            </button>
+          </div>
+
+          {venda.estado === 'cancelada' && (
+            <p className="aviso aviso--alerta">
+              Venda cancelada. O stock foi reposto e ela não conta nos relatórios.
+            </p>
           )}
-        </dl>
 
-        <div className="recibo__botoes">
-          <button type="button" className="botao" onClick={() => window.print()}>
-            Imprimir
-          </button>
-          <button type="button" className="botao botao--principal" autoFocus onClick={aoFechar}>
-            {rotuloFechar}
-          </button>
+          {podeCancelar && (
+            <button
+              type="button"
+              className="botao botao--perigo botao--largo"
+              disabled={aCancelar}
+              onClick={aoCancelarVenda}
+            >
+              {aCancelar ? 'A cancelar…' : 'Cancelar esta venda e repor o stock'}
+            </button>
+          )}
         </div>
-
-        {venda.estado === 'cancelada' && (
-          <p className="aviso aviso--alerta">
-            Venda cancelada. O stock foi reposto e ela não conta nos relatórios.
-          </p>
-        )}
-
-        {podeCancelar && (
-          <button
-            type="button"
-            className="botao botao--discreto"
-            disabled={aCancelar}
-            onClick={aoCancelarVenda}
-          >
-            {aCancelar ? 'A cancelar…' : 'Cancelar esta venda e repor o stock'}
-          </button>
-        )}
       </div>
     </div>
   );

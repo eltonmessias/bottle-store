@@ -209,6 +209,22 @@ tratado como temporário — volta a ser tentado quando a sessão voltar.
 **Parte 1 completa.** O esquema está aplicado no Supabase (`V1` e `V1_1`) e a API arranca
 ligada a ele.
 
+### Interface
+
+O visual é um sistema próprio, em `frontend/src/estilos/`:
+
+- `tokens.css` — cores, espaço, escala de texto, raios e sombras. **Nenhum ecrã usa
+  valores soltos**: tudo sai daqui, e é isso que mantém a aplicação coerente.
+- `base.css` — reset, tipografia e as regras que valem para tudo (números tabulares,
+  foco visível, movimento reduzido).
+- `componentes.css` — botões, campos, tabelas, painéis, etiquetas, avisos, modais.
+- `moldura.css` — navegação lateral no computador, barra inferior no telemóvel.
+- `ecras.css` — o que é próprio do balcão, do recibo e das listas.
+
+Modo claro e escuro, ambos tratados. Em desenvolvimento, **`/estilos`** mostra o catálogo
+de todas as peças num sítio só — serve para ver o sistema sem passar pelo login e para
+manter a coerência quando se acrescentam ecrãs. A rota não existe na build de produção.
+
 ### Ecrãs
 
 | Ecrã | Quem | O que faz |

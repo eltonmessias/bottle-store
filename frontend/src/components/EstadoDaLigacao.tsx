@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FilaDeOperacoes } from '../sync/FilaDeOperacoes';
 import { useSincronizacao } from '../sync/useSincronizacao';
+import { IconeNuvem, IconeSemLigacao } from './Icone';
 import { Modal } from './Modal';
 
 /**
@@ -17,11 +18,14 @@ export function EstadoDaLigacao() {
     return null;
   }
 
-  const classe = online ? 'ligacao ligacao--pendente' : 'ligacao ligacao--offline';
+  const classe = online
+    ? 'ligacao-estado ligacao-estado--pendente'
+    : 'ligacao-estado ligacao-estado--offline';
 
   return (
     <>
       <div className={classe} role="status">
+        {online ? <IconeNuvem /> : <IconeSemLigacao />}
         <span>
           {!online && 'Sem ligação'}
           {!online && (porEnviar > 0 || recusadas > 0) && ' · '}
@@ -30,14 +34,20 @@ export function EstadoDaLigacao() {
             `${porEnviar > 0 ? ' · ' : ''}${recusadas} recusada${recusadas > 1 ? 's' : ''}`}
         </span>
 
-        <button type="button" className="botao botao--discreto" onClick={() => setAVerFila(true)}>
+        <span className="ligacao-estado__espaco" />
+
+        <button
+          type="button"
+          className="botao botao--discreto botao--pequeno"
+          onClick={() => setAVerFila(true)}
+        >
           Ver fila
         </button>
 
         {online && porEnviar > 0 && (
           <button
             type="button"
-            className="botao botao--discreto"
+            className="botao botao--discreto botao--pequeno"
             disabled={aSincronizar}
             onClick={() => void sincronizarAgora()}
           >

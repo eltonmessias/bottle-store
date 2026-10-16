@@ -1,4 +1,5 @@
 import { Aviso } from '../../components/Aviso';
+import { IconeFechar, IconeMais, IconeMenos } from '../../components/Icone';
 import { formatMT, formatarQuantidade } from '../../lib/moeda';
 import { totalDaLinha } from './calculos';
 import { chaveDaLinha, type Carrinho as EstadoDoCarrinho } from './useCarrinho';
@@ -6,7 +7,11 @@ import { chaveDaLinha, type Carrinho as EstadoDoCarrinho } from './useCarrinho';
 /** As linhas da venda, com a quantidade ajustável. */
 export function Carrinho({ carrinho }: { carrinho: EstadoDoCarrinho }) {
   if (carrinho.vazio) {
-    return <Aviso>Carrinho vazio. Escolha um produto e um nível para começar a venda.</Aviso>;
+    return (
+      <p className="formulario__nota">
+        Carrinho vazio. Escolha um produto e um nível para começar a venda.
+      </p>
+    );
   }
 
   return (
@@ -27,11 +32,11 @@ export function Carrinho({ carrinho }: { carrinho: EstadoDoCarrinho }) {
               <div className="carrinho__quantidade">
                 <button
                   type="button"
-                  className="botao botao--quadrado"
+                  className="botao botao--quadrado botao--pequeno"
                   aria-label={`Menos um ${linha.nivelNome} de ${linha.produtoNome}`}
                   onClick={() => carrinho.mudarQuantidade(chave, linha.quantidade - 1)}
                 >
-                  −
+                  <IconeMenos className="botao__icone" />
                 </button>
                 <input
                   type="number"
@@ -46,11 +51,11 @@ export function Carrinho({ carrinho }: { carrinho: EstadoDoCarrinho }) {
                 />
                 <button
                   type="button"
-                  className="botao botao--quadrado"
+                  className="botao botao--quadrado botao--pequeno"
                   aria-label={`Mais um ${linha.nivelNome} de ${linha.produtoNome}`}
                   onClick={() => carrinho.mudarQuantidade(chave, linha.quantidade + 1)}
                 >
-                  +
+                  <IconeMais className="botao__icone" />
                 </button>
               </div>
 
@@ -58,11 +63,11 @@ export function Carrinho({ carrinho }: { carrinho: EstadoDoCarrinho }) {
 
               <button
                 type="button"
-                className="botao botao--discreto botao--quadrado"
+                className="botao botao--discreto botao--quadrado botao--pequeno"
                 aria-label={`Remover ${linha.nivelNome} de ${linha.produtoNome}`}
                 onClick={() => carrinho.remover(chave)}
               >
-                ×
+                <IconeFechar className="botao__icone" />
               </button>
             </li>
           );

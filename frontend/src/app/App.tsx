@@ -5,6 +5,7 @@ import { EcraDeRelatorios } from '../features/reports/EcraDeRelatorios';
 import { EcraDeVendas } from '../features/sales/EcraDeVendas';
 import { EcraDeStock } from '../features/stock/EcraDeStock';
 import { EcraDeUtilizadores } from '../features/users/EcraDeUtilizadores';
+import { EcraDeEstilos } from '../estilos/EcraDeEstilos';
 import { Layout } from './Layout';
 import { RotaProtegida } from './RotaProtegida';
 
@@ -40,6 +41,20 @@ export function App() {
           }
         />
       </Route>
+
+      {/* Catálogo do sistema de design: ajuda a manter a interface coerente.
+          Só em desenvolvimento, e fora do Layout por não precisar de sessão. */}
+      {import.meta.env.DEV && (
+        <Route
+          path="/estilos"
+          element={
+            <div className="conteudo">
+              <EcraDeEstilos />
+            </div>
+          }
+        />
+      )}
+
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

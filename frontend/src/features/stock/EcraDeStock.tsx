@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { Aviso } from '../../components/Aviso';
+import { CabecalhoDePagina } from '../../components/CabecalhoDePagina';
 import { Carregando } from '../../components/Carregando';
+import { IconeProcurar } from '../../components/Icone';
+import { Vazio } from '../../components/Vazio';
 import { Modal } from '../../components/Modal';
 import { mensagemDoErro } from '../../lib/api';
 import { formatarQuantidade } from '../../lib/moeda';
@@ -43,25 +46,33 @@ export function EcraDeStock() {
 
   return (
     <section className="produtos">
-      <div className="produtos__cabecalho">
-        <h1>Stock</h1>
-        {emAlerta > 0 && (
-          <span className="etiqueta etiqueta--alerta">
-            {emAlerta} produto{emAlerta === 1 ? '' : 's'} em alerta
-          </span>
-        )}
-      </div>
+      <CabecalhoDePagina
+        titulo="Stock"
+        subtitulo="Calculado a partir dos movimentos — nunca editado à mão."
+        acoes={
+          emAlerta > 0 ? (
+            <span className="etiqueta etiqueta--alerta">
+              <span className="etiqueta__ponto" />
+              {emAlerta} produto{emAlerta === 1 ? '' : 's'} no mínimo
+            </span>
+          ) : undefined
+        }
+      />
 
-      <div className="produtos__filtros">
-        <label className="campo">
-          <span className="campo__etiqueta">Procurar</span>
+      <div className="filtros">
+        <div className="campo campo--com-icone">
+          <label className="campo__etiqueta" htmlFor="procurar-stock">
+            Procurar
+          </label>
+          <IconeProcurar className="campo__icone" />
           <input
+            id="procurar-stock"
             type="search"
             value={procura}
             placeholder="Nome do produto"
             onChange={(evento) => setProcura(evento.target.value)}
           />
-        </label>
+        </div>
         <label className="caixa-de-visto">
           <input
             type="checkbox"
@@ -72,59 +83,71 @@ export function EcraDeStock() {
         </label>
       </div>
 
-      {isPending && <Carregando texto="A carregar o stock…" />}
       {error && <Aviso tipo="erro">{mensagemDoErro(error)}</Aviso>}
 
-      {!isPending && !error && linhas.length === 0 && (
-        <Aviso>
-          {soEmAlerta ? 'Nenhum produto está no mínimo.' : 'Ainda não há produtos com stock.'}
-        </Aviso>
-      )}
+      <div className="painel">
+        {isPending && <Carregando texto="A carregar o stock…" />}
 
-      {linhas.length > 0 && (
-        <table className="tabela">
-          <caption className="tabela__legenda">Stock em unidades base</caption>
-          <thead>
-            <tr>
-              <th scope="col">Produto</th>
-              <th scope="col">Stock</th>
-              <th scope="col">Mínimo</th>
-              <th scope="col">Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            {linhas.map((linha) => (
-              <tr key={linha.produtoId} className={linha.abaixoDoMinimo ? 'linha--alerta' : ''}>
-                <th scope="row">
-                  {linha.nome}
-                  {!linha.ativo && <span className="etiqueta"> · desativado</span>}
-                </th>
-                <td>
-                  {formatarQuantidade(linha.stock)} {linha.unidadeBase}
-                  {linha.abaixoDoMinimo && <span className="etiqueta etiqueta--alerta"> ⚠</span>}
-                </td>
-                <td>{formatarQuantidade(linha.stockMinimo)}</td>
-                <td className="tabela__acoes">
-                  <button
-                    type="button"
-                    className="botao"
-                    onClick={() => setJanela({ tipo: 'entrada', linha })}
-                  >
-                    Entrada
-                  </button>
-                  <button
-                    type="button"
-                    className="botao botao--discreto"
-                    onClick={() => setJanela({ tipo: 'movimentos', linha })}
-                  >
-                    Movimentos
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+        {!isPending && !error && linhas.length === 0 && (
+          <Vazio
+            titulo={soEmAlerta ? 'Nenhum produto está no mínimo.' : 'Ainda não há stock.'}
+            texto={
+              soEmAlerta
+                ? 'Tire o filtro para ver todos os produtos.'
+                : 'Crie produtos e registe a entrada da mercadoria.'
+            }
+          />
+        )}
+
+        {linhas.length > 0 && (
+          <div className="tabela-envolvente">
+            <table className="tabela tabela--numerica">
+              <caption className="tabela__legenda">Stock em unidades base</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Produto</th>
+                  <th scope="col">Stock</th>
+                  <th scope="col">Mínimo</th>
+                  <th scope="col">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {linhas.map((linha) => (
+                  <tr key={linha.produtoId} className={linha.abaixoDoMinimo ? 'linha--alerta' : ''}>
+                    <th scope="row">
+                      {linha.nome}
+                      {!linha.ativo && <span className="etiqueta"> · desativado</span>}
+                    </th>
+                    <td>
+                      {formatarQuantidade(linha.stock)} {linha.unidadeBase}
+                      {linha.abaixoDoMinimo && (
+                        <span className="etiqueta etiqueta--alerta">no mínimo</span>
+                      )}
+                    </td>
+                    <td>{formatarQuantidade(linha.stockMinimo)}</td>
+                    <td className="tabela__acoes">
+                      <button
+                        type="button"
+                        className="botao botao--pequeno"
+                        onClick={() => setJanela({ tipo: 'entrada', linha })}
+                      >
+                        Entrada
+                      </button>
+                      <button
+                        type="button"
+                        className="botao botao--discreto botao--pequeno"
+                        onClick={() => setJanela({ tipo: 'movimentos', linha })}
+                      >
+                        Movimentos
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       {janela.tipo === 'movimentos' && (
         <Modal titulo={`Movimentos de ${janela.linha.nome}`} aoFechar={fechar}>

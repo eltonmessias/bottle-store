@@ -2,6 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { Aviso } from '../../components/Aviso';
+import { IconeGarrafa } from '../../components/Icone';
 import { useSessao } from './useSessao';
 
 const esquema = z.object({
@@ -35,10 +37,17 @@ export function EcraDeLogin() {
   }
 
   return (
-    <main className="login">
-      <form className="cartao login__cartao" onSubmit={handleSubmit(aoSubmeter)} noValidate>
-        <h1 className="login__titulo">Bottle Store</h1>
-        <p className="login__subtitulo">Entre para registar vendas.</p>
+    <main className="entrada">
+      <form className="entrada__cartao" onSubmit={handleSubmit(aoSubmeter)} noValidate>
+        <div className="entrada__marca">
+          <span className="entrada__logotipo">
+            <IconeGarrafa />
+          </span>
+          <div>
+            <h1 className="entrada__titulo">Bottle Store</h1>
+            <p className="entrada__subtitulo">Gestão e vendas</p>
+          </div>
+        </div>
 
         <label className="campo">
           <span className="campo__etiqueta">Email</span>
@@ -48,6 +57,7 @@ export function EcraDeLogin() {
             autoComplete="username"
             autoFocus
             inputMode="email"
+            placeholder="nome@loja.co.mz"
             aria-invalid={Boolean(errors.email)}
           />
           {errors.email && <span className="campo__erro">{errors.email.message}</span>}
@@ -59,20 +69,25 @@ export function EcraDeLogin() {
             {...register('password')}
             type="password"
             autoComplete="current-password"
+            placeholder="••••••••"
             aria-invalid={Boolean(errors.password)}
           />
           {errors.password && <span className="campo__erro">{errors.password.message}</span>}
         </label>
 
-        {(erro ?? erroDeAcesso) && (
-          <p className="aviso aviso--erro" role="alert">
-            {erro ?? erroDeAcesso}
-          </p>
-        )}
+        {(erro ?? erroDeAcesso) && <Aviso tipo="erro">{erro ?? erroDeAcesso}</Aviso>}
 
-        <button className="botao botao--principal" type="submit" disabled={isSubmitting}>
+        <button
+          className="botao botao--principal botao--grande botao--largo"
+          type="submit"
+          disabled={isSubmitting}
+        >
           {isSubmitting ? 'A entrar…' : 'Entrar'}
         </button>
+
+        <p className="entrada__nota">
+          As contas são criadas pelo dono da loja. Se não consegue entrar, peça-lhe acesso.
+        </p>
       </form>
     </main>
   );

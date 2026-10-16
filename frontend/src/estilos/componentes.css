@@ -1,0 +1,711 @@
+/*
+ * Componentes da interface.
+ *
+ * Cada bloco aqui é uma peça reutilizável; os ecrãs compõem-nas e não inventam
+ * estilos próprios.
+ */
+
+/* ------------------------------------------------------------------ botões */
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-2);
+  min-height: var(--altura-campo);
+  padding: 0 var(--e-4);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--r-md);
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: var(--t-base);
+  font-weight: var(--peso-medio);
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--sombra-xs);
+  transition:
+    background var(--transicao),
+    border-color var(--transicao),
+    box-shadow var(--transicao),
+    transform var(--transicao);
+}
+
+.botao:hover:not(:disabled) {
+  background: var(--superficie-alt);
+  border-color: var(--cinza-400);
+}
+
+.botao:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.botao:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.botao--principal {
+  background: var(--primaria);
+  border-color: var(--primaria);
+  color: var(--texto-invertido);
+}
+
+.botao--principal:hover:not(:disabled) {
+  background: var(--primaria-forte);
+  border-color: var(--primaria-forte);
+}
+
+.botao--positivo {
+  background: var(--positivo);
+  border-color: var(--positivo);
+  color: var(--texto-invertido);
+}
+
+.botao--positivo:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+
+.botao--perigo {
+  background: var(--superficie);
+  border-color: var(--vermelho-200, var(--borda-forte));
+  color: var(--erro);
+}
+
+.botao--perigo:hover:not(:disabled) {
+  background: var(--erro-suave);
+  border-color: var(--erro);
+}
+
+/** Sem caixa: ações secundárias dentro de listas e barras. */
+.botao--discreto {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--texto-medio);
+}
+
+.botao--discreto:hover:not(:disabled) {
+  background: var(--superficie-forte);
+  border-color: transparent;
+  color: var(--texto);
+}
+
+.botao--pequeno {
+  min-height: 2rem;
+  padding: 0 var(--e-3);
+  font-size: var(--t-sm);
+}
+
+.botao--grande {
+  min-height: var(--altura-campo-grande);
+  padding: 0 var(--e-5);
+  font-size: var(--t-md);
+  font-weight: var(--peso-forte);
+}
+
+.botao--quadrado {
+  width: var(--altura-campo);
+  min-height: var(--altura-campo);
+  padding: 0;
+}
+
+.botao--largo {
+  width: 100%;
+}
+
+.botao__icone {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* ------------------------------------------------------------------ campos */
+
+.campo {
+  display: grid;
+  gap: var(--e-2);
+  min-width: 0;
+}
+
+.campo__etiqueta {
+  font-size: var(--t-sm);
+  font-weight: var(--peso-medio);
+  color: var(--texto-medio);
+}
+
+.campo input,
+.campo select,
+.campo textarea {
+  width: 100%;
+  min-height: var(--altura-campo);
+  padding: 0 var(--e-3);
+  /* 16px nos ecrãs pequenos evita o zoom automático do browser. */
+  font-size: var(--t-md);
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--r-md);
+  box-shadow: var(--sombra-xs);
+  transition:
+    border-color var(--transicao),
+    box-shadow var(--transicao);
+}
+
+@media (min-width: 48rem) {
+  .campo input,
+  .campo select,
+  .campo textarea {
+    font-size: var(--t-base);
+  }
+}
+
+.campo select {
+  appearance: none;
+  padding-right: var(--e-8);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23667085' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--e-3) center;
+  background-size: 1.125rem;
+}
+
+.campo input:focus,
+.campo select:focus,
+.campo textarea:focus {
+  outline: none;
+  border-color: var(--primaria);
+  box-shadow: 0 0 0 3px var(--primaria-suave);
+}
+
+.campo input[aria-invalid='true'] {
+  border-color: var(--erro);
+}
+
+.campo input[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 3px var(--erro-suave);
+}
+
+.campo input:disabled,
+.campo select:disabled {
+  background: var(--superficie-forte);
+  color: var(--texto-suave);
+  cursor: not-allowed;
+}
+
+.campo__erro {
+  font-size: var(--t-sm);
+  color: var(--erro);
+}
+
+.campo__dica {
+  font-size: var(--t-sm);
+  color: var(--texto-suave);
+}
+
+/** Campo com prefixo (ex.: MT) ou lupa. */
+.campo--com-icone {
+  position: relative;
+}
+
+.campo--com-icone input {
+  padding-left: var(--e-10);
+}
+
+.campo__icone {
+  position: absolute;
+  left: var(--e-3);
+  bottom: 0.625rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--texto-suave);
+  pointer-events: none;
+}
+
+.caixa-de-visto {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+  min-height: var(--altura-campo);
+  font-size: var(--t-base);
+  color: var(--texto-medio);
+  cursor: pointer;
+}
+
+.caixa-de-visto input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--primaria);
+  cursor: pointer;
+}
+
+/* ----------------------------------------------------------------- cartões */
+
+.cartao {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sombra-xs);
+}
+
+.cartao--acolchoado {
+  padding: var(--e-5);
+}
+
+.painel {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sombra-xs);
+  overflow: hidden;
+}
+
+.painel__cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+  padding: var(--e-4) var(--e-5);
+  border-bottom: 1px solid var(--borda);
+}
+
+.painel__titulo {
+  font-size: var(--t-base);
+  font-weight: var(--peso-forte);
+}
+
+.painel__legenda {
+  font-size: var(--t-sm);
+  color: var(--texto-suave);
+}
+
+.painel__corpo {
+  padding: var(--e-5);
+}
+
+.painel__corpo--rente {
+  padding: 0;
+}
+
+/* ---------------------------------------------------------- cabeçalho de página */
+
+.pagina__cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--e-3);
+  margin-bottom: var(--e-5);
+}
+
+.pagina__titulos {
+  display: grid;
+  gap: var(--e-1);
+}
+
+.pagina__subtitulo {
+  font-size: var(--t-base);
+  color: var(--texto-suave);
+}
+
+.pagina__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}
+
+/** Barra de filtros por cima de uma lista. */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--e-3);
+  padding: var(--e-4);
+  margin-bottom: var(--e-4);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sombra-xs);
+}
+
+.filtros .campo {
+  flex: 1 1 11rem;
+}
+
+.filtros__grupo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}
+
+/* --------------------------------------------------------------- tabelas */
+
+.tabela-envolvente {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--t-base);
+}
+
+.tabela__legenda {
+  padding: var(--e-3) var(--e-5);
+  text-align: left;
+  font-size: var(--t-sm);
+  color: var(--texto-suave);
+}
+
+.tabela thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--e-3) var(--e-4);
+  background: var(--superficie-alt);
+  border-bottom: 1px solid var(--borda);
+  text-align: left;
+  font-size: var(--t-xs);
+  font-weight: var(--peso-forte);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-suave);
+  white-space: nowrap;
+}
+
+.tabela tbody th,
+.tabela tbody td {
+  padding: var(--e-3) var(--e-4);
+  border-bottom: 1px solid var(--borda);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.tabela tbody th {
+  font-weight: var(--peso-medio);
+  color: var(--texto);
+}
+
+.tabela tbody tr:last-child th,
+.tabela tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.tabela tbody tr:hover {
+  background: var(--superficie-alt);
+}
+
+.tabela--numerica td:not(:first-child) {
+  text-align: right;
+}
+
+.tabela--numerica thead th:not(:first-child) {
+  text-align: right;
+}
+
+.tabela__acoes {
+  display: flex;
+  gap: var(--e-1);
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+
+.linha--alerta th {
+  color: var(--alerta);
+}
+
+/* -------------------------------------------------------------- etiquetas */
+
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-1);
+  padding: 0.125rem var(--e-2);
+  border-radius: var(--r-pilula);
+  background: var(--superficie-forte);
+  color: var(--texto-medio);
+  font-size: var(--t-xs);
+  font-weight: var(--peso-medio);
+  white-space: nowrap;
+}
+
+.etiqueta--alerta {
+  background: var(--alerta-suave);
+  color: var(--alerta);
+}
+
+.etiqueta--positiva {
+  background: var(--positivo-suave);
+  color: var(--positivo);
+}
+
+.etiqueta--erro {
+  background: var(--erro-suave);
+  color: var(--erro);
+}
+
+.etiqueta--primaria {
+  background: var(--primaria-suave);
+  color: var(--primaria);
+}
+
+.etiqueta__ponto {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+/* ----------------------------------------------------------------- avisos */
+
+.aviso {
+  display: flex;
+  gap: var(--e-3);
+  padding: var(--e-3) var(--e-4);
+  border: 1px solid var(--borda);
+  border-radius: var(--r-md);
+  background: var(--superficie-alt);
+  color: var(--texto-medio);
+  font-size: var(--t-base);
+}
+
+.aviso__icone {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.125rem;
+}
+
+.aviso--erro {
+  background: var(--erro-suave);
+  border-color: var(--erro);
+  color: var(--erro);
+}
+
+.aviso--alerta {
+  background: var(--alerta-suave);
+  border-color: var(--alerta);
+  color: var(--alerta);
+}
+
+.aviso--sucesso {
+  background: var(--positivo-suave);
+  border-color: var(--positivo);
+  color: var(--positivo);
+}
+
+/* ------------------------------------------------------- estados vazios */
+
+.vazio {
+  display: grid;
+  justify-items: center;
+  gap: var(--e-3);
+  padding: var(--e-10) var(--e-5);
+  text-align: center;
+}
+
+.vazio__icone {
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--texto-suave);
+}
+
+.vazio__titulo {
+  font-size: var(--t-base);
+  font-weight: var(--peso-forte);
+}
+
+.vazio__texto {
+  max-width: 24rem;
+  color: var(--texto-suave);
+}
+
+/* ------------------------------------------------------------ carregando */
+
+.carregando {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-3);
+  padding: var(--e-10) var(--e-4);
+  color: var(--texto-suave);
+}
+
+.carregando__roda {
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 2px solid var(--borda-forte);
+  border-top-color: var(--primaria);
+  border-radius: 50%;
+  animation: rodar 0.7s linear infinite;
+}
+
+@keyframes rodar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/** Barra fina de atividade no topo do conteúdo. */
+.carregando-barra {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--primaria), transparent);
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  animation: deslizar 1.2s ease-in-out infinite;
+}
+
+@keyframes deslizar {
+  from {
+    background-position: -40% 0;
+  }
+  to {
+    background-position: 140% 0;
+  }
+}
+
+/* ------------------------------------------------------------------ modal */
+
+.modal-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--e-4);
+  background: rgb(12 17 29 / 55%);
+  backdrop-filter: blur(2px);
+  animation: aparecer 120ms ease-out;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.modal {
+  width: 100%;
+  max-width: 34rem;
+  max-height: min(90vh, 50rem);
+  display: flex;
+  flex-direction: column;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--r-xl);
+  box-shadow: var(--sombra-xl);
+  overflow: hidden;
+}
+
+.modal__cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-4);
+  padding: var(--e-4) var(--e-5);
+  border-bottom: 1px solid var(--borda);
+}
+
+.modal__titulo {
+  font-size: var(--t-lg);
+}
+
+.modal__corpo {
+  padding: var(--e-5);
+  overflow-y: auto;
+}
+
+/* ------------------------------------------------------------ formulários */
+
+.formulario {
+  display: grid;
+  gap: var(--e-4);
+}
+
+.formulario__par {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--e-4);
+}
+
+.formulario__nota {
+  font-size: var(--t-sm);
+  color: var(--texto-suave);
+}
+
+.formulario__botoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--e-2);
+  padding-top: var(--e-2);
+}
+
+.formulario__seccao {
+  display: grid;
+  gap: var(--e-4);
+  padding: var(--e-4);
+  margin: 0;
+  border: 1px solid var(--borda);
+  border-radius: var(--r-md);
+  background: var(--superficie-alt);
+}
+
+.formulario__seccao legend {
+  padding: 0 var(--e-2);
+  font-size: var(--t-sm);
+  font-weight: var(--peso-forte);
+  color: var(--texto-medio);
+}
+
+/* ------------------------------------------------------- cartões de valor */
+
+.resumos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--e-4);
+  margin-bottom: var(--e-5);
+}
+
+.resumo {
+  display: grid;
+  gap: var(--e-1);
+  padding: var(--e-4);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sombra-xs);
+}
+
+.resumo--destaque {
+  border-color: var(--primaria);
+  box-shadow:
+    0 0 0 1px var(--primaria-suave),
+    var(--sombra-sm);
+}
+
+.resumo__titulo {
+  font-size: var(--t-xs);
+  font-weight: var(--peso-forte);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-suave);
+}
+
+.resumo__valor {
+  font-size: var(--t-2xl);
+  font-weight: var(--peso-destaque);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.resumo__nota {
+  font-size: var(--t-sm);
+  color: var(--texto-suave);
+}

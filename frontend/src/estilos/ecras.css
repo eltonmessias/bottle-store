@@ -1,0 +1,547 @@
+/*
+ * Estilos próprios de cada ecrã: o balcão, o recibo e as listas de vendas.
+ */
+
+/* ------------------------------------------------------------------ balcão */
+
+.balcao {
+  display: grid;
+  gap: var(--e-5);
+  align-items: start;
+}
+
+@media (min-width: 64rem) {
+  .balcao {
+    /* Catálogo à esquerda, venda à direita e sempre à vista. */
+    grid-template-columns: minmax(0, 1fr) 24rem;
+  }
+}
+
+.balcao__catalogo {
+  display: grid;
+  gap: var(--e-4);
+  align-content: start;
+  min-width: 0;
+}
+
+@media (min-width: 64rem) {
+  .balcao__venda {
+    position: sticky;
+    top: calc(var(--topo-altura) + var(--e-5));
+  }
+}
+
+/** Grelha de produtos: cartões grandes, para acertar com o dedo. */
+.produtos-grelha {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--e-3);
+}
+
+.produto-cartao {
+  display: grid;
+  gap: var(--e-3);
+  padding: var(--e-4);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sombra-xs);
+  transition:
+    border-color var(--transicao),
+    box-shadow var(--transicao);
+}
+
+.produto-cartao:hover {
+  border-color: var(--borda-forte);
+  box-shadow: var(--sombra-sm);
+}
+
+.produto-cartao__topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--e-2);
+}
+
+.produto-cartao__nome {
+  font-size: var(--t-base);
+  font-weight: var(--peso-forte);
+  line-height: 1.35;
+}
+
+.produto-cartao__categoria {
+  font-size: var(--t-xs);
+  color: var(--texto-suave);
+}
+
+.niveis-botoes {
+  display: grid;
+  gap: var(--e-2);
+}
+
+/** Um nível de venda: nome à esquerda, preço à direita. */
+.nivel-botao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+  width: 100%;
+  min-height: var(--altura-campo);
+  padding: var(--e-2) var(--e-3);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--r-md);
+  background: var(--superficie);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    background var(--transicao),
+    border-color var(--transicao);
+}
+
+.nivel-botao:hover:not(:disabled) {
+  background: var(--primaria-suave);
+  border-color: var(--primaria);
+}
+
+.nivel-botao:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.nivel-botao__nome {
+  font-weight: var(--peso-medio);
+}
+
+.nivel-botao__equivalencia {
+  display: block;
+  font-size: var(--t-xs);
+  font-weight: var(--peso-normal);
+  color: var(--texto-suave);
+}
+
+.nivel-botao__preco {
+  font-weight: var(--peso-forte);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- carrinho */
+
+.carrinho {
+  display: grid;
+  gap: var(--e-3);
+}
+
+.carrinho__linhas {
+  display: grid;
+  gap: var(--e-2);
+}
+
+.carrinho__linha {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--e-2) var(--e-3);
+  padding: var(--e-3);
+  border: 1px solid var(--borda);
+  border-radius: var(--r-md);
+  background: var(--superficie-alt);
+}
+
+.carrinho__descricao {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 2px;
+}
+
+.carrinho__produto {
+  font-weight: var(--peso-forte);
+}
+
+.carrinho__nivel {
+  font-size: var(--t-xs);
+  color: var(--texto-suave);
+}
+
+.carrinho__quantidade {
+  display: flex;
+  align-items: center;
+  gap: var(--e-1);
+}
+
+.carrinho__campo {
+  width: 3.25rem;
+  min-height: 2.25rem;
+  padding: 0 var(--e-1);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  background: var(--superficie);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--r-sm);
+}
+
+.carrinho__total {
+  margin-left: auto;
+  align-self: center;
+  font-weight: var(--peso-forte);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------- pagamento */
+
+.pagamento {
+  display: grid;
+  gap: var(--e-4);
+}
+
+.totais {
+  display: grid;
+  gap: var(--e-2);
+  padding: var(--e-4);
+  border-radius: var(--r-md);
+  background: var(--superficie-alt);
+}
+
+.totais__linha {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--e-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.totais__linha dt,
+.totais__linha dd {
+  margin: 0;
+  font-size: var(--t-base);
+  color: var(--texto-medio);
+}
+
+.totais__linha--destaque {
+  padding-top: var(--e-2);
+  border-top: 1px solid var(--borda);
+}
+
+.totais__linha--destaque dt {
+  font-weight: var(--peso-forte);
+  color: var(--texto);
+}
+
+.totais__linha--destaque dd {
+  font-size: var(--t-xl);
+  font-weight: var(--peso-destaque);
+  letter-spacing: -0.02em;
+  color: var(--texto);
+}
+
+.formas {
+  display: grid;
+  gap: var(--e-2);
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.formas__botoes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--e-2);
+}
+
+/* ------------------------------------------------------------------ recibo */
+
+.recibo {
+  max-width: 24rem;
+}
+
+.recibo__data {
+  font-size: var(--t-sm);
+  color: var(--texto-suave);
+}
+
+.recibo__linhas {
+  display: grid;
+  gap: var(--e-2);
+  padding: var(--e-4) 0;
+  margin: var(--e-4) 0;
+  border-top: 1px dashed var(--borda-forte);
+  border-bottom: 1px dashed var(--borda-forte);
+}
+
+.recibo__linha {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--e-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.recibo__nivel {
+  color: var(--texto-suave);
+}
+
+.recibo__botoes {
+  display: flex;
+  gap: var(--e-2);
+  margin-top: var(--e-4);
+}
+
+.recibo__botoes .botao {
+  flex: 1;
+}
+
+/* ------------------------------------------------------- lista de vendas */
+
+.vendas-lista {
+  display: grid;
+}
+
+.venda-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-3);
+  padding: var(--e-3) var(--e-4);
+  border-bottom: 1px solid var(--borda);
+}
+
+.venda-linha:last-child {
+  border-bottom: 0;
+}
+
+.venda-linha:hover {
+  background: var(--superficie-alt);
+}
+
+.venda-linha--cancelada .venda-linha__total {
+  text-decoration: line-through;
+  color: var(--texto-suave);
+}
+
+.venda-linha__dados {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 9rem;
+}
+
+.venda-linha__hora {
+  font-weight: var(--peso-forte);
+  font-variant-numeric: tabular-nums;
+}
+
+.venda-linha__detalhe {
+  font-size: var(--t-sm);
+  color: var(--texto-suave);
+}
+
+.venda-linha__total {
+  font-size: var(--t-lg);
+  font-weight: var(--peso-destaque);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------- movimentos de stock */
+
+.quantidade--entrada {
+  color: var(--positivo);
+  font-weight: var(--peso-forte);
+}
+
+.quantidade--saida {
+  color: var(--alerta);
+  font-weight: var(--peso-forte);
+}
+
+/* ------------------------------------------------------- fila de operações */
+
+.fila {
+  display: grid;
+  gap: var(--e-3);
+}
+
+.fila__item {
+  display: grid;
+  gap: var(--e-2);
+  padding: var(--e-4);
+  border: 1px solid var(--borda);
+  border-radius: var(--r-md);
+  background: var(--superficie-alt);
+}
+
+.fila__item--recusada {
+  border-color: var(--erro);
+  background: var(--erro-suave);
+}
+
+.fila__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+}
+
+.fila__titulo {
+  font-size: var(--t-base);
+  font-weight: var(--peso-forte);
+}
+
+/* -------------------------------------------------- catálogo de produtos */
+
+.lista-produtos {
+  display: grid;
+  gap: var(--e-3);
+}
+
+.produto-item {
+  display: grid;
+  gap: var(--e-3);
+  padding: var(--e-4);
+}
+
+.produto-item__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--e-2);
+}
+
+.produto-item__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  font-size: var(--t-base);
+  font-weight: var(--peso-forte);
+}
+
+.niveis-lista {
+  display: grid;
+  gap: var(--e-1);
+  padding: var(--e-3);
+  border-radius: var(--r-md);
+  background: var(--superficie-alt);
+}
+
+.niveis-lista__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--e-2) var(--e-3);
+  font-size: var(--t-sm);
+}
+
+.niveis-lista__nome {
+  min-width: 5rem;
+  font-weight: var(--peso-medio);
+}
+
+.niveis-lista__preco {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--peso-forte);
+}
+
+.niveis-lista__detalhe {
+  color: var(--texto-suave);
+}
+
+.produto-item__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}
+
+/* --------------------------------------------------------------- impressão */
+
+@media print {
+  .lado,
+  .topo,
+  .navegacao-inferior,
+  .rodape,
+  .ligacao-estado,
+  .recibo__botoes,
+  .balcao__catalogo {
+    display: none !important;
+  }
+
+  .modal-fundo {
+    position: static;
+    padding: 0;
+    background: none;
+    backdrop-filter: none;
+  }
+
+  .modal {
+    max-width: none;
+    border: 0;
+    box-shadow: none;
+  }
+
+  body {
+    background: #fff;
+  }
+}
+
+/* ------------------------------------------- catálogo de design (só em dev) */
+
+.estilos__seccao {
+  display: grid;
+  gap: var(--e-3);
+  padding: var(--e-5) 0;
+  border-top: 1px solid var(--borda);
+}
+
+.estilos__titulo {
+  font-size: var(--t-xs);
+  font-weight: var(--peso-forte);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--texto-suave);
+}
+
+.estilos__corpo {
+  display: grid;
+  gap: var(--e-3);
+}
+
+.amostras {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: var(--e-3);
+}
+
+.amostra {
+  display: grid;
+  gap: var(--e-2);
+}
+
+.amostra__cor {
+  height: 3rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--r-md);
+}
+
+.amostra__nome {
+  font-size: var(--t-sm);
+  color: var(--texto-medio);
+}
+
+.icones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}
+
+.icones__item {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--r-md);
+  background: var(--superficie);
+  color: var(--texto-medio);
+}
+
+.icones__item svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}

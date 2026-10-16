@@ -44,7 +44,7 @@ export function PainelDePagamento({
           </div>
         )}
         <div className="totais__linha totais__linha--destaque">
-          <dt>Total</dt>
+          <dt>Total a pagar</dt>
           <dd>{formatMT(carrinho.total)}</dd>
         </div>
       </dl>
@@ -119,7 +119,7 @@ export function PainelDePagamento({
 
       <button
         type="button"
-        className="botao botao--principal botao--grande"
+        className="botao botao--positivo botao--grande botao--largo"
         disabled={!carrinho.prontoAConfirmar || aConfirmar}
         onClick={aoConfirmar}
       >
@@ -129,7 +129,7 @@ export function PainelDePagamento({
       {!carrinho.vazio && (
         <button
           type="button"
-          className="botao botao--discreto"
+          className="botao botao--discreto botao--largo"
           disabled={aConfirmar}
           onClick={carrinho.limpar}
         >

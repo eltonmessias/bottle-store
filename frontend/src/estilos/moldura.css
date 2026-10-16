@@ -1,0 +1,411 @@
+/*
+ * Moldura da aplicação.
+ *
+ * Computador: navegação fixa à esquerda, barra de contexto em cima.
+ * Telemóvel: barra em cima e navegação em baixo, ao alcance do polegar — é
+ * assim que se usa ao balcão.
+ */
+
+.moldura {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+@media (min-width: 64rem) {
+  .moldura {
+    grid-template-columns: var(--barra-largura) 1fr;
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'lado topo'
+      'lado conteudo';
+  }
+}
+
+/* ------------------------------------------------------- navegação lateral */
+
+.lado {
+  grid-area: lado;
+  display: none;
+  flex-direction: column;
+  background: var(--barra-lateral);
+  color: var(--barra-lateral-texto);
+}
+
+@media (min-width: 64rem) {
+  .lado {
+    display: flex;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+  }
+}
+
+.lado__marca {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  padding: var(--e-5) var(--e-5) var(--e-4);
+}
+
+.lado__logotipo {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  border-radius: var(--r-md);
+  background: var(--primaria);
+  color: #fff;
+}
+
+.lado__logotipo svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.lado__nome {
+  display: grid;
+  line-height: 1.25;
+}
+
+.lado__nome strong {
+  color: #fff;
+  font-size: var(--t-base);
+  font-weight: var(--peso-forte);
+  letter-spacing: -0.01em;
+}
+
+.lado__nome span {
+  font-size: var(--t-xs);
+  color: var(--cinza-500);
+}
+
+.lado__navegacao {
+  display: grid;
+  gap: 2px;
+  padding: var(--e-2) var(--e-3);
+  overflow-y: auto;
+}
+
+.lado__grupo {
+  padding: var(--e-4) var(--e-3) var(--e-2);
+  font-size: var(--t-xs);
+  font-weight: var(--peso-forte);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cinza-600);
+}
+
+.lado__ligacao {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  padding: var(--e-2) var(--e-3);
+  border-radius: var(--r-md);
+  color: var(--barra-lateral-texto);
+  font-size: var(--t-base);
+  font-weight: var(--peso-medio);
+  text-decoration: none;
+  transition:
+    background var(--transicao),
+    color var(--transicao);
+}
+
+.lado__ligacao:hover {
+  background: rgb(255 255 255 / 6%);
+  color: #fff;
+  text-decoration: none;
+}
+
+.lado__ligacao.active {
+  background: var(--barra-lateral-ativo);
+  color: #fff;
+}
+
+.lado__ligacao svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+}
+
+.lado__rodape {
+  margin-top: auto;
+  padding: var(--e-4);
+  border-top: 1px solid rgb(255 255 255 / 8%);
+  font-size: var(--t-xs);
+  color: var(--cinza-500);
+  line-height: 1.5;
+}
+
+/* ------------------------------------------------------------ barra do topo */
+
+.topo {
+  grid-area: topo;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  min-height: var(--topo-altura);
+  padding: 0 var(--e-4);
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borda);
+}
+
+@media (min-width: 64rem) {
+  .topo {
+    padding: 0 var(--e-6);
+  }
+}
+
+.topo__marca {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  font-weight: var(--peso-forte);
+}
+
+@media (min-width: 64rem) {
+  .topo__marca {
+    display: none;
+  }
+}
+
+.topo__logotipo {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--r-sm);
+  background: var(--primaria);
+  color: #fff;
+}
+
+.topo__logotipo svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.topo__espaco {
+  flex: 1;
+}
+
+.topo__utilizador {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+}
+
+.topo__pessoa {
+  display: none;
+  text-align: right;
+  line-height: 1.25;
+}
+
+@media (min-width: 30rem) {
+  .topo__pessoa {
+    display: grid;
+  }
+}
+
+.topo__nome {
+  font-size: var(--t-sm);
+  font-weight: var(--peso-forte);
+}
+
+.topo__papel {
+  font-size: var(--t-xs);
+  color: var(--texto-suave);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--primaria-suave);
+  color: var(--primaria);
+  font-size: var(--t-sm);
+  font-weight: var(--peso-destaque);
+}
+
+/* ---------------------------------------------------------------- conteúdo */
+
+.conteudo {
+  grid-area: conteudo;
+  width: 100%;
+  max-width: var(--conteudo-largura);
+  margin: 0 auto;
+  padding: var(--e-5) var(--e-4) var(--e-12);
+}
+
+@media (min-width: 64rem) {
+  .conteudo {
+    padding: var(--e-6) var(--e-6) var(--e-12);
+  }
+}
+
+/* --------------------------------------------------- navegação no telemóvel */
+
+.navegacao-inferior {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  background: var(--superficie);
+  border-top: 1px solid var(--borda);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (min-width: 64rem) {
+  .navegacao-inferior {
+    display: none;
+  }
+}
+
+.navegacao-inferior__ligacao {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: var(--e-2) var(--e-1);
+  color: var(--texto-suave);
+  font-size: var(--t-xs);
+  font-weight: var(--peso-medio);
+  text-decoration: none;
+}
+
+.navegacao-inferior__ligacao svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.navegacao-inferior__ligacao.active {
+  color: var(--primaria);
+}
+
+.navegacao-inferior__ligacao:hover {
+  text-decoration: none;
+}
+
+/* --------------------------------------------------------- estado da ligação */
+
+.ligacao-estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-2);
+  padding: var(--e-2) var(--e-4);
+  font-size: var(--t-sm);
+  font-weight: var(--peso-medio);
+}
+
+.ligacao-estado--offline {
+  background: var(--alerta-suave);
+  color: var(--alerta);
+  border-bottom: 1px solid var(--alerta);
+}
+
+.ligacao-estado--pendente {
+  background: var(--primaria-suave);
+  color: var(--primaria);
+  border-bottom: 1px solid var(--borda);
+}
+
+.ligacao-estado svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.ligacao-estado__espaco {
+  flex: 1;
+}
+
+/* -------------------------------------------------------------- rodapé */
+
+.rodape {
+  padding: var(--e-5) var(--e-4) var(--e-8);
+  color: var(--texto-suave);
+  font-size: var(--t-xs);
+  line-height: 1.6;
+}
+
+@media (min-width: 64rem) {
+  .rodape {
+    display: none; /* No computador, os limites ficam na barra lateral. */
+  }
+}
+
+.rodape p {
+  max-width: 44rem;
+  margin: 0 auto var(--e-1);
+  text-align: center;
+}
+
+/* --------------------------------------------------------------- entrada */
+
+.entrada {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--e-5);
+  background:
+    radial-gradient(60rem 30rem at 50% -10%, var(--primaria-suave), transparent), var(--fundo);
+}
+
+.entrada__cartao {
+  width: 100%;
+  max-width: 23rem;
+  display: grid;
+  gap: var(--e-4);
+  padding: var(--e-6);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--r-xl);
+  box-shadow: var(--sombra-lg);
+}
+
+.entrada__marca {
+  display: grid;
+  justify-items: center;
+  gap: var(--e-3);
+  text-align: center;
+}
+
+.entrada__logotipo {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--r-lg);
+  background: var(--primaria);
+  color: #fff;
+}
+
+.entrada__logotipo svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.entrada__titulo {
+  font-size: var(--t-xl);
+}
+
+.entrada__subtitulo {
+  font-size: var(--t-base);
+  color: var(--texto-suave);
+}
+
+.entrada__nota {
+  text-align: center;
+  font-size: var(--t-xs);
+  color: var(--texto-suave);
+}

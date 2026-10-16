@@ -1,6 +1,8 @@
 import { useId } from 'react';
 import { Aviso } from '../../components/Aviso';
 import { Carregando } from '../../components/Carregando';
+import { IconeProcurar } from '../../components/Icone';
+import { Vazio } from '../../components/Vazio';
 import { mensagemDoErro } from '../../lib/api';
 import { formatMT, formatarQuantidade } from '../../lib/moeda';
 import type { NivelDeVenda, Produto } from '../../types/dominio';
@@ -9,8 +11,9 @@ import { useProdutos } from '../products/useProdutos';
 /**
  * Procurar produto e escolher o nível.
  *
- * Cada nível é um botão: um toque põe uma unidade desse nível no carrinho. É o
- * caminho mais curto entre ver o produto e tê-lo na venda.
+ * Cada nível é um botão com o preço à vista: um toque põe uma unidade desse
+ * nível no carrinho. É o caminho mais curto entre ver o produto e tê-lo na
+ * venda.
  */
 export function ProcuraDeProdutos({
   procura,
@@ -26,9 +29,12 @@ export function ProcuraDeProdutos({
   const produtos = data?.conteudo ?? [];
 
   return (
-    <section className="balcao__procura">
-      <label className="campo" htmlFor={campo}>
-        <span className="campo__etiqueta">Procurar produto</span>
+    <section className="balcao__catalogo">
+      <div className="campo campo--com-icone">
+        <label className="campo__etiqueta" htmlFor={campo}>
+          Procurar produto
+        </label>
+        <IconeProcurar className="campo__icone" />
         <input
           id={campo}
           type="search"
@@ -37,47 +43,61 @@ export function ProcuraDeProdutos({
           placeholder="Nome do produto"
           onChange={(evento) => aoMudarProcura(evento.target.value)}
         />
-      </label>
+      </div>
 
       {isPending && <Carregando texto="A carregar os produtos…" />}
       {error && <Aviso tipo="erro">{mensagemDoErro(error)}</Aviso>}
 
       {!isPending && !error && produtos.length === 0 && (
-        <Aviso>
-          {procura
-            ? `Nenhum produto encontrado para "${procura}".`
-            : 'Ainda não há produtos no catálogo.'}
-        </Aviso>
+        <div className="painel">
+          <Vazio
+            titulo={procura ? 'Nenhum produto encontrado' : 'Ainda não há produtos'}
+            texto={
+              procura
+                ? `Nada corresponde a "${procura}". Tente outro nome.`
+                : 'Crie os produtos em Produtos, com os níveis e os preços a que vende.'
+            }
+          />
+        </div>
       )}
 
-      <ul className="resultados">
+      <ul className="produtos-grelha">
         {produtos.map((produto) => (
-          <li key={produto.id} className="cartao resultados__item">
-            <div className="lista__cabecalho">
-              <h2 className="lista__titulo">{produto.nome}</h2>
+          <li key={produto.id} className="produto-cartao">
+            <div className="produto-cartao__topo">
+              <div>
+                <h2 className="produto-cartao__nome">{produto.nome}</h2>
+                {produto.categoriaNome && (
+                  <span className="produto-cartao__categoria">{produto.categoriaNome}</span>
+                )}
+              </div>
               <span className={produto.abaixoDoMinimo ? 'etiqueta etiqueta--alerta' : 'etiqueta'}>
                 {formatarQuantidade(produto.stockAtual)} {produto.unidadeBase}
               </span>
             </div>
 
             <div className="niveis-botoes">
-              {produto.niveis.map((nivel) => (
-                <button
-                  key={nivel.id}
-                  type="button"
-                  className="botao nivel-botao"
-                  onClick={() => aoEscolher(produto, nivel)}
-                  disabled={produto.stockAtual < nivel.fatorBase}
-                  title={
-                    produto.stockAtual < nivel.fatorBase
-                      ? `Não há stock para 1 ${nivel.nome.toLowerCase()}`
-                      : undefined
-                  }
-                >
-                  <span className="nivel-botao__nome">{nivel.nome}</span>
-                  <span className="nivel-botao__preco">{formatMT(nivel.precoVenda)}</span>
-                </button>
-              ))}
+              {produto.niveis.map((nivel) => {
+                const semStock = produto.stockAtual < nivel.fatorBase;
+                return (
+                  <button
+                    key={nivel.id}
+                    type="button"
+                    className="nivel-botao"
+                    onClick={() => aoEscolher(produto, nivel)}
+                    disabled={semStock}
+                    title={semStock ? `Não há stock para 1 ${nivel.nome}` : undefined}
+                  >
+                    <span className="nivel-botao__nome">
+                      {nivel.nome}
+                      <span className="nivel-botao__equivalencia">
+                        {formatarQuantidade(nivel.fatorBase)} {produto.unidadeBase}
+                      </span>
+                    </span>
+                    <span className="nivel-botao__preco">{formatMT(nivel.precoVenda)}</span>
+                  </button>
+                );
+              })}
             </div>
           </li>
         ))}
