@@ -44,8 +44,8 @@ public class ProdutoService {
     @Transactional(readOnly = true)
     public Page<ProdutoResposta> listar(boolean apenasAtivos, UUID categoriaId, String procura,
             Pageable paginacao) {
-        Page<Produto> pagina = produtos.procurar(
-                apenasAtivos, categoriaId, textoOuNulo(procura), paginacao);
+        Page<Produto> pagina = produtos.findAll(
+                FiltrosDeProduto.de(apenasAtivos, categoriaId, procura), paginacao);
 
         Map<UUID, BigDecimal> stockPorProduto = stock.stockDe(
                 pagina.getContent().stream().map(Produto::getId).toList());
@@ -198,12 +198,5 @@ public class ProdutoService {
 
     private static BigDecimal ouZero(BigDecimal valor) {
         return valor == null ? BigDecimal.ZERO : valor;
-    }
-
-    private static String textoOuNulo(String valor) {
-        if (valor == null || valor.isBlank()) {
-            return null;
-        }
-        return valor.trim();
     }
 }

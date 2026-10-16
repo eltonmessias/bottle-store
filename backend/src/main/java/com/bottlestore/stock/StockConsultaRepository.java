@@ -28,7 +28,8 @@ public interface StockConsultaRepository extends Repository<Produto, UUID> {
             join stock_atual s on s.produto_id = p.id
             where (:apenasAtivos = false or p.ativo = true)
               and (:apenasAbaixoDoMinimo = false or s.stock <= p.stock_minimo)
-              and (:procura is null or lower(p.nome) like lower(concat('%', :procura, '%')))
+              and (cast(:procura as text) is null
+                   or lower(p.nome) like lower(concat('%', cast(:procura as text), '%')))
             order by p.nome
             """,
             countQuery = """
@@ -37,7 +38,8 @@ public interface StockConsultaRepository extends Repository<Produto, UUID> {
                     join stock_atual s on s.produto_id = p.id
                     where (:apenasAtivos = false or p.ativo = true)
                       and (:apenasAbaixoDoMinimo = false or s.stock <= p.stock_minimo)
-                      and (:procura is null or lower(p.nome) like lower(concat('%', :procura, '%')))
+                      and (cast(:procura as text) is null
+                   or lower(p.nome) like lower(concat('%', cast(:procura as text), '%')))
                     """,
             nativeQuery = true)
     Page<LinhaDeStock> listar(

@@ -6,6 +6,7 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -87,6 +88,17 @@ public class TratadorGlobalDeErros {
     public ResponseEntity<ErroResposta> regraDeNegocio(RegraNegocioException excecao) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ErroResposta.de(
                 excecao.getCodigo(), excecao.getMessage()));
+    }
+
+    /**
+     * Permissao negada por {@code @PreAuthorize}. Como a excecao nasce dentro da
+     * invocacao do controlador, chega aqui em vez de ir ao AccessDeniedHandler
+     * da cadeia de seguranca — o corpo e o mesmo nos dois caminhos.
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErroResposta> semPermissao(AccessDeniedException excecao) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ErroResposta.de(
+                "SEM_PERMISSAO", "Não tem permissão para esta operação."));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

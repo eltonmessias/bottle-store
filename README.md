@@ -97,6 +97,40 @@ completa de variáveis:
 7. O `id` de `sales` e `stock_movements` é gerado no cliente (uuid) e o backend faz upsert,
    para o reenvio offline nunca duplicar.
 
+### Autenticação e papéis
+
+O login acontece no frontend, com o Supabase Auth. A API valida o JWT contra a chave
+pública do projeto (JWKS, ES256) e **não guarda nenhum segredo de autenticação** — só a
+password da base de dados.
+
+O papel vive na tabela `profiles`, não no token: o dono muda um papel na base de dados e
+passa a valer logo, sem esperar que o token do funcionário expire.
+
+| Operação | Dono | Funcionário |
+|---|---|---|
+| Ver produtos, categorias e stock | ✓ | ✓ |
+| Registar vendas | ✓ | ✓ |
+| Registar entradas e ajustes de stock | ✓ | ✓ |
+| Criar, editar e desativar produtos; criar categorias | ✓ | ✗ |
+| Cancelar vendas | ✓ | ✗ |
+| Relatórios e export CSV | ✓ | ✗ |
+| Registar utilizadores e mudar papéis | ✓ | ✗ |
+
+**Quem entra:** só quem tem perfil na tabela `profiles`. Um utilizador autenticado no
+Supabase mas sem perfil recebe 401 `PERFIL_NAO_REGISTADO`. Duas exceções controladas:
+
+- **Arranque de uma loja nova:** se ainda não existe nenhum perfil, o primeiro a entrar
+  fica `dono`. Sem isto não havia por onde começar.
+- `AUTH_AUTO_REGISTO=true` cria perfis de `funcionario` automaticamente. Fica **desligado**
+  por omissão, e só deve ser ligado se o registo público estiver fechado no Supabase.
+
+> **Fecha o registo público no Supabase** (*Authentication → Sign In / Providers → Email →
+> Allow new users to sign up: off*). Caso contrário, qualquer pessoa cria conta no projeto;
+> não entra na API enquanto o dono não a registar, mas é uma porta a menos deixá-la fechada.
+
+Para dar acesso a um funcionário: o dono cria o utilizador em *Authentication → Users* no
+Supabase, copia o `id` e faz `POST /api/profiles` com `{ id, nome, papel }`.
+
 ### Convenções dos relatórios
 
 - Um **dia de vendas** é o dia no fuso `Africa/Maputo`, não em UTC.
@@ -116,7 +150,7 @@ completa de variáveis:
 - [x] **Fase 2** — backend: produtos, categorias e stock
 - [x] **Fase 3** — backend: vendas, validação de stock e cancelamento
 - [x] **Fase 4** — backend: relatórios e export CSV
-- [ ] **Fase 5** — autenticação com Supabase Auth (JWT/JWKS) e papéis
+- [x] **Fase 5** — autenticação com Supabase Auth (JWT/JWKS) e papéis
 - [ ] **Fase 6** — frontend base: router, api client, `formatMT`, login
 - [ ] **Fase 7** — frontend: ponto de venda
 - [ ] **Fase 8** — frontend: produtos/stock e relatórios

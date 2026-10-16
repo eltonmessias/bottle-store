@@ -10,6 +10,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,6 +37,7 @@ public class ProdutoController {
      * @param q           procura no nome do produto
      */
     @GetMapping
+    @PreAuthorize("hasAnyRole('DONO', 'FUNCIONARIO')")
     public PaginaResposta<ProdutoResposta> listar(
             @RequestParam(defaultValue = "true") boolean ativos,
             @RequestParam(required = false) UUID categoriaId,
@@ -46,16 +48,19 @@ public class ProdutoController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('DONO', 'FUNCIONARIO')")
     public ProdutoResposta porId(@PathVariable UUID id) {
         return servico.porId(id);
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('DONO')")
     public ResponseEntity<ProdutoResposta> criar(@Valid @RequestBody ProdutoPedido pedido) {
         return ResponseEntity.status(HttpStatus.CREATED).body(servico.criar(pedido));
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('DONO')")
     public ProdutoResposta atualizar(@PathVariable UUID id,
             @Valid @RequestBody ProdutoPedido pedido) {
         return servico.atualizar(id, pedido);
@@ -63,6 +68,7 @@ public class ProdutoController {
 
     /** Desativa o produto (nunca apaga, para o histórico de vendas se manter). */
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('DONO')")
     public ResponseEntity<Void> desativar(@PathVariable UUID id) {
         servico.desativar(id);
         return ResponseEntity.noContent().build();

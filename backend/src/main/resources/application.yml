@@ -2,6 +2,10 @@ spring:
   application:
     name: bottle-store-backend
 
+  # Le o ficheiro .env da raiz do backend, se existir. Os segredos ficam so la.
+  config:
+    import: optional:file:./.env[.properties]
+
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/bottlestore}
     username: ${DB_USER:bottlestore}
@@ -39,6 +43,17 @@ management:
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+  auth:
+    # Supabase Auth: o token e validado contra a chave publica do projeto.
+    # O backend nao guarda nenhum segredo de autenticacao.
+    issuer: ${SUPABASE_JWT_ISSUER:}
+    jwks-uri: ${SUPABASE_JWKS_URI:}
+
+    # Com false, um utilizador autenticado no Supabase mas sem perfil na tabela
+    # profiles nao entra: o dono tem de o registar primeiro. Excecao: quando
+    # ainda nao existe nenhum perfil, o primeiro a entrar fica dono.
+    auto-registo: ${AUTH_AUTO_REGISTO:false}
 
 logging:
   level:

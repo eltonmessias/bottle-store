@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.bottlestore.TesteIntegracaoBase;
+import com.bottlestore.suporte.TesteApiBase;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.UUID;
@@ -16,20 +16,16 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Integracao dos endpoints de produtos, categorias e stock contra um Postgres
  * real. Cobre os criterios de aceitacao da Parte 1 que dependem destas areas.
  */
-@AutoConfigureMockMvc
-@Transactional
 @DisplayName("API de produtos e stock")
-class ProdutoEStockApiTest extends TesteIntegracaoBase {
+class ProdutoEStockApiTest extends TesteApiBase {
 
     @Autowired
     private MockMvc mvc;

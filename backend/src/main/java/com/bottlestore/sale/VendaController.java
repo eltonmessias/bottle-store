@@ -1,5 +1,6 @@
 package com.bottlestore.sale;
 
+import com.bottlestore.auth.UtilizadorAtual;
 import com.bottlestore.common.Datas;
 import com.bottlestore.common.PaginaResposta;
 import com.bottlestore.sale.dto.VendaPedido;
@@ -13,6 +14,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,9 +28,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class VendaController {
 
     private final VendaService servico;
+    private final UtilizadorAtual utilizador;
 
-    public VendaController(VendaService servico) {
+    public VendaController(VendaService servico, UtilizadorAtual utilizador) {
         this.servico = servico;
+        this.utilizador = utilizador;
     }
 
     /**
@@ -39,6 +43,7 @@ public class VendaController {
      * @param estado filtro opcional: {@code ativa} ou {@code cancelada}
      */
     @GetMapping
+    @PreAuthorize("hasAnyRole('DONO', 'FUNCIONARIO')")
     public PaginaResposta<VendaResposta> listar(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate de,
@@ -58,6 +63,7 @@ public class VendaController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('DONO', 'FUNCIONARIO')")
     public VendaResposta porId(@PathVariable UUID id) {
         return VendaResposta.de(servico.porId(id));
     }
@@ -70,14 +76,22 @@ public class VendaController {
      * no stock.
      */
     @PostMapping
+    @PreAuthorize("hasAnyRole('DONO', 'FUNCIONARIO')")
     public ResponseEntity<VendaResposta> criar(@Valid @RequestBody VendaPedido pedido) {
-        VendaResposta venda = VendaResposta.de(servico.criar(pedido, null));
+        VendaResposta venda = VendaResposta.de(
+                servico.criar(pedido, utilizador.idOuNulo()));
         return ResponseEntity.status(HttpStatus.CREATED).body(venda);
     }
 
-    /** Cancela a venda e repõe o stock. A venda mantém-se no histórico. */
+    /**
+     * Cancela a venda e repõe o stock. A venda mantém-se no histórico.
+     *
+     * <p>Só o dono cancela: é a operação que mexe no stock e nos relatórios
+     * depois do facto.
+     */
     @PostMapping("/{id}/cancel")
+    @PreAuthorize("hasRole('DONO')")
     public VendaResposta cancelar(@PathVariable UUID id) {
-        return VendaResposta.de(servico.cancelar(id, null));
+        return VendaResposta.de(servico.cancelar(id, utilizador.idOuNulo()));
     }
 }
