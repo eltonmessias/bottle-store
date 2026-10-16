@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import App from './App.tsx';
+import { BrowserRouter } from 'react-router-dom';
+import { App } from './app/App.tsx';
+import { Providers } from './app/Providers.tsx';
 import './index.css';
 
 const elementoRaiz = document.getElementById('root');
@@ -10,6 +12,10 @@ if (!elementoRaiz) {
 
 createRoot(elementoRaiz).render(
   <StrictMode>
-    <App />
+    <BrowserRouter>
+      <Providers>
+        <App />
+      </Providers>
+    </BrowserRouter>
   </StrictMode>,
 );

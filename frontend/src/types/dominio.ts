@@ -1,0 +1,219 @@
+/**
+ * Tipos do domínio, iguais aos DTOs da API.
+ *
+ * Os valores monetários e as quantidades chegam como `number` (o Postgres
+ * `numeric` vai em JSON como número). Formatar passa sempre por `formatMT`.
+ */
+
+export type Papel = 'dono' | 'funcionario';
+
+export type FormaPagamento = 'dinheiro' | 'mpesa' | 'emola' | 'cartao';
+
+export type EstadoVenda = 'ativa' | 'cancelada';
+
+export type TipoMovimento = 'entrada' | 'venda' | 'devolucao' | 'ajuste';
+
+/** Envelope de todas as listagens da API. */
+export interface Pagina<T> {
+  conteudo: T[];
+  pagina: number;
+  tamanho: number;
+  total: number;
+  totalPaginas: number;
+}
+
+/** Corpo de qualquer resposta de erro da API. */
+export interface ErroDaApi {
+  codigo: string;
+  mensagem: string;
+  detalhes?: Record<string, string> | unknown;
+}
+
+export interface Perfil {
+  id: string;
+  nome: string;
+  papel: Papel;
+  dono: boolean;
+  criadoEm: string;
+}
+
+export interface Categoria {
+  id: string;
+  nome: string;
+}
+
+/** Um nível de venda: Caixa, Maço, Unidade. */
+export interface NivelDeVenda {
+  id: string;
+  nome: string;
+  /** Quantas unidades base vale 1 deste nível. */
+  fatorBase: number;
+  precoCompra: number;
+  precoVenda: number;
+  ordem: number;
+}
+
+export interface Produto {
+  id: string;
+  nome: string;
+  categoriaId: string | null;
+  categoriaNome: string | null;
+  unidadeBase: string;
+  stockInicial: number;
+  stockMinimo: number;
+  ativo: boolean;
+  /** Calculado pelo ledger; nunca um campo editável. */
+  stockAtual: number;
+  abaixoDoMinimo: boolean;
+  niveis: NivelDeVenda[];
+}
+
+export interface LinhaDeStock {
+  produtoId: string;
+  nome: string;
+  unidadeBase: string;
+  stock: number;
+  stockMinimo: number;
+  abaixoDoMinimo: boolean;
+  ativo: boolean;
+}
+
+export interface MovimentoDeStock {
+  id: string;
+  produtoId: string;
+  tipo: TipoMovimento;
+  /** Em unidades base, com sinal: positivo entra, negativo sai. */
+  qtdBase: number;
+  vendaId: string | null;
+  nota: string | null;
+  criadoEm: string;
+  stockAtual: number | null;
+}
+
+export interface ItemDaVenda {
+  id: string;
+  produtoId: string;
+  produtoNome: string;
+  nivelId: string | null;
+  nivelNome: string;
+  fatorBase: number;
+  quantidade: number;
+  /** Preços copiados no momento da venda. */
+  precoVenda: number;
+  precoCompra: number;
+  totalLinha: number;
+  lucroLinha: number;
+}
+
+export interface Venda {
+  id: string;
+  subtotal: number;
+  desconto: number;
+  total: number;
+  formaPagamento: FormaPagamento;
+  formaPagamentoNome: string;
+  valorRecebido: number | null;
+  troco: number;
+  estado: EstadoVenda;
+  lucro: number;
+  criadoPor: string | null;
+  criadoEm: string;
+  itens: ItemDaVenda[];
+}
+
+// --------------------------------------------------------------- relatórios
+
+export interface DiaDeVendas {
+  dia: string;
+  vendas: number;
+  receita: number;
+  desconto: number;
+  lucro: number;
+}
+
+export interface ReceitaPorForma {
+  formaPagamento: FormaPagamento;
+  nome: string;
+  vendas: number;
+  receita: number;
+}
+
+export interface RelatorioDiario {
+  de: string;
+  ate: string;
+  dias: DiaDeVendas[];
+  totais: { vendas: number; receita: number; desconto: number; lucro: number };
+  porFormaPagamento: ReceitaPorForma[];
+}
+
+export interface ProdutoMaisVendido {
+  produtoId: string;
+  nome: string;
+  unidadeBase: string;
+  unidadesBase: number;
+  receita: number;
+  lucro: number;
+  vendas: number;
+}
+
+export interface ProdutoEmStock {
+  produtoId: string;
+  nome: string;
+  unidadeBase: string;
+  stock: number;
+  custoUnitario: number;
+  vendaUnitaria: number;
+  valorDeCusto: number;
+  valorDeVenda: number;
+}
+
+export interface ValorDoStock {
+  totalDeCusto: number;
+  totalDeVenda: number;
+  produtos: Pagina<ProdutoEmStock>;
+}
+
+// ------------------------------------------------------------------- pedidos
+
+export interface NivelParaGravar {
+  id?: string;
+  nome: string;
+  fatorBase: number;
+  precoCompra: number;
+  precoVenda: number;
+  ordem?: number;
+}
+
+export interface ProdutoParaGravar {
+  nome: string;
+  categoriaId?: string | null;
+  unidadeBase: string;
+  stockInicial?: number;
+  stockMinimo?: number;
+  niveis: NivelParaGravar[];
+}
+
+export interface MovimentoParaGravar {
+  /** Gerado no cliente: reenviar o mesmo id nunca duplica. */
+  id: string;
+  produtoId: string;
+  tipo: 'entrada' | 'ajuste';
+  nivelId?: string | null;
+  quantidade: number;
+  nota?: string | null;
+}
+
+export interface ItemParaVender {
+  produtoId: string;
+  nivelId: string;
+  quantidade: number;
+}
+
+export interface VendaParaGravar {
+  /** Gerado no cliente: reenviar o mesmo id nunca duplica. */
+  id: string;
+  itens: ItemParaVender[];
+  desconto: number;
+  formaPagamento: FormaPagamento;
+  valorRecebido?: number | null;
+}
