@@ -17,6 +17,7 @@ import {
 } from '../components/Icone';
 import { BarraDeProporcao } from '../components/BarraDeProporcao';
 import { GraficoDeBarras } from '../components/GraficoDeBarras';
+import { Logotipo, LogotipoCompleto } from '../components/Logotipo';
 import { Modal } from '../components/Modal';
 import { Paginacao } from '../components/Paginacao';
 import { Segmentado } from '../components/Segmentado';
@@ -81,6 +82,16 @@ export function EcraDeEstilos() {
           <span className="resumo__nota">produtos no mínimo</span>
         </div>
       </div>
+
+      <Seccao titulo="Marca">
+        <div className="filtros__grupo" style={{ alignItems: 'center', gap: '1.5rem' }}>
+          <Logotipo tamanho="pequeno" />
+          <Logotipo tamanho="medio" />
+          <Logotipo tamanho="grande" />
+          <LogotipoCompleto tamanho="medio" />
+          <LogotipoCompleto tamanho="pequeno" descricao="Bebidas e tabaco" />
+        </div>
+      </Seccao>
 
       <Seccao titulo="Cores">
         <div className="amostras">

@@ -29,7 +29,7 @@ describe('EcraDeLogin', () => {
   it('está todo em Português', () => {
     mostrar();
 
-    expect(screen.getByRole('heading', { name: 'Bottle Store' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Big Brother' })).toBeInTheDocument();
     expect(screen.getByLabelText('Email')).toBeInTheDocument();
     expect(screen.getByLabelText('Password')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument();

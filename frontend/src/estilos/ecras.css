@@ -545,3 +545,10 @@
   width: 1.375rem;
   height: 1.375rem;
 }
+
+/** O recibo abre com a marca: é o que vai para a mão do cliente. */
+.recibo__marca {
+  padding-bottom: var(--e-3);
+  margin-bottom: var(--e-3);
+  border-bottom: 1px solid var(--borda);
+}

@@ -997,3 +997,82 @@
 .linha--apagada .coluna--forte {
   text-decoration: line-through;
 }
+
+/* ------------------------------------------------------------------- marca */
+
+.logotipo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  /* A faixa do rótulo é vazada com esta cor: tem de acompanhar o fundo. */
+  --marca-fundo: var(--primaria);
+  background: linear-gradient(145deg, var(--azul-500), var(--azul-700));
+  color: #fff;
+  border-radius: var(--r-md);
+  box-shadow: var(--sombra-xs);
+}
+
+.logotipo--pequeno {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--r-sm);
+}
+
+.logotipo--medio {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.logotipo--grande {
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--r-lg);
+}
+
+.logotipo__simbolo {
+  width: 72%;
+  height: 72%;
+}
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-3);
+}
+
+.marca__texto {
+  display: grid;
+  line-height: 1.2;
+}
+
+.marca__nome {
+  font-weight: var(--peso-destaque);
+  letter-spacing: -0.02em;
+  color: var(--texto);
+}
+
+.marca--pequeno .marca__nome {
+  font-size: var(--t-base);
+}
+
+.marca--medio .marca__nome {
+  font-size: var(--t-md);
+}
+
+.marca--grande .marca__nome {
+  font-size: var(--t-xl);
+}
+
+.marca__descricao {
+  font-size: var(--t-xs);
+  color: var(--texto-suave);
+}
+
+/* Na barra lateral escura, o nome é branco. */
+.lado .marca__nome {
+  color: #fff;
+}
+
+.lado .marca__descricao {
+  color: var(--cinza-500);
+}

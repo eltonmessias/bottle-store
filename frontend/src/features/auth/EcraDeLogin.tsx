@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Aviso } from '../../components/Aviso';
-import { IconeGarrafa } from '../../components/Icone';
+import { Logotipo } from '../../components/Logotipo';
 import { useSessao } from './useSessao';
 
 const esquema = z.object({
@@ -40,11 +40,9 @@ export function EcraDeLogin() {
     <main className="entrada">
       <form className="entrada__cartao" onSubmit={handleSubmit(aoSubmeter)} noValidate>
         <div className="entrada__marca">
-          <span className="entrada__logotipo">
-            <IconeGarrafa />
-          </span>
+          <Logotipo tamanho="grande" />
           <div>
-            <h1 className="entrada__titulo">Bottle Store</h1>
+            <h1 className="entrada__titulo">Big Brother</h1>
             <p className="entrada__subtitulo">Gestão e vendas</p>
           </div>
         </div>

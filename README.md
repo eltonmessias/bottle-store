@@ -1,6 +1,6 @@
-# Bottle Store — Sistema de Gestão e Vendas
+# Big Brother — Sistema de Gestão e Vendas
 
-Sistema para gerir e registar vendas de uma bottle store (Moçambique): vendas ao balcão,
+Sistema para gerir e registar vendas da **Big Brother**, uma bottle store em Moçambique: vendas ao balcão,
 controlo de stock e relatórios de receita e lucro. Interface toda em **Português**, moeda
 **Metical** apresentada como `1 234,50 MT`.
 
@@ -219,6 +219,15 @@ O visual é um sistema próprio, em `frontend/src/estilos/`:
   foco visível, movimento reduzido).
 - `componentes.css` — botões, campos, tabelas, painéis, etiquetas, avisos, modais.
 - `moldura.css` — navegação lateral no computador, barra inferior no telemóvel.
+
+A marca (`Logotipo`) são duas garrafas sobrepostas — o par sugere o duplo **B** do nome e
+continua legível a 16px. É SVG desenhado à mão, pelo que acompanha o tema e não precisa de
+ser descarregado; o nome é texto a sério, não imagem. O mesmo símbolo serve de ícone da
+aplicação (`public/icone.svg`) e do separador (`public/favicon.svg`), onde a garrafa de
+trás é dispensada por fechar a esse tamanho.
+
+> O nome técnico da base local (`bottle-store`) **não acompanha** o nome da loja: mudá-lo
+> faria a app abrir uma base vazia e perder as vendas que ainda estivessem por enviar.
 - `ecras.css` — o que é próprio do balcão, do recibo e das listas.
 
 Os gráficos são feitos à mão em SVG (`GraficoDeBarras`): uma biblioteca de gráficos pesaria

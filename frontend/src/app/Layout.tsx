@@ -3,7 +3,6 @@ import { EstadoDaLigacao } from '../components/EstadoDaLigacao';
 import {
   IconeBalcao,
   IconeCaixa,
-  IconeGarrafa,
   IconeRecibo,
   IconeRelatorio,
   IconeSair,
@@ -11,6 +10,7 @@ import {
   IconeUtilizadores,
 } from '../components/Icone';
 import { LimiteDeErro } from '../components/LimiteDeErro';
+import { Logotipo, LogotipoCompleto } from '../components/Logotipo';
 import { useSessao } from '../features/auth/useSessao';
 
 interface Entrada {
@@ -52,13 +52,7 @@ export function Layout() {
     <div className="moldura">
       <aside className="lado">
         <div className="lado__marca">
-          <span className="lado__logotipo">
-            <IconeGarrafa />
-          </span>
-          <span className="lado__nome">
-            <strong>Bottle Store</strong>
-            <span>Gestão e vendas</span>
-          </span>
+          <LogotipoCompleto />
         </div>
 
         <nav className="lado__navegacao" aria-label="Navegação principal">
@@ -95,10 +89,8 @@ export function Layout() {
 
       <header className="topo">
         <span className="topo__marca">
-          <span className="topo__logotipo">
-            <IconeGarrafa />
-          </span>
-          Bottle Store
+          <Logotipo tamanho="pequeno" />
+          Big Brother
         </span>
 
         <span className="topo__espaco" />

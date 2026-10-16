@@ -1,3 +1,4 @@
+import { LogotipoCompleto } from '../../components/Logotipo';
 import { formatarDataHora } from '../../lib/datas';
 import { formatMT, formatarQuantidade } from '../../lib/moeda';
 import type { Venda } from '../../types/dominio';
@@ -32,6 +33,11 @@ export function Recibo({
     <div className="modal-fundo" role="dialog" aria-modal="true" aria-labelledby="recibo-titulo">
       <div className="modal recibo">
         <div className="modal__corpo">
+          {/* O recibo abre com a marca: é o papel que fica com o cliente. */}
+          <div className="recibo__marca">
+            <LogotipoCompleto tamanho="pequeno" descricao="Bebidas e tabaco" />
+          </div>
+
           <h2 id="recibo-titulo" className="recibo__titulo">
             {porEnviar ? 'Venda guardada' : 'Venda registada'}
           </h2>

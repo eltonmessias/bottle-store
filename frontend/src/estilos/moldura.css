@@ -50,39 +50,6 @@
   padding: var(--e-5) var(--e-5) var(--e-4);
 }
 
-.lado__logotipo {
-  display: grid;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  flex: none;
-  border-radius: var(--r-md);
-  background: var(--primaria);
-  color: #fff;
-}
-
-.lado__logotipo svg {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-
-.lado__nome {
-  display: grid;
-  line-height: 1.25;
-}
-
-.lado__nome strong {
-  color: #fff;
-  font-size: var(--t-base);
-  font-weight: var(--peso-forte);
-  letter-spacing: -0.01em;
-}
-
-.lado__nome span {
-  font-size: var(--t-xs);
-  color: var(--cinza-500);
-}
-
 .lado__navegacao {
   display: grid;
   gap: 2px;
@@ -173,21 +140,6 @@
   .topo__marca {
     display: none;
   }
-}
-
-.topo__logotipo {
-  display: grid;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: var(--r-sm);
-  background: var(--primaria);
-  color: #fff;
-}
-
-.topo__logotipo svg {
-  width: 1rem;
-  height: 1rem;
 }
 
 .topo__espaco {
@@ -378,21 +330,6 @@
   justify-items: center;
   gap: var(--e-3);
   text-align: center;
-}
-
-.entrada__logotipo {
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: var(--r-lg);
-  background: var(--primaria);
-  color: #fff;
-}
-
-.entrada__logotipo svg {
-  width: 1.5rem;
-  height: 1.5rem;
 }
 
 .entrada__titulo {

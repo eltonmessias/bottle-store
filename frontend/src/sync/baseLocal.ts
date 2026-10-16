@@ -12,6 +12,11 @@ import type { MovimentoParaGravar, VendaParaGravar } from '../types/dominio';
  * seu uuid, e é o servidor que soma tudo quando a fila for enviada.
  */
 
+/**
+ * Nome técnico da base no dispositivo. NÃO mudar: as vendas feitas offline
+ * ficam guardadas com este nome, e trocá-lo faria a app abrir uma base vazia —
+ * perdendo o que ainda estivesse por enviar.
+ */
 export const NOME_DA_BASE = 'bottle-store';
 const VERSAO = 1;
 
