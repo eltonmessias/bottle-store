@@ -1,0 +1,5 @@
+# Perfil para desenvolvimento local contra o Postgres do docker-compose.
+logging:
+  level:
+    com.bottlestore: DEBUG
+    org.hibernate.SQL: DEBUG
