@@ -115,10 +115,13 @@ describe('Ecrã de stock', () => {
 
     const linha = (await screen.findByText('Cigarros SM')).closest('tr') as HTMLElement;
 
-    // 80 unidades, com caixa de 200: ainda não dá uma caixa.
-    expect(within(linha).getByText(/80 unidades/)).toBeInTheDocument();
-    expect(within(linha).getByText(/80 unidade$/)).toBeInTheDocument();
-    expect(within(linha).getByText('100')).toBeInTheDocument();
+    // 80 unidades, com caixa de 200: ainda não dá uma caixa. As duas colunas
+    // dizem o mesmo neste caso, porque o nível mais pequeno é a unidade base.
+    expect(linha.querySelector('[data-etiqueta="Stock"]')).toHaveTextContent('80 unidades');
+    expect(linha.querySelector('[data-etiqueta="Em unidades base"]')).toHaveTextContent(
+      '80 unidades',
+    );
+    expect(linha.querySelector('[data-etiqueta="Mínimo"]')).toHaveTextContent('100');
   });
 
   it('reparte em caixas quando já dá', async () => {

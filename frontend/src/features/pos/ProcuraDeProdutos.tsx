@@ -4,7 +4,7 @@ import { EsqueletoDeCartoesDeProduto } from '../../components/Esqueleto';
 import { IconeProcurar } from '../../components/Icone';
 import { Vazio } from '../../components/Vazio';
 import { mensagemDoErro } from '../../lib/api';
-import { formatarPorNiveis } from '../../lib/niveis';
+import { formatarPorNiveis, plural } from '../../lib/niveis';
 import { formatMT, formatarQuantidade } from '../../lib/moeda';
 import type { NivelDeVenda, Produto } from '../../types/dominio';
 import { useProdutos } from '../products/useProdutos';
@@ -91,7 +91,7 @@ export function ProcuraDeProdutos({
               </div>
               <span
                 className={produto.abaixoDoMinimo ? 'etiqueta etiqueta--alerta' : 'etiqueta'}
-                title={`${formatarQuantidade(produto.stockAtual)} ${produto.unidadeBase} em stock`}
+                title={`${formatarQuantidade(produto.stockAtual)} ${plural(produto.unidadeBase, produto.stockAtual)} em stock`}
               >
                 {formatarPorNiveis(produto.stockAtual, produto)}
               </span>
@@ -112,7 +112,8 @@ export function ProcuraDeProdutos({
                     <span className="nivel-botao__nome">
                       {nivel.nome}
                       <span className="nivel-botao__equivalencia">
-                        {formatarQuantidade(nivel.fatorBase)} {produto.unidadeBase}
+                        {formatarQuantidade(nivel.fatorBase)}{' '}
+                        {plural(produto.unidadeBase, nivel.fatorBase)}
                       </span>
                     </span>
                     <span className="nivel-botao__preco">{formatMT(nivel.precoVenda)}</span>

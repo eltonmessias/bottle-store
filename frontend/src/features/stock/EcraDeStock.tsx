@@ -7,7 +7,7 @@ import { Vazio } from '../../components/Vazio';
 import { Modal } from '../../components/Modal';
 import { mensagemDoErro } from '../../lib/api';
 import { formatarQuantidade } from '../../lib/moeda';
-import { formatarPorNiveis } from '../../lib/niveis';
+import { formatarPorNiveis, plural } from '../../lib/niveis';
 import type { LinhaDeStock } from '../../types/dominio';
 import { FormularioDeEntrada } from '../products/FormularioDeEntrada';
 import { novoIdDeMovimento, useRegistarMovimento } from '../products/useGravarProduto';
@@ -138,7 +138,7 @@ export function EcraDeStock() {
                     </td>
                     {/* A conta em unidades base fica à vista: é dela que sai tudo. */}
                     <td className="texto-suave" data-etiqueta="Em unidades base">
-                      {formatarQuantidade(linha.stock)} {linha.unidadeBase}
+                      {formatarQuantidade(linha.stock)} {plural(linha.unidadeBase, linha.stock)}
                     </td>
                     <td data-etiqueta="Mínimo">{formatarQuantidade(linha.stockMinimo)}</td>
                     <td className="tabela__acoes">

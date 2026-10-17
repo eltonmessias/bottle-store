@@ -9,6 +9,7 @@ import { Segmentado } from '../../components/Segmentado';
 import { Vazio } from '../../components/Vazio';
 import { mensagemDoErro } from '../../lib/api';
 import { formatarDia, haDias, hoje } from '../../lib/datas';
+import { plural } from '../../lib/niveis';
 import { formatMT, formatarQuantidade } from '../../lib/moeda';
 import {
   exportarCsv,
@@ -288,7 +289,8 @@ export function EcraDeRelatorios() {
                     <tr key={produto.produtoId}>
                       <th scope="row">{produto.nome}</th>
                       <td data-etiqueta="Quantidade">
-                        {formatarQuantidade(produto.unidadesBase)} {produto.unidadeBase}
+                        {formatarQuantidade(produto.unidadesBase)}{' '}
+                        {plural(produto.unidadeBase, produto.unidadesBase)}
                       </td>
                       <td data-etiqueta="Receita">{formatMT(produto.receita)}</td>
                       <td data-etiqueta="Lucro">{formatMT(produto.lucro)}</td>
@@ -352,7 +354,8 @@ export function EcraDeRelatorios() {
                   <tr key={produto.produtoId}>
                     <th scope="row">{produto.nome}</th>
                     <td data-etiqueta="Stock">
-                      {formatarQuantidade(produto.stock)} {produto.unidadeBase}
+                      {formatarQuantidade(produto.stock)}{' '}
+                      {plural(produto.unidadeBase, produto.stock)}
                     </td>
                     <td data-etiqueta="Ao custo">{formatMT(produto.valorDeCusto)}</td>
                     <td data-etiqueta="A preço de venda">{formatMT(produto.valorDeVenda)}</td>

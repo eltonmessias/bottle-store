@@ -1115,6 +1115,8 @@
 
   .tabela--adaptavel tbody td[data-etiqueta]::before {
     content: attr(data-etiqueta);
+    /* Numa venda cancelada risca-se o valor; o nome da coluna continua a ler-se. */
+    text-decoration: none;
     flex: none;
     color: var(--texto-suave);
     font-size: var(--t-xs);
