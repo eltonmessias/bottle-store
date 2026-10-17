@@ -9,7 +9,7 @@ import { mensagemDoErro } from '../../lib/api';
 import { formatMT, formatarQuantidade } from '../../lib/moeda';
 import { formatarPorNiveis, plural } from '../../lib/niveis';
 import type { Produto } from '../../types/dominio';
-import { useEDono } from '../auth/useSessao';
+import { usePode } from '../auth/useSessao';
 import { FormularioDeCategoria } from './FormularioDeCategoria';
 import { FormularioDeEntrada } from './FormularioDeEntrada';
 import { FormularioDeProduto } from './FormularioDeProduto';
@@ -36,7 +36,7 @@ export function EcraDeProdutos() {
   const [verDesativados, setVerDesativados] = useState(false);
   const [janela, setJanela] = useState<Janela>({ tipo: 'fechada' });
 
-  const eDono = useEDono();
+  const podeGerir = usePode('catalogo');
   const { data, isPending, error } = useProdutos({
     procura,
     categoriaId: categoriaId || null,
@@ -57,7 +57,7 @@ export function EcraDeProdutos() {
         titulo="Produtos"
         subtitulo="Catálogo, níveis de venda e entradas de mercadoria."
         acoes={
-          eDono ? (
+          podeGerir ? (
             <>
               <button
                 type="button"
@@ -174,7 +174,7 @@ export function EcraDeProdutos() {
               >
                 Entrada de stock
               </button>
-              {eDono && (
+              {podeGerir && (
                 <>
                   <button
                     type="button"

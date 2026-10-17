@@ -26,14 +26,14 @@ public class CategoriaController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('DONO', 'FUNCIONARIO')")
+    @PreAuthorize("hasAnyRole('DONO', 'GERENTE')")
     public PaginaResposta<CategoriaResposta> listar(
             @PageableDefault(size = 50) Pageable paginacao) {
         return PaginaResposta.de(servico.listar(paginacao), CategoriaResposta::de);
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('DONO')")
+    @PreAuthorize("hasAnyRole('DONO', 'GERENTE')")
     public ResponseEntity<CategoriaResposta> criar(@Valid @RequestBody CategoriaPedido pedido) {
         CategoriaResposta criada = CategoriaResposta.de(servico.criar(pedido));
         return ResponseEntity.status(HttpStatus.CREATED).body(criada);

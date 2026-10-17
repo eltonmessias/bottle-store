@@ -12,7 +12,7 @@ vi.mock('../../lib/api', async (original) => ({
 }));
 vi.mock('../auth/useSessao', () => ({
   useSessao: () => ({ perfil: { id: 'dona', nome: 'Dona Maria', papel: 'dono', dono: true } }),
-  useEDono: () => true,
+  usePode: () => true,
 }));
 
 const PERFIS: Perfil[] = [
@@ -20,7 +20,7 @@ const PERFIS: Perfil[] = [
   {
     id: 'joao',
     nome: 'João',
-    papel: 'funcionario',
+    papel: 'gerente',
     dono: false,
     criadoEm: '2026-10-02T08:00:00Z',
   },
@@ -61,12 +61,16 @@ describe('Ecrã de utilizadores', () => {
   it('lista quem tem acesso, com o papel', async () => {
     mostrar();
 
-    const linha = (await screen.findByText(/Dona Maria/)).closest('tr') as HTMLElement;
-    expect(within(linha).getByText('Dono')).toBeInTheDocument();
+    const linha = (await screen.findByRole('rowheader', { name: /Dona Maria/ })).closest(
+      'tr',
+    ) as HTMLElement;
+    // O papel diz-se por extenso na célula, e repete-se na lista que o muda.
+    expect(linha.querySelector('[data-etiqueta="Papel"]')).toHaveTextContent('Dono');
+    expect(within(linha).getByLabelText('Papel de Dona Maria')).toHaveValue('dono');
     expect(within(linha).getByText(/é você/)).toBeInTheDocument();
 
     const outra = screen.getByText('João').closest('tr') as HTMLElement;
-    expect(within(outra).getByText('Funcionário')).toBeInTheDocument();
+    expect(within(outra).getByLabelText('Papel de João')).toHaveValue('gerente');
   });
 
   it('dá acesso a alguém pelo id do Supabase', async () => {
@@ -89,7 +93,7 @@ describe('Ecrã de utilizadores', () => {
         corpo: {
           id: '11111111-2222-4333-8444-555555555555',
           nome: 'Ana',
-          papel: 'funcionario',
+          papel: 'caixa',
         },
       }),
     );
@@ -109,17 +113,24 @@ describe('Ecrã de utilizadores', () => {
     expect(within(janela).getByRole('button', { name: 'Dar acesso' })).toBeDisabled();
   });
 
-  it('muda o papel de um funcionário', async () => {
+  it('muda o papel escolhendo qual, e não alternando entre dois', async () => {
     const utilizador = userEvent.setup();
     mostrar();
     const linha = (await screen.findByText('João')).closest('tr') as HTMLElement;
 
-    await utilizador.click(within(linha).getByRole('button', { name: 'Passar a dono' }));
+    const escolha = within(linha).getByLabelText('Papel de João');
+    expect([...(escolha as HTMLSelectElement).options].map((o) => o.value)).toEqual([
+      'dono',
+      'gerente',
+      'caixa',
+    ]);
+
+    await utilizador.selectOptions(escolha, 'caixa');
 
     await waitFor(() =>
       expect(pedir).toHaveBeenCalledWith('/profiles/joao/papel', {
         metodo: 'PUT',
-        parametros: { papel: 'dono' },
+        parametros: { papel: 'caixa' },
       }),
     );
   });
@@ -127,13 +138,15 @@ describe('Ecrã de utilizadores', () => {
   it('mostra a recusa do backend ao tirar o último dono', async () => {
     const utilizador = userEvent.setup();
     mostrar();
-    const linha = (await screen.findByText(/Dona Maria/)).closest('tr') as HTMLElement;
+    const linha = (await screen.findByRole('rowheader', { name: /Dona Maria/ })).closest(
+      'tr',
+    ) as HTMLElement;
 
     const { ErroDaApiError } = await import('../../lib/api');
     pedir.mockRejectedValueOnce(
       new ErroDaApiError(409, 'ULTIMO_DONO', 'Esta é a única conta de dono.'),
     );
-    await utilizador.click(within(linha).getByRole('button', { name: 'Passar a funcionário' }));
+    await utilizador.selectOptions(within(linha).getByLabelText('Papel de Dona Maria'), 'caixa');
 
     expect(await screen.findByText(/Esta é a única conta de dono/)).toBeInTheDocument();
   });

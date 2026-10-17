@@ -21,13 +21,34 @@ export function App() {
         }
       >
         <Route index element={<EcraDePontoDeVenda />} />
-        <Route path="vendas" element={<EcraDeVendas />} />
-        <Route path="produtos" element={<EcraDeProdutos />} />
-        <Route path="stock" element={<EcraDeStock />} />
+        <Route
+          path="vendas"
+          element={
+            <RotaProtegida permissao="vendas">
+              <EcraDeVendas />
+            </RotaProtegida>
+          }
+        />
+        <Route
+          path="produtos"
+          element={
+            <RotaProtegida permissao="catalogo">
+              <EcraDeProdutos />
+            </RotaProtegida>
+          }
+        />
+        <Route
+          path="stock"
+          element={
+            <RotaProtegida permissao="stock">
+              <EcraDeStock />
+            </RotaProtegida>
+          }
+        />
         <Route
           path="relatorios"
           element={
-            <RotaProtegida apenasDono>
+            <RotaProtegida permissao="relatorios">
               <EcraDeRelatorios />
             </RotaProtegida>
           }
@@ -35,7 +56,7 @@ export function App() {
         <Route
           path="utilizadores"
           element={
-            <RotaProtegida apenasDono>
+            <RotaProtegida permissao="utilizadores">
               <EcraDeUtilizadores />
             </RotaProtegida>
           }

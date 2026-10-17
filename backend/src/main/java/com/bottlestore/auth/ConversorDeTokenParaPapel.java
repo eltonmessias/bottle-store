@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
  *
  * <p>As autoridades nao vem do token: vem do papel guardado na tabela
  * {@code profiles}. Assim o dono muda um papel na base de dados e passa a
- * valer logo, sem esperar que o token do funcionario expire.
+ * valer logo, sem esperar que o token da pessoa expire.
  */
 @Component
 public class ConversorDeTokenParaPapel implements Converter<Jwt, AbstractAuthenticationToken> {

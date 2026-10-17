@@ -1,19 +1,20 @@
 import type { ReactNode } from 'react';
 import { Carregando } from '../components/Carregando';
 import { EcraDeLogin } from '../features/auth/EcraDeLogin';
+import { nomeDoPapel, pode, type Permissao } from '../features/auth/permissoes';
 import { useSessao } from '../features/auth/useSessao';
 
 /**
  * Deixa passar quem tem sessão e perfil na loja.
  *
- * Com `apenasDono`, esconde o ecrã de quem não é dono — mas a decisão final é
+ * Com `permissao`, esconde o ecrã de quem não a tem — mas a decisão final é
  * sempre do backend; isto só evita mostrar o que ia ser recusado.
  */
 export function RotaProtegida({
-  apenasDono = false,
+  permissao,
   children,
 }: {
-  apenasDono?: boolean;
+  permissao?: Permissao;
   children: ReactNode;
 }) {
   const { aCarregar, autenticado, perfil } = useSessao();
@@ -27,12 +28,15 @@ export function RotaProtegida({
     return <EcraDeLogin />;
   }
 
-  if (apenasDono && !perfil.dono) {
+  if (permissao && !pode(perfil.papel, permissao)) {
     return (
       <main className="conteudo">
         <div className="cartao">
           <h1>Sem acesso</h1>
-          <p>Esta área é só do dono da loja.</p>
+          <p>
+            Esta área não é do seu papel na loja. Entrou como{' '}
+            <strong>{nomeDoPapel(perfil.papel)}</strong>; peça ao dono se precisar de lá chegar.
+          </p>
         </div>
       </main>
     );

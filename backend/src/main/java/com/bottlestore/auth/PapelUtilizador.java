@@ -8,16 +8,22 @@ import java.util.Arrays;
  * Papel do utilizador no negocio.
  *
  * <p>O papel vive na tabela {@code profiles}, nao no token: assim o dono pode
- * mudar o papel de um funcionario sem mexer no Supabase Auth, e a decisao e
+ * mudar o papel de alguem sem mexer no Supabase Auth, e a decisao e
  * sempre do backend.
  */
 public enum PapelUtilizador {
 
-    /** Dono: faz tudo, incluindo precos, cancelamentos e relatorios. */
+    /** Dono: faz tudo, incluindo precos, relatorios e quem tem acesso a loja. */
     DONO("dono"),
 
-    /** Funcionario: vende e registra entradas de stock. */
-    FUNCIONARIO("funcionario");
+    /**
+     * Gerente: toma conta do balcao. Vende, cria produtos, da entrada de
+     * stock e cancela vendas. Nao ve relatorios nem mexe nos acessos.
+     */
+    GERENTE("gerente"),
+
+    /** Caixa: so o balcao -- procura o produto e regista a venda. */
+    CAIXA("caixa");
 
     private final String valorBd;
 

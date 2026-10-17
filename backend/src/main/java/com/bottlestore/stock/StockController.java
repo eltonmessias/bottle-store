@@ -38,7 +38,7 @@ public class StockController {
      * @param abaixoDoMinimo quando verdadeiro, devolve so os produtos em alerta
      */
     @GetMapping
-    @PreAuthorize("hasAnyRole('DONO', 'FUNCIONARIO')")
+    @PreAuthorize("hasAnyRole('DONO', 'GERENTE')")
     public PaginaResposta<StockResposta> listar(
             @RequestParam(defaultValue = "true") boolean ativos,
             @RequestParam(defaultValue = "false") boolean abaixoDoMinimo,
@@ -55,7 +55,7 @@ public class StockController {
      * pedido depois de uma falha de rede nunca duplica o movimento.
      */
     @PostMapping("/movements")
-    @PreAuthorize("hasAnyRole('DONO', 'FUNCIONARIO')")
+    @PreAuthorize("hasAnyRole('DONO', 'GERENTE')")
     public ResponseEntity<MovimentoResposta> registar(
             @Valid @RequestBody MovimentoPedido pedido) {
         MovimentoResposta resposta = servico.registarEntradaOuAjuste(
@@ -65,7 +65,7 @@ public class StockController {
 
     /** Historico de movimentos de um produto, do mais recente para o mais antigo. */
     @GetMapping("/movements/{produtoId}")
-    @PreAuthorize("hasAnyRole('DONO', 'FUNCIONARIO')")
+    @PreAuthorize("hasAnyRole('DONO', 'GERENTE')")
     public PaginaResposta<MovimentoResposta> movimentos(@PathVariable UUID produtoId,
             @PageableDefault(size = 50) Pageable paginacao) {
         return PaginaResposta.de(servico.movimentosDoProduto(produtoId, paginacao));

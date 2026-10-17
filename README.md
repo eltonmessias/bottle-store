@@ -130,31 +130,39 @@ pública do projeto (JWKS, ES256) e **não guarda nenhum segredo de autenticaç�
 password da base de dados.
 
 O papel vive na tabela `profiles`, não no token: o dono muda um papel na base de dados e
-passa a valer logo, sem esperar que o token do funcionário expire.
+passa a valer logo, sem esperar que o token dessa pessoa expire.
 
-| Operação | Dono | Funcionário |
-|---|---|---|
-| Ver produtos, categorias e stock | ✓ | ✓ |
-| Registar vendas | ✓ | ✓ |
-| Registar entradas e ajustes de stock | ✓ | ✓ |
-| Criar, editar e desativar produtos; criar categorias | ✓ | ✗ |
-| Cancelar vendas | ✓ | ✗ |
-| Relatórios e export CSV | ✓ | ✗ |
-| Registar utilizadores e mudar papéis | ✓ | ✗ |
+São três papéis:
+
+- **Dono** — faz tudo, incluindo as contas do negócio e quem tem acesso à loja.
+- **Gerente** — toma conta do balcão: vende, cria produtos, dá entrada de stock e cancela
+  vendas. Não vê relatórios.
+- **Caixa** — só o balcão: procura o produto e regista a venda.
+
+| Operação | Dono | Gerente | Caixa |
+|---|---|---|---|
+| Ver o catálogo (é com ele que se vende) | ✓ | ✓ | ✓ |
+| Registar vendas | ✓ | ✓ | ✓ |
+| Ver stock e histórico de vendas | ✓ | ✓ | ✗ |
+| Registar entradas e ajustes de stock | ✓ | ✓ | ✗ |
+| Criar, editar e desativar produtos; criar categorias | ✓ | ✓ | ✗ |
+| Cancelar vendas | ✓ | ✓ | ✗ |
+| Relatórios e export CSV | ✓ | ✗ | ✗ |
+| Registar utilizadores e mudar papéis | ✓ | ✗ | ✗ |
 
 **Quem entra:** só quem tem perfil na tabela `profiles`. Um utilizador autenticado no
 Supabase mas sem perfil recebe 401 `PERFIL_NAO_REGISTADO`. Duas exceções controladas:
 
 - **Arranque de uma loja nova:** se ainda não existe nenhum perfil, o primeiro a entrar
   fica `dono`. Sem isto não havia por onde começar.
-- `AUTH_AUTO_REGISTO=true` cria perfis de `funcionario` automaticamente. Fica **desligado**
+- `AUTH_AUTO_REGISTO=true` cria perfis de `caixa` automaticamente. Fica **desligado**
   por omissão, e só deve ser ligado se o registo público estiver fechado no Supabase.
 
 > **Fecha o registo público no Supabase** (*Authentication → Sign In / Providers → Email →
 > Allow new users to sign up: off*). Caso contrário, qualquer pessoa cria conta no projeto;
 > não entra na API enquanto o dono não a registar, mas é uma porta a menos deixá-la fechada.
 
-Para dar acesso a um funcionário: o dono cria o utilizador em *Authentication → Users* no
+Para dar acesso a alguém: o dono cria o utilizador em *Authentication → Users* no
 Supabase, copia o `id` e faz `POST /api/profiles` com `{ id, nome, papel }`.
 
 ### Offline e sincronização

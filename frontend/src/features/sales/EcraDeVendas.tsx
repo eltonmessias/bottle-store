@@ -9,7 +9,7 @@ import { mensagemDoErro } from '../../lib/api';
 import { formatarDataHora, haDias, hoje } from '../../lib/datas';
 import { formatMT } from '../../lib/moeda';
 import type { EstadoVenda, Venda } from '../../types/dominio';
-import { useEDono } from '../auth/useSessao';
+import { usePode } from '../auth/useSessao';
 import { Recibo } from '../pos/Recibo';
 import { useCancelarVenda, useVendas } from './useVendas';
 
@@ -30,7 +30,7 @@ export function EcraDeVendas() {
   const [pagina, setPagina] = useState(0);
   const [aberta, setAberta] = useState<Venda | null>(null);
 
-  const eDono = useEDono();
+  const podeCancelar = usePode('cancelarVenda');
   const { data, isPending, error } = useVendas({
     de,
     ate,
@@ -247,7 +247,7 @@ export function EcraDeVendas() {
           venda={aberta}
           rotuloFechar="Fechar"
           aCancelar={cancelar.isPending}
-          aoCancelarVenda={eDono ? () => cancelarVenda(aberta) : undefined}
+          aoCancelarVenda={podeCancelar ? () => cancelarVenda(aberta) : undefined}
           aoFechar={() => setAberta(null)}
         />
       )}

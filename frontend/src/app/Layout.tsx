@@ -11,6 +11,7 @@ import {
 } from '../components/Icone';
 import { LimiteDeErro } from '../components/LimiteDeErro';
 import { Logotipo, LogotipoCompleto } from '../components/Logotipo';
+import { pode, nomeDoPapel, type Permissao } from '../features/auth/permissoes';
 import { useSessao } from '../features/auth/useSessao';
 
 interface Entrada {
@@ -18,18 +19,37 @@ interface Entrada {
   nome: string;
   Icone: typeof IconeBalcao;
   fim?: boolean;
-  soDono?: boolean;
+  /** Quem não tem esta permissão nem vê a entrada. */
+  permissao: Permissao;
   /** Na barra de baixo (telemóvel) só cabe o essencial. */
   noTelemovel?: boolean;
 }
 
 const NAVEGACAO: Entrada[] = [
-  { para: '/', nome: 'Balcão', Icone: IconeBalcao, fim: true, noTelemovel: true },
-  { para: '/vendas', nome: 'Vendas', Icone: IconeRecibo, noTelemovel: true },
-  { para: '/produtos', nome: 'Produtos', Icone: IconeCaixa, noTelemovel: true },
-  { para: '/stock', nome: 'Stock', Icone: IconeStock, noTelemovel: true },
-  { para: '/relatorios', nome: 'Relatórios', Icone: IconeRelatorio, soDono: true },
-  { para: '/utilizadores', nome: 'Utilizadores', Icone: IconeUtilizadores, soDono: true },
+  {
+    para: '/',
+    nome: 'Balcão',
+    Icone: IconeBalcao,
+    fim: true,
+    noTelemovel: true,
+    permissao: 'balcao',
+  },
+  { para: '/vendas', nome: 'Vendas', Icone: IconeRecibo, noTelemovel: true, permissao: 'vendas' },
+  {
+    para: '/produtos',
+    nome: 'Produtos',
+    Icone: IconeCaixa,
+    noTelemovel: true,
+    permissao: 'catalogo',
+  },
+  { para: '/stock', nome: 'Stock', Icone: IconeStock, noTelemovel: true, permissao: 'stock' },
+  { para: '/relatorios', nome: 'Relatórios', Icone: IconeRelatorio, permissao: 'relatorios' },
+  {
+    para: '/utilizadores',
+    nome: 'Utilizadores',
+    Icone: IconeUtilizadores,
+    permissao: 'utilizadores',
+  },
 ];
 
 /** Iniciais para o avatar: "Dona Maria" dá "DM". */
@@ -45,8 +65,9 @@ function iniciais(nome: string): string {
 /** Moldura da aplicação: navegação, quem está a usar, e sair. */
 export function Layout() {
   const { perfil, sair } = useSessao();
-  const eDono = perfil?.dono ?? false;
-  const entradas = NAVEGACAO.filter((entrada) => !entrada.soDono || eDono);
+  const entradas = NAVEGACAO.filter((entrada) => pode(perfil?.papel, entrada.permissao));
+  const daOperacao = entradas.filter((entrada) => entrada.noTelemovel);
+  const doEscritorio = entradas.filter((entrada) => !entrada.noTelemovel);
 
   return (
     <div className="moldura">
@@ -57,26 +78,22 @@ export function Layout() {
 
         <nav className="lado__navegacao" aria-label="Navegação principal">
           <span className="lado__grupo">Operação</span>
-          {entradas
-            .filter((entrada) => !entrada.soDono)
-            .map(({ para, nome, Icone, fim }) => (
-              <NavLink key={para} to={para} end={fim} className="lado__ligacao">
-                <Icone />
-                {nome}
-              </NavLink>
-            ))}
+          {daOperacao.map(({ para, nome, Icone, fim }) => (
+            <NavLink key={para} to={para} end={fim} className="lado__ligacao">
+              <Icone />
+              {nome}
+            </NavLink>
+          ))}
 
-          {eDono && (
+          {doEscritorio.length > 0 && (
             <>
               <span className="lado__grupo">Gestão</span>
-              {entradas
-                .filter((entrada) => entrada.soDono)
-                .map(({ para, nome, Icone }) => (
-                  <NavLink key={para} to={para} className="lado__ligacao">
-                    <Icone />
-                    {nome}
-                  </NavLink>
-                ))}
+              {doEscritorio.map(({ para, nome, Icone }) => (
+                <NavLink key={para} to={para} className="lado__ligacao">
+                  <Icone />
+                  {nome}
+                </NavLink>
+              ))}
             </>
           )}
         </nav>
@@ -98,7 +115,7 @@ export function Layout() {
         <div className="topo__utilizador">
           <span className="topo__pessoa">
             <span className="topo__nome">{perfil?.nome}</span>
-            <span className="topo__papel">{eDono ? 'Dono' : 'Funcionário'}</span>
+            <span className="topo__papel">{perfil ? nomeDoPapel(perfil.papel) : ''}</span>
           </span>
           <span className="avatar" aria-hidden="true">
             {iniciais(perfil?.nome ?? '?')}
@@ -136,15 +153,12 @@ export function Layout() {
       </main>
 
       <nav className="navegacao-inferior" aria-label="Navegação">
-        {entradas
-          .filter((entrada) => entrada.noTelemovel || eDono)
-          .slice(0, 5)
-          .map(({ para, nome, Icone, fim }) => (
-            <NavLink key={para} to={para} end={fim} className="navegacao-inferior__ligacao">
-              <Icone />
-              {nome}
-            </NavLink>
-          ))}
+        {entradas.slice(0, 5).map(({ para, nome, Icone, fim }) => (
+          <NavLink key={para} to={para} end={fim} className="navegacao-inferior__ligacao">
+            <Icone />
+            {nome}
+          </NavLink>
+        ))}
       </nav>
     </div>
   );

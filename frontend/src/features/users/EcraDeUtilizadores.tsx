@@ -5,6 +5,7 @@ import { Carregando } from '../../components/Carregando';
 import { IconeMais } from '../../components/Icone';
 import { Modal } from '../../components/Modal';
 import { mensagemDoErro } from '../../lib/api';
+import { PAPEIS, nomeDoPapel } from '../auth/permissoes';
 import type { Papel } from '../../types/dominio';
 import { useSessao } from '../auth/useSessao';
 import { useMudarPapel, useRegistarUtilizador, useUtilizadores } from './useUtilizadores';
@@ -67,21 +68,32 @@ export function EcraDeUtilizadores() {
                     {utilizador.nome}
                     {utilizador.id === perfil?.id && <span className="etiqueta"> · é você</span>}
                   </th>
-                  <td data-etiqueta="Papel">{utilizador.dono ? 'Dono' : 'Funcionário'}</td>
+                  <td data-etiqueta="Papel">{nomeDoPapel(utilizador.papel)}</td>
                   <td className="tabela__acoes">
-                    <button
-                      type="button"
-                      className="botao botao--pequeno"
-                      disabled={mudarPapel.isPending}
-                      onClick={() =>
-                        mudarPapel.mutate({
-                          id: utilizador.id,
-                          papel: utilizador.dono ? 'funcionario' : 'dono',
-                        })
-                      }
-                    >
-                      {utilizador.dono ? 'Passar a funcionário' : 'Passar a dono'}
-                    </button>
+                    {/*
+                     * Mudar o papel é escolher qual, e não alternar entre dois.
+                     * A loja não pode ficar sem dono: isso é o backend que
+                     * garante, e a recusa aparece no aviso acima.
+                     */}
+                    <label className="campo campo--apertado">
+                      <span className="so-leitor">Papel de {utilizador.nome}</span>
+                      <select
+                        value={utilizador.papel}
+                        disabled={mudarPapel.isPending}
+                        onChange={(evento) =>
+                          mudarPapel.mutate({
+                            id: utilizador.id,
+                            papel: evento.target.value as Papel,
+                          })
+                        }
+                      >
+                        {PAPEIS.map((papel) => (
+                          <option key={papel.valor} value={papel.valor}>
+                            {papel.nome}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                   </td>
                 </tr>
               ))}
@@ -118,7 +130,7 @@ function FormularioDeAcesso({
 }) {
   const [id, setId] = useState('');
   const [nome, setNome] = useState('');
-  const [papel, setPapel] = useState<Papel>('funcionario');
+  const [papel, setPapel] = useState<Papel>('caixa');
 
   const idValido = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
     id.trim(),
@@ -160,9 +172,15 @@ function FormularioDeAcesso({
       <label className="campo">
         <span className="campo__etiqueta">Papel</span>
         <select value={papel} onChange={(evento) => setPapel(evento.target.value as Papel)}>
-          <option value="funcionario">Funcionário — vende e dá entrada de stock</option>
-          <option value="dono">Dono — faz tudo, incluindo preços e relatórios</option>
+          {PAPEIS.map((entrada) => (
+            <option key={entrada.valor} value={entrada.valor}>
+              {entrada.nome}
+            </option>
+          ))}
         </select>
+        <span className="campo__dica">
+          {PAPEIS.find((entrada) => entrada.valor === papel)?.explicacao}
+        </span>
       </label>
 
       {erro ? <Aviso tipo="erro">{mensagemDoErro(erro)}</Aviso> : null}

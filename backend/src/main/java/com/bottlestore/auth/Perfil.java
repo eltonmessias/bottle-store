@@ -38,7 +38,7 @@ public class Perfil implements Persistable<UUID> {
     private String nome;
 
     @Column(name = "papel", nullable = false)
-    private PapelUtilizador papel = PapelUtilizador.FUNCIONARIO;
+    private PapelUtilizador papel = PapelUtilizador.CAIXA;
 
     @Column(name = "criado_em", nullable = false, updatable = false)
     private OffsetDateTime criadoEm;

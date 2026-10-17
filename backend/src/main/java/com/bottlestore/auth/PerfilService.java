@@ -57,7 +57,7 @@ public class PerfilService {
 
         PapelUtilizador papel = primeiroDaLoja
                 ? PapelUtilizador.DONO
-                : PapelUtilizador.FUNCIONARIO;
+                : PapelUtilizador.CAIXA;
 
         Perfil perfil = perfis.save(new Perfil(id, nomeDoToken(token), papel));
         log.info("Perfil criado para {} com o papel {}.", id, papel.getValorBd());

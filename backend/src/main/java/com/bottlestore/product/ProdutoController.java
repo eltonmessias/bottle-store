@@ -37,7 +37,7 @@ public class ProdutoController {
      * @param q           procura no nome do produto
      */
     @GetMapping
-    @PreAuthorize("hasAnyRole('DONO', 'FUNCIONARIO')")
+    @PreAuthorize("hasAnyRole('DONO', 'GERENTE', 'CAIXA')")
     public PaginaResposta<ProdutoResposta> listar(
             @RequestParam(defaultValue = "true") boolean ativos,
             @RequestParam(required = false) UUID categoriaId,
@@ -48,19 +48,19 @@ public class ProdutoController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('DONO', 'FUNCIONARIO')")
+    @PreAuthorize("hasAnyRole('DONO', 'GERENTE', 'CAIXA')")
     public ProdutoResposta porId(@PathVariable UUID id) {
         return servico.porId(id);
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('DONO')")
+    @PreAuthorize("hasAnyRole('DONO', 'GERENTE')")
     public ResponseEntity<ProdutoResposta> criar(@Valid @RequestBody ProdutoPedido pedido) {
         return ResponseEntity.status(HttpStatus.CREATED).body(servico.criar(pedido));
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('DONO')")
+    @PreAuthorize("hasAnyRole('DONO', 'GERENTE')")
     public ProdutoResposta atualizar(@PathVariable UUID id,
             @Valid @RequestBody ProdutoPedido pedido) {
         return servico.atualizar(id, pedido);
@@ -68,7 +68,7 @@ public class ProdutoController {
 
     /** Desativa o produto (nunca apaga, para o histórico de vendas se manter). */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('DONO')")
+    @PreAuthorize("hasAnyRole('DONO', 'GERENTE')")
     public ResponseEntity<Void> desativar(@PathVariable UUID id) {
         servico.desativar(id);
         return ResponseEntity.noContent().build();

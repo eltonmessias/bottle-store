@@ -5,14 +5,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Pagina, Venda } from '../../types/dominio';
 import { EcraDeVendas } from './EcraDeVendas';
 
-const { pedir, eDono } = vi.hoisted(() => ({ pedir: vi.fn(), eDono: vi.fn() }));
+const { pedir, podeCancelar } = vi.hoisted(() => ({ pedir: vi.fn(), podeCancelar: vi.fn() }));
 vi.mock('../../lib/api', async (original) => ({
   ...(await original<typeof import('../../lib/api')>()),
   pedir,
 }));
 vi.mock('../auth/useSessao', () => ({
-  useEDono: () => eDono(),
-  useSessao: () => ({ perfil: { id: 'u1', nome: 'Dona Maria', dono: eDono() } }),
+  usePode: () => podeCancelar(),
+  useSessao: () => ({
+    perfil: { id: 'u1', nome: 'Dona Maria', papel: podeCancelar() ? 'gerente' : 'caixa' },
+  }),
 }));
 
 function venda(parcial: Partial<Venda> = {}): Venda {
@@ -52,8 +54,8 @@ function pagina(vendas: Venda[]): Pagina<Venda> {
   return { conteudo: vendas, pagina: 0, tamanho: 50, total: vendas.length, totalPaginas: 1 };
 }
 
-function mostrar(vendas: Venda[] = [venda()], dono = true) {
-  eDono.mockReturnValue(dono);
+function mostrar(vendas: Venda[] = [venda()], podeAnular = true) {
+  podeCancelar.mockReturnValue(podeAnular);
   pedir.mockImplementation((caminho: string) => {
     if (caminho === '/sales') {
       return Promise.resolve(pagina(vendas));
@@ -76,7 +78,7 @@ function mostrar(vendas: Venda[] = [venda()], dono = true) {
 describe('Ecrã de vendas', () => {
   beforeEach(() => {
     pedir.mockReset();
-    eDono.mockReset();
+    podeCancelar.mockReset();
     vi.spyOn(window, 'confirm').mockReturnValue(true);
   });
 
@@ -117,7 +119,7 @@ describe('Ecrã de vendas', () => {
     expect(within(recibo).getByRole('button', { name: 'Fechar' })).toBeInTheDocument();
   });
 
-  it('o dono pode cancelar a venda a partir do recibo', async () => {
+  it('quem pode cancelar anula a venda a partir do recibo', async () => {
     const utilizador = userEvent.setup();
     mostrar();
     await screen.findByRole('button', { name: 'Ver recibo' });
@@ -145,7 +147,7 @@ describe('Ecrã de vendas', () => {
     expect(pedir).not.toHaveBeenCalledWith('/sales/venda-1/cancel', expect.anything());
   });
 
-  it('o funcionário não vê a opção de cancelar', async () => {
+  it('o caixa não vê a opção de cancelar', async () => {
     const utilizador = userEvent.setup();
     mostrar([venda()], false);
     await screen.findByRole('button', { name: 'Ver recibo' });
@@ -194,7 +196,7 @@ describe('Ecrã de vendas', () => {
     pedir.mockImplementation(() =>
       Promise.resolve({ conteudo: [venda()], pagina: 0, tamanho: 25, total: 60, totalPaginas: 3 }),
     );
-    eDono.mockReturnValue(true);
+    podeCancelar.mockReturnValue(true);
     render(
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}

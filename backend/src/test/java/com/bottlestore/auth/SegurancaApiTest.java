@@ -46,8 +46,10 @@ class SegurancaApiTest extends TesteIntegracaoBase {
     private PerfilRepository perfis;
 
     private static final UUID ID_DONO = UUID.fromString("00000000-0000-4000-8000-00000000000a");
-    private static final UUID ID_FUNCIONARIO =
+    private static final UUID ID_GERENTE =
             UUID.fromString("00000000-0000-4000-8000-00000000000b");
+    private static final UUID ID_CAIXA =
+            UUID.fromString("00000000-0000-4000-8000-00000000000d");
     private static final UUID ID_DESCONHECIDO =
             UUID.fromString("00000000-0000-4000-8000-00000000000c");
 
@@ -58,10 +60,11 @@ class SegurancaApiTest extends TesteIntegracaoBase {
                 "Bearer " + ChaveJwtDeTeste.token(utilizador));
     }
 
-    /** Cria os perfis de dono e de funcionario, como se o dono os tivesse registado. */
-    private void comDonoEFuncionario() {
+    /** Cria um perfil de cada papel, como se o dono os tivesse registado. */
+    private void comOsTresPapeis() {
         perfis.save(new Perfil(ID_DONO, "Dona Maria", PapelUtilizador.DONO));
-        perfis.save(new Perfil(ID_FUNCIONARIO, "João", PapelUtilizador.FUNCIONARIO));
+        perfis.save(new Perfil(ID_GERENTE, "João", PapelUtilizador.GERENTE));
+        perfis.save(new Perfil(ID_CAIXA, "Ana", PapelUtilizador.CAIXA));
     }
 
     private String criarProdutoComoDono() throws Exception {
@@ -141,7 +144,7 @@ class SegurancaApiTest extends TesteIntegracaoBase {
         @Test
         @DisplayName("quem não está registado na loja não entra")
         void utilizadorSemPerfil() throws Exception {
-            comDonoEFuncionario();
+            comOsTresPapeis();
 
             mvc.perform(como(get("/api/products"), ID_DESCONHECIDO))
                     .andExpect(status().isUnauthorized())
@@ -154,27 +157,141 @@ class SegurancaApiTest extends TesteIntegracaoBase {
     // -------------------------------------------------------------- permissoes
 
     @Nested
-    @DisplayName("o funcionário vende mas não manda")
-    class Funcionario {
+    @DisplayName("o gerente toma conta do balcão")
+    class Gerente {
 
         @Test
-        @DisplayName("pode listar produtos e stock")
-        void podeVerOCatalogo() throws Exception {
-            comDonoEFuncionario();
+        @DisplayName("vê o catálogo, o stock e o histórico de vendas")
+        void vePorOndeTrabalha() throws Exception {
+            comOsTresPapeis();
 
-            mvc.perform(como(get("/api/products"), ID_FUNCIONARIO))
-                    .andExpect(status().isOk());
-            mvc.perform(como(get("/api/stock"), ID_FUNCIONARIO))
+            mvc.perform(como(get("/api/products"), ID_GERENTE)).andExpect(status().isOk());
+            mvc.perform(como(get("/api/stock"), ID_GERENTE)).andExpect(status().isOk());
+            mvc.perform(como(get("/api/sales"), ID_GERENTE)).andExpect(status().isOk());
+        }
+
+        @Test
+        @DisplayName("cria produtos e categorias")
+        void criaOCatalogo() throws Exception {
+            comOsTresPapeis();
+
+            mvc.perform(como(post("/api/categories"), ID_GERENTE)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"nome\": \"Cerveja\"}"))
+                    .andExpect(status().isCreated());
+            mvc.perform(como(post("/api/products"), ID_GERENTE)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"nome": "Castle", "unidadeBase": "embalagem",
+                                     "stockInicial": 0, "stockMinimo": 0,
+                                     "niveis": [{"nome": "Caixa", "fatorBase": 4,
+                                                 "precoCompra": 1000, "precoVenda": 1400}]}
+                                    """))
+                    .andExpect(status().isCreated());
+        }
+
+        @Test
+        @DisplayName("dá entrada de stock")
+        void daEntrada() throws Exception {
+            comOsTresPapeis();
+            JsonNode produto = json.readTree(criarProdutoComoDono());
+
+            mvc.perform(como(post("/api/stock/movements"), ID_GERENTE)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"produtoId": "%s", "tipo": "entrada", "quantidade": 50}
+                                    """.formatted(produto.get("id").asText())))
+                    .andExpect(status().isCreated());
+        }
+
+        @Test
+        @DisplayName("vende e cancela a venda que correu mal")
+        void vendeECancela() throws Exception {
+            comOsTresPapeis();
+            JsonNode produto = json.readTree(criarProdutoComoDono());
+            String vendaId = UUID.randomUUID().toString();
+
+            mvc.perform(como(post("/api/sales"), ID_GERENTE)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"id": "%s",
+                                     "itens": [{"produtoId": "%s", "nivelId": "%s",
+                                                "quantidade": 2}],
+                                     "desconto": 0, "formaPagamento": "mpesa"}
+                                    """.formatted(vendaId, produto.get("id").asText(),
+                                    produto.get("niveis").get(0).get("id").asText())))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.criadoPor").value(ID_GERENTE.toString()));
+
+            mvc.perform(como(post("/api/sales/" + vendaId + "/cancel"), ID_GERENTE))
                     .andExpect(status().isOk());
         }
 
         @Test
-        @DisplayName("pode registar uma venda, e a venda fica com o nome dele")
-        void podeVender() throws Exception {
-            comDonoEFuncionario();
+        @DisplayName("não vê relatórios: as contas do negócio são do dono")
+        void naoVeRelatorios() throws Exception {
+            comOsTresPapeis();
+
+            mvc.perform(como(get("/api/reports/daily"), ID_GERENTE))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.codigo").value("SEM_PERMISSAO"));
+            mvc.perform(como(get("/api/reports/top-products"), ID_GERENTE))
+                    .andExpect(status().isForbidden());
+            mvc.perform(como(get("/api/reports/stock-value"), ID_GERENTE))
+                    .andExpect(status().isForbidden());
+            mvc.perform(como(get("/api/reports/export.csv"), ID_GERENTE))
+                    .andExpect(status().isForbidden());
+        }
+
+        @Test
+        @DisplayName("não decide quem entra na loja")
+        void naoGereUtilizadores() throws Exception {
+            comOsTresPapeis();
+
+            mvc.perform(como(get("/api/profiles"), ID_GERENTE))
+                    .andExpect(status().isForbidden());
+            mvc.perform(como(post("/api/profiles"), ID_GERENTE)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"id": "%s", "nome": "Eu dono", "papel": "dono"}
+                                    """.formatted(ID_GERENTE)))
+                    .andExpect(status().isForbidden());
+        }
+
+        @Test
+        @DisplayName("vê o seu próprio perfil")
+        void veOSeuPerfil() throws Exception {
+            comOsTresPapeis();
+
+            mvc.perform(como(get("/api/me"), ID_GERENTE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.papel").value("gerente"))
+                    .andExpect(jsonPath("$.dono").value(false))
+                    .andExpect(jsonPath("$.nome").value("João"));
+        }
+    }
+
+    // -------------------------------------------------------------- caixa
+
+    @Nested
+    @DisplayName("o caixa só vende")
+    class Caixa {
+
+        @Test
+        @DisplayName("vê o catálogo, que é com ele que vende")
+        void veOCatalogo() throws Exception {
+            comOsTresPapeis();
+
+            mvc.perform(como(get("/api/products"), ID_CAIXA)).andExpect(status().isOk());
+        }
+
+        @Test
+        @DisplayName("regista a venda, e ela fica com o nome dele")
+        void vende() throws Exception {
+            comOsTresPapeis();
             JsonNode produto = json.readTree(criarProdutoComoDono());
 
-            mvc.perform(como(post("/api/sales"), ID_FUNCIONARIO)
+            mvc.perform(como(post("/api/sales"), ID_CAIXA)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
                                     {"id": "%s",
@@ -185,29 +302,25 @@ class SegurancaApiTest extends TesteIntegracaoBase {
                                     produto.get("id").asText(),
                                     produto.get("niveis").get(0).get("id").asText())))
                     .andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.criadoPor").value(ID_FUNCIONARIO.toString()));
+                    .andExpect(jsonPath("$.criadoPor").value(ID_CAIXA.toString()));
         }
 
         @Test
-        @DisplayName("pode registar uma entrada de stock")
-        void podeRegistarEntrada() throws Exception {
-            comDonoEFuncionario();
+        @DisplayName("não vê o stock nem o histórico de vendas")
+        void naoVeOQueNaoEDoBalcao() throws Exception {
+            comOsTresPapeis();
+
+            mvc.perform(como(get("/api/stock"), ID_CAIXA)).andExpect(status().isForbidden());
+            mvc.perform(como(get("/api/sales"), ID_CAIXA)).andExpect(status().isForbidden());
+        }
+
+        @Test
+        @DisplayName("não mexe no catálogo nem no stock")
+        void naoMexeNoCatalogo() throws Exception {
+            comOsTresPapeis();
             JsonNode produto = json.readTree(criarProdutoComoDono());
 
-            mvc.perform(como(post("/api/stock/movements"), ID_FUNCIONARIO)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"produtoId": "%s", "tipo": "entrada", "quantidade": 50}
-                                    """.formatted(produto.get("id").asText())))
-                    .andExpect(status().isCreated());
-        }
-
-        @Test
-        @DisplayName("não pode criar produtos")
-        void naoPodeCriarProdutos() throws Exception {
-            comDonoEFuncionario();
-
-            mvc.perform(como(post("/api/products"), ID_FUNCIONARIO)
+            mvc.perform(como(post("/api/products"), ID_CAIXA)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
                                     {"nome": "X", "unidadeBase": "unidade",
@@ -218,31 +331,23 @@ class SegurancaApiTest extends TesteIntegracaoBase {
                     .andExpect(jsonPath("$.codigo").value("SEM_PERMISSAO"))
                     .andExpect(jsonPath("$.mensagem")
                             .value("Não tem permissão para esta operação."));
-        }
 
-        @Test
-        @DisplayName("não pode desativar produtos nem criar categorias")
-        void naoPodeMexerNoCatalogo() throws Exception {
-            comDonoEFuncionario();
-            JsonNode produto = json.readTree(criarProdutoComoDono());
-
-            mvc.perform(como(delete("/api/products/" + produto.get("id").asText()),
-                            ID_FUNCIONARIO))
-                    .andExpect(status().isForbidden());
-            mvc.perform(como(post("/api/categories"), ID_FUNCIONARIO)
+            mvc.perform(como(post("/api/stock/movements"), ID_CAIXA)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"nome\": \"Cerveja\"}"))
+                            .content("""
+                                    {"produtoId": "%s", "tipo": "entrada", "quantidade": 10}
+                                    """.formatted(produto.get("id").asText())))
                     .andExpect(status().isForbidden());
         }
 
         @Test
-        @DisplayName("não pode cancelar vendas")
-        void naoPodeCancelar() throws Exception {
-            comDonoEFuncionario();
+        @DisplayName("não cancela a venda que registou")
+        void naoCancela() throws Exception {
+            comOsTresPapeis();
             JsonNode produto = json.readTree(criarProdutoComoDono());
             String vendaId = UUID.randomUUID().toString();
 
-            mvc.perform(como(post("/api/sales"), ID_FUNCIONARIO)
+            mvc.perform(como(post("/api/sales"), ID_CAIXA)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                             {"id": "%s",
@@ -252,53 +357,34 @@ class SegurancaApiTest extends TesteIntegracaoBase {
                             produto.get("niveis").get(0).get("id").asText())))
                     .andExpect(status().isCreated());
 
-            mvc.perform(como(post("/api/sales/" + vendaId + "/cancel"), ID_FUNCIONARIO))
+            mvc.perform(como(post("/api/sales/" + vendaId + "/cancel"), ID_CAIXA))
                     .andExpect(status().isForbidden());
-            // O dono consegue.
-            mvc.perform(como(post("/api/sales/" + vendaId + "/cancel"), ID_DONO))
+            // O gerente consegue.
+            mvc.perform(como(post("/api/sales/" + vendaId + "/cancel"), ID_GERENTE))
                     .andExpect(status().isOk());
         }
 
         @Test
-        @DisplayName("não pode ver relatórios nem exportar CSV")
-        void naoPodeVerRelatorios() throws Exception {
-            comDonoEFuncionario();
+        @DisplayName("não vê relatórios nem utilizadores")
+        void naoVeOEscritorio() throws Exception {
+            comOsTresPapeis();
 
-            mvc.perform(como(get("/api/reports/daily"), ID_FUNCIONARIO))
+            mvc.perform(como(get("/api/reports/daily"), ID_CAIXA))
                     .andExpect(status().isForbidden());
-            mvc.perform(como(get("/api/reports/top-products"), ID_FUNCIONARIO))
-                    .andExpect(status().isForbidden());
-            mvc.perform(como(get("/api/reports/stock-value"), ID_FUNCIONARIO))
-                    .andExpect(status().isForbidden());
-            mvc.perform(como(get("/api/reports/export.csv"), ID_FUNCIONARIO))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("não pode listar nem registar utilizadores")
-        void naoPodeGerirUtilizadores() throws Exception {
-            comDonoEFuncionario();
-
-            mvc.perform(como(get("/api/profiles"), ID_FUNCIONARIO))
-                    .andExpect(status().isForbidden());
-            mvc.perform(como(post("/api/profiles"), ID_FUNCIONARIO)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"id": "%s", "nome": "Eu dono", "papel": "dono"}
-                                    """.formatted(ID_FUNCIONARIO)))
+            mvc.perform(como(get("/api/profiles"), ID_CAIXA))
                     .andExpect(status().isForbidden());
         }
 
         @Test
         @DisplayName("vê o seu próprio perfil")
         void veOSeuPerfil() throws Exception {
-            comDonoEFuncionario();
+            comOsTresPapeis();
 
-            mvc.perform(como(get("/api/me"), ID_FUNCIONARIO))
+            mvc.perform(como(get("/api/me"), ID_CAIXA))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.papel").value("funcionario"))
+                    .andExpect(jsonPath("$.papel").value("caixa"))
                     .andExpect(jsonPath("$.dono").value(false))
-                    .andExpect(jsonPath("$.nome").value("João"));
+                    .andExpect(jsonPath("$.nome").value("Ana"));
         }
     }
 
@@ -309,18 +395,18 @@ class SegurancaApiTest extends TesteIntegracaoBase {
     class GestaoDePerfis {
 
         @Test
-        @DisplayName("registra um funcionário, que passa a entrar")
-        void registarFuncionario() throws Exception {
-            comDonoEFuncionario();
+        @DisplayName("regista um caixa, que passa a entrar")
+        void registarCaixa() throws Exception {
+            comOsTresPapeis();
 
             mvc.perform(como(post("/api/profiles"), ID_DONO)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
-                                    {"id": "%s", "nome": "Ana", "papel": "funcionario"}
+                                    {"id": "%s", "nome": "Rui", "papel": "caixa"}
                                     """.formatted(ID_DESCONHECIDO)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.nome").value("Ana"))
-                    .andExpect(jsonPath("$.papel").value("funcionario"));
+                    .andExpect(jsonPath("$.nome").value("Rui"))
+                    .andExpect(jsonPath("$.papel").value("caixa"));
 
             // Antes não entrava; agora entra.
             mvc.perform(como(get("/api/products"), ID_DESCONHECIDO))
@@ -328,17 +414,17 @@ class SegurancaApiTest extends TesteIntegracaoBase {
         }
 
         @Test
-        @DisplayName("muda o papel de um funcionário para dono")
-        void promoverFuncionario() throws Exception {
-            comDonoEFuncionario();
+        @DisplayName("promove um gerente a dono")
+        void promoverGerente() throws Exception {
+            comOsTresPapeis();
 
-            mvc.perform(como(put("/api/profiles/" + ID_FUNCIONARIO + "/papel"), ID_DONO)
+            mvc.perform(como(put("/api/profiles/" + ID_GERENTE + "/papel"), ID_DONO)
                             .param("papel", "dono"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.papel").value("dono"));
 
             // E agora já vê relatórios.
-            mvc.perform(como(get("/api/reports/daily"), ID_FUNCIONARIO))
+            mvc.perform(como(get("/api/reports/daily"), ID_GERENTE))
                     .andExpect(status().isOk());
         }
 
@@ -348,7 +434,7 @@ class SegurancaApiTest extends TesteIntegracaoBase {
             perfis.save(new Perfil(ID_DONO, "Dona Maria", PapelUtilizador.DONO));
 
             mvc.perform(como(put("/api/profiles/" + ID_DONO + "/papel"), ID_DONO)
-                            .param("papel", "funcionario"))
+                            .param("papel", "gerente"))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.codigo").value("ULTIMO_DONO"));
         }
@@ -356,12 +442,16 @@ class SegurancaApiTest extends TesteIntegracaoBase {
         @Test
         @DisplayName("lista os utilizadores da loja")
         void listarUtilizadores() throws Exception {
-            comDonoEFuncionario();
+            comOsTresPapeis();
 
             mvc.perform(como(get("/api/profiles"), ID_DONO))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.total").value(2))
-                    .andExpect(jsonPath("$.conteudo[0].nome").value("Dona Maria"));
+                    .andExpect(jsonPath("$.total").value(3))
+                    // Vem por ordem de nome: Ana, Dona Maria, João.
+                    .andExpect(jsonPath("$.conteudo[0].nome").value("Ana"))
+                    .andExpect(jsonPath("$.conteudo[0].papel").value("caixa"))
+                    .andExpect(jsonPath("$.conteudo[1].papel").value("dono"))
+                    .andExpect(jsonPath("$.conteudo[2].papel").value("gerente"));
         }
     }
 }

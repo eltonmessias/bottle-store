@@ -5,7 +5,7 @@
  * `numeric` vai em JSON como número). Formatar passa sempre por `formatMT`.
  */
 
-export type Papel = 'dono' | 'funcionario';
+export type Papel = 'dono' | 'gerente' | 'caixa';
 
 export type FormaPagamento = 'dinheiro' | 'mpesa' | 'emola' | 'cartao';
 

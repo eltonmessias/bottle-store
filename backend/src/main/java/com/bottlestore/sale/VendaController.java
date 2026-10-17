@@ -43,7 +43,7 @@ public class VendaController {
      * @param estado filtro opcional: {@code ativa} ou {@code cancelada}
      */
     @GetMapping
-    @PreAuthorize("hasAnyRole('DONO', 'FUNCIONARIO')")
+    @PreAuthorize("hasAnyRole('DONO', 'GERENTE')")
     public PaginaResposta<VendaResposta> listar(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate de,
@@ -62,7 +62,7 @@ public class VendaController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('DONO', 'FUNCIONARIO')")
+    @PreAuthorize("hasAnyRole('DONO', 'GERENTE')")
     public VendaResposta porId(@PathVariable UUID id) {
         return servico.porId(id);
     }
@@ -75,7 +75,7 @@ public class VendaController {
      * no stock.
      */
     @PostMapping
-    @PreAuthorize("hasAnyRole('DONO', 'FUNCIONARIO')")
+    @PreAuthorize("hasAnyRole('DONO', 'GERENTE', 'CAIXA')")
     public ResponseEntity<VendaResposta> criar(@Valid @RequestBody VendaPedido pedido) {
         VendaResposta venda = servico.criar(pedido, utilizador.idOuNulo());
         return ResponseEntity.status(HttpStatus.CREATED).body(venda);
@@ -88,7 +88,7 @@ public class VendaController {
      * depois do facto.
      */
     @PostMapping("/{id}/cancel")
-    @PreAuthorize("hasRole('DONO')")
+    @PreAuthorize("hasAnyRole('DONO', 'GERENTE')")
     public VendaResposta cancelar(@PathVariable UUID id) {
         return servico.cancelar(id, utilizador.idOuNulo());
     }

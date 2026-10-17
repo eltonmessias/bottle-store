@@ -222,6 +222,15 @@
   pointer-events: none;
 }
 
+/* Campo dentro de uma célula de tabela: sem etiqueta por cima, sem folga. */
+.campo--apertado {
+  gap: 0;
+}
+
+.campo--apertado select {
+  min-width: 8rem;
+}
+
 .caixa-de-visto {
   display: inline-flex;
   align-items: center;

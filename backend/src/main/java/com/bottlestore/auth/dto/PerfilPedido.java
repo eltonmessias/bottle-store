@@ -7,11 +7,11 @@ import jakarta.validation.constraints.Size;
 import java.util.UUID;
 
 /**
- * Registo de um funcionario pelo dono.
+ * Registo de uma pessoa da loja, feito pelo dono.
  *
  * @param id    id do utilizador no Supabase Auth (o mesmo que vem no
  *              {@code sub} do token). Encontra-se em Authentication → Users
- * @param papel {@code dono} ou {@code funcionario}
+ * @param papel {@code dono}, {@code gerente} ou {@code caixa}
  */
 public record PerfilPedido(
         @NotNull(message = "O id do utilizador é obrigatório.")
