@@ -195,20 +195,20 @@ describe('FormularioDeProduto', () => {
     await utilizador.selectOptions(screen.getByLabelText('Unidade base'), '__outra__');
 
     const livre = screen.getByLabelText('Escreva a unidade base');
-    await utilizador.type(livre, 'barril');
+    await utilizador.type(livre, 'balde');
 
-    await escrever(utilizador, 'Nome do produto', 'Cerveja de pressão');
-    await escolherNivel(utilizador, 'Barril');
+    await escrever(utilizador, 'Nome do produto', 'Gelo');
+    await escolherNivel(utilizador, 'Saco');
     await escrever(utilizador, 'Vale (unidades base)', '1');
     await utilizador.click(screen.getByRole('button', { name: 'Guardar' }));
 
-    expect(aoGravar).toHaveBeenCalledWith(expect.objectContaining({ unidadeBase: 'barril' }));
+    expect(aoGravar).toHaveBeenCalledWith(expect.objectContaining({ unidadeBase: 'balde' }));
   });
 
   it('a editar, uma unidade fora da lista aparece já no campo livre', () => {
-    mostrar({ ...CIGARROS, unidadeBase: 'barril' });
+    mostrar({ ...CIGARROS, unidadeBase: 'balde' });
 
-    expect(screen.getByLabelText('Escreva a unidade base')).toHaveValue('barril');
+    expect(screen.getByLabelText('Escreva a unidade base')).toHaveValue('balde');
   });
 
   it('o nome do nível escolhe-se de uma lista', () => {
@@ -227,13 +227,13 @@ describe('FormularioDeProduto', () => {
 
     await escrever(utilizador, 'Nome do produto', 'Vinho a granel');
     await escolherNivel(utilizador, '__outra__');
-    await utilizador.type(screen.getByLabelText('Escreva o nome do nível 1'), 'Fardo');
+    await utilizador.type(screen.getByLabelText('Escreva o nome do nível 1'), 'Balde');
     await escrever(utilizador, 'Vale (unidades base)', '12');
     await utilizador.click(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(aoGravar).toHaveBeenCalledWith(
       expect.objectContaining({
-        niveis: [expect.objectContaining({ nome: 'Fardo', fatorBase: 12 })],
+        niveis: [expect.objectContaining({ nome: 'Balde', fatorBase: 12 })],
       }),
     );
   });
@@ -241,9 +241,9 @@ describe('FormularioDeProduto', () => {
   it('a editar, um nível fora da lista aparece já no campo livre', () => {
     mostrar({
       ...CIGARROS,
-      niveis: [{ ...CIGARROS.niveis[0]!, nome: 'Fardo' }],
+      niveis: [{ ...CIGARROS.niveis[0]!, nome: 'Balde' }],
     });
 
-    expect(screen.getByLabelText('Escreva o nome do nível 1')).toHaveValue('Fardo');
+    expect(screen.getByLabelText('Escreva o nome do nível 1')).toHaveValue('Balde');
   });
 });
