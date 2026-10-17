@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { pedir } from '../../lib/api';
+import { novoId } from '../../lib/identificadores';
 import type { Venda, VendaParaGravar } from '../../types/dominio';
 import { chavesDeProdutos } from '../products/useProdutos';
 
@@ -27,5 +28,5 @@ export function useRegistarVenda() {
 
 /** Id de venda gerado no dispositivo. */
 export function novoIdDeVenda(): string {
-  return crypto.randomUUID();
+  return novoId();
 }

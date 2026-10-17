@@ -479,4 +479,25 @@ describe('Ecrã de ponto de venda', () => {
     await utilizador.type(screen.getByLabelText('Valor recebido (MT)'), '0');
     expect(screen.getByRole('button', { name: /Confirmar venda/ })).toBeEnabled();
   });
+
+  it('regista a venda mesmo onde não há crypto.randomUUID', async () => {
+    // É o caso do telemóvel ao balcão: a app abre por http://192.168.x.x,
+    // que não é contexto seguro. Antes, a venda morria em silêncio aqui.
+    vi.stubGlobal('crypto', {
+      getRandomValues: globalThis.crypto.getRandomValues.bind(globalThis.crypto),
+    });
+    const utilizador = userEvent.setup();
+    mostrar();
+    await juntarUmaCaixa(utilizador);
+
+    await utilizador.type(screen.getByLabelText('Valor recebido (MT)'), '10000');
+    await utilizador.click(screen.getByRole('button', { name: /Confirmar venda/ }));
+
+    expect(await screen.findByText('Venda registada')).toBeInTheDocument();
+    const [, opcoes] = pedir.mock.calls.find(([caminho]) => caminho === '/sales') as [
+      string,
+      { corpo: { id: string } },
+    ];
+    expect(opcoes.corpo.id).toMatch(/^[0-9a-f-]{36}$/);
+  });
 });

@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { pedir } from '../../lib/api';
+import { novoId } from '../../lib/identificadores';
 import type {
   MovimentoDeStock,
   MovimentoParaGravar,
@@ -60,5 +61,5 @@ export function useRegistarMovimento() {
 
 /** Id de movimento gerado no dispositivo. */
 export function novoIdDeMovimento(): string {
-  return crypto.randomUUID();
+  return novoId();
 }

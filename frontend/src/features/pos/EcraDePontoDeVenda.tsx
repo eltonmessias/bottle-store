@@ -63,36 +63,46 @@ export function EcraDePontoDeVenda() {
   const carrinho = useCarrinho(stockPorProduto);
   const registar = useRegistarVenda();
 
+  /*
+   * Tudo dentro do try, de propósito. O que ficava de fora — montar o pedido,
+   * gerar o id — podia rebentar sem nada aparecer no ecrã, e ao balcão isso
+   * lê-se como "carreguei e não aconteceu nada".
+   */
   async function confirmar() {
-    const pedido = carrinho.paraPedido(novoIdDeVenda());
-    const linhas = carrinho.linhas;
-    const totais = {
-      subtotal: carrinho.subtotal,
-      total: carrinho.total,
-      troco: carrinho.troco,
-    };
     setErroLocal(null);
 
     try {
-      const venda = await registar.mutateAsync(pedido);
-      setVendaFeita(venda);
-      setPorEnviar(false);
-    } catch (erro) {
-      // Sem ligação, a venda não se perde: fica na fila com o id que já tem e
-      // o cliente leva o recibo à mesma.
-      if (!(erro instanceof ErroDeRede)) {
-        setErroLocal(erro);
-        return;
-      }
-      await juntarAFila('venda', pedido);
-      await atualizarContagem();
-      setVendaFeita(vendaLocal(pedido, linhas, totais));
-      setPorEnviar(true);
-    }
+      const pedido = carrinho.paraPedido(novoIdDeVenda());
+      const linhas = carrinho.linhas;
+      const totais = {
+        subtotal: carrinho.subtotal,
+        total: carrinho.total,
+        troco: carrinho.troco,
+      };
 
-    carrinho.limpar();
-    setProcura('');
-    setFolhaAberta(false);
+      try {
+        const venda = await registar.mutateAsync(pedido);
+        setVendaFeita(venda);
+        setPorEnviar(false);
+      } catch (erro) {
+        // Sem ligação, a venda não se perde: fica na fila com o id que já tem
+        // e o cliente leva o recibo à mesma.
+        if (!(erro instanceof ErroDeRede)) {
+          setErroLocal(erro);
+          return;
+        }
+        await juntarAFila('venda', pedido);
+        await atualizarContagem();
+        setVendaFeita(vendaLocal(pedido, linhas, totais));
+        setPorEnviar(true);
+      }
+
+      carrinho.limpar();
+      setProcura('');
+      setFolhaAberta(false);
+    } catch (erro) {
+      setErroLocal(erro);
+    }
   }
 
   const erro = erroLocal ?? (registar.error instanceof ErroDeRede ? null : registar.error);
