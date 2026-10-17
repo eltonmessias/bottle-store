@@ -384,18 +384,33 @@ describe('Ecrã de ponto de venda', () => {
       expect(screen.queryByText('Cobrar')).not.toBeInTheDocument();
     });
 
-    it('mostra o total numa barra fixa assim que há artigos', async () => {
+    it('a barra diz o que o cliente leva, não só quanto custa', async () => {
       ecraEstreito();
       const utilizador = userEvent.setup();
       mostrar();
       await juntarUmaCaixa(utilizador);
 
       const barra = screen.getByRole('button', { name: /Cobrar/ });
+      // O nome e a quantidade conferem-se em voz alta antes de se cobrar.
+      expect(barra).toHaveTextContent('Cigarros SM');
+      expect(barra).toHaveTextContent('1 caixa');
       expect(barra).toHaveTextContent('1 artigo');
       expect(barra).toHaveTextContent('8');
 
       // A venda está fora do ecrã até se pedir.
       expect(screen.queryByRole('button', { name: /Confirmar venda/ })).not.toBeInTheDocument();
+    });
+
+    it('conta cada linha com o nível no plural certo', async () => {
+      ecraEstreito();
+      const utilizador = userEvent.setup();
+      mostrar();
+      await juntarUmaCaixa(utilizador);
+      await juntarUmaCaixa(utilizador);
+
+      const barra = screen.getByRole('button', { name: /Cobrar/ });
+      expect(barra).toHaveTextContent('2 caixas');
+      expect(barra).toHaveTextContent('2 artigos');
     });
 
     it('abre a venda em folha a um toque da barra', async () => {

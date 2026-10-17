@@ -99,7 +99,8 @@
  */
 @media (max-width: 63.999rem) {
   .conteudo:has(.balcao__barra) {
-    padding-bottom: 8rem;
+    /* Chega para a barra cheia — três linhas, o total e o botão. */
+    padding-bottom: 15rem;
   }
 }
 

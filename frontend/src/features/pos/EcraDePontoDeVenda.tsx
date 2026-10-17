@@ -2,19 +2,29 @@ import { useMemo, useState } from 'react';
 import { Aviso } from '../../components/Aviso';
 import { Modal } from '../../components/Modal';
 import { ErroDaApiError, ErroDeRede, mensagemDoErro } from '../../lib/api';
-import { formatMT } from '../../lib/moeda';
+import { formatMT, formatarQuantidade } from '../../lib/moeda';
+import { plural } from '../../lib/niveis';
 import { useEcraEstreito } from '../../lib/useEcraEstreito';
 import { juntarAFila } from '../../sync/outbox';
 import { useSincronizacao } from '../../sync/useSincronizacao';
 import type { Venda } from '../../types/dominio';
 import { useProdutos } from '../products/useProdutos';
+import { totalDaLinha } from './calculos';
 import { Carrinho } from './Carrinho';
 import { PainelDePagamento } from './PainelDePagamento';
 import { ProcuraDeProdutos } from './ProcuraDeProdutos';
 import { Recibo } from './Recibo';
-import { useCarrinho } from './useCarrinho';
+import { chaveDaLinha, useCarrinho } from './useCarrinho';
 import { novoIdDeVenda, useRegistarVenda } from './useRegistarVenda';
 import { vendaLocal } from './vendaLocal';
+
+/**
+ * Quantas linhas da venda cabem na barra antes de valer mais a pena abri-la.
+ *
+ * Três é o que uma venda de balcão costuma ter; a partir daí a barra comia o
+ * catálogo e a conferência faz-se na folha.
+ */
+const LINHAS_NA_BARRA = 3;
 
 /**
  * O balcão: procurar produto, escolher nível, carrinho, desconto, pagamento,
@@ -124,13 +134,41 @@ export function EcraDePontoDeVenda() {
               onClick={() => setFolhaAberta(true)}
               aria-haspopup="dialog"
             >
-              <span className="balcao__barra-resumo">
+              {/*
+               * O que o cliente está a levar, antes de se cobrar seja o que
+               * for. Um total sozinho não se confere em voz alta.
+               */}
+              <span className="balcao__barra-linhas">
+                {carrinho.linhas.slice(0, LINHAS_NA_BARRA).map((linha) => (
+                  <span
+                    className="balcao__barra-linha"
+                    key={chaveDaLinha(linha.produtoId, linha.nivelId)}
+                  >
+                    <span className="balcao__barra-produto">{linha.produtoNome}</span>
+                    <span className="balcao__barra-nivel">
+                      {formatarQuantidade(linha.quantidade)}{' '}
+                      {plural(linha.nivelNome, linha.quantidade).toLowerCase()}
+                    </span>
+                    <span className="balcao__barra-linha-total">
+                      {formatMT(totalDaLinha(linha))}
+                    </span>
+                  </span>
+                ))}
+
+                {carrinho.linhas.length > LINHAS_NA_BARRA && (
+                  <span className="balcao__barra-mais">
+                    e mais {carrinho.linhas.length - LINHAS_NA_BARRA} — toque para ver
+                  </span>
+                )}
+              </span>
+
+              <span className="balcao__barra-rodape">
                 <span className="balcao__barra-artigos">
                   {carrinho.totalDeArtigos} artigo{carrinho.totalDeArtigos === 1 ? '' : 's'}
                 </span>
                 <span className="balcao__barra-total">{formatMT(carrinho.total)}</span>
+                <span className="balcao__barra-acao">Cobrar</span>
               </span>
-              <span className="balcao__barra-acao">Cobrar</span>
             </button>
           )}
 

@@ -37,7 +37,7 @@
  * venda em folha — um toque entre escolher os produtos e cobrar.
  */
 .balcao--com-barra {
-  padding-bottom: var(--e-12);
+  padding-bottom: var(--e-8);
 }
 
 .balcao__barra {
@@ -46,11 +46,9 @@
   right: 0;
   bottom: calc(var(--nav-inferior-altura) + env(safe-area-inset-bottom));
   z-index: 15;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--e-4);
-  padding: var(--e-2) max(var(--e-4), env(safe-area-inset-right)) var(--e-2)
+  display: grid;
+  gap: var(--e-2);
+  padding: var(--e-3) max(var(--e-4), env(safe-area-inset-right)) var(--e-3)
     max(var(--e-4), env(safe-area-inset-left));
   background: var(--superficie);
   border: 0;
@@ -68,8 +66,52 @@
   }
 }
 
-.balcao__barra-resumo {
+/* As linhas da venda: o que o cliente leva, em voz alta. */
+.balcao__barra-linhas {
   display: grid;
+  gap: var(--e-1);
+}
+
+.balcao__barra-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 var(--e-3);
+  font-size: var(--t-sm);
+}
+
+.balcao__barra-produto {
+  overflow: hidden;
+  font-weight: var(--peso-forte);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.balcao__barra-nivel {
+  grid-row: 2;
+  color: var(--texto-suave);
+  font-size: var(--t-xs);
+}
+
+.balcao__barra-linha-total {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.balcao__barra-mais {
+  color: var(--texto-suave);
+  font-size: var(--t-xs);
+}
+
+.balcao__barra-rodape {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  padding-top: var(--e-2);
+  border-top: 1px solid var(--borda);
 }
 
 .balcao__barra-artigos {
@@ -79,6 +121,7 @@
 }
 
 .balcao__barra-total {
+  margin-right: auto;
   font-size: var(--t-xl);
   font-weight: var(--peso-destaque);
   font-variant-numeric: tabular-nums;
