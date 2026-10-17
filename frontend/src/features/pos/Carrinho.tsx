@@ -43,6 +43,8 @@ export function Carrinho({ carrinho }: { carrinho: EstadoDoCarrinho }) {
                   className="carrinho__campo"
                   min={0}
                   step={1}
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   value={linha.quantidade}
                   aria-label={`Quantidade de ${linha.nivelNome} de ${linha.produtoNome}`}
                   onChange={(evento) =>

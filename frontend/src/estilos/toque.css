@@ -1,0 +1,121 @@
+/*
+ * A camada do toque.
+ *
+ * Fica por último de propósito: estas regras só existem para passar por cima
+ * das medidas pensadas para o rato, e com a mesma especificidade ganha quem
+ * vem depois. Tudo o que muda quando se usa o dedo, ou quando o ecrã é de
+ * telemóvel, vive aqui — não espalhado por cada componente.
+ */
+
+/*
+ * Com o dedo, 40px não chega: o alvo mínimo são 44px. A pergunta é o tipo de
+ * apontador e não a largura — um tablet grande ao balcão usa-se com a mão
+ * tanto como um telemóvel, e um portátil com rato não precisa de botões
+ * maiores.
+ */
+@media (pointer: coarse) {
+  :root {
+    --altura-campo: 2.75rem;
+  }
+
+  .botao--pequeno {
+    min-height: 2.75rem;
+    padding: 0 var(--e-4);
+  }
+
+  .tabela__acoes .botao {
+    min-height: 2.75rem;
+  }
+
+  /* A quantidade é o campo mais tocado do balcão. */
+  .carrinho__campo {
+    width: 3.75rem;
+    min-height: 2.75rem;
+  }
+
+  .segmentado__opcao {
+    min-height: 2.75rem;
+    padding: 0 var(--e-4);
+  }
+
+  /*
+   * A caixa de visto cresce, e o alvo é a etiqueta inteira — ninguém acerta
+   * num quadrado de 18px com o polegar.
+   */
+  .caixa-de-visto {
+    min-height: 2.75rem;
+  }
+
+  .caixa-de-visto input[type='checkbox'] {
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+}
+
+/*
+ * Telemóvel: uma janela ao centro deixa margens inúteis dos dois lados e põe
+ * os botões longe do polegar. Sobe do fundo, como a venda no balcão.
+ */
+@media (max-width: 47.999rem) {
+  .modal-fundo--centro {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal--centro {
+    max-width: none;
+    max-height: 92dvh;
+    border-bottom: 0;
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: subir 160ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+/*
+ * Telemóvel: os cartões de valor ficam dois a dois.
+ *
+ * Um por linha empurrava a lista — o que o ecrã é mesmo — para baixo da
+ * dobra. O número encolhe um passo para caber sem partir.
+ */
+@media (max-width: 47.999rem) {
+  .resumos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--e-3);
+  }
+
+  .resumo {
+    padding: var(--e-3);
+  }
+
+  .resumo__valor {
+    font-size: var(--t-xl);
+  }
+}
+
+/* Telemóvel pequeno: dois filtros por linha, em vez de um campo esmagado. */
+@media (max-width: 30rem) {
+  /* Numa tabela que continua tabela (duas colunas), o espaço é para o texto. */
+  .tabela thead th,
+  .tabela tbody th,
+  .tabela tbody td {
+    padding-left: var(--e-3);
+    padding-right: var(--e-3);
+  }
+
+  .tabela thead th {
+    white-space: normal;
+  }
+
+  .filtros {
+    padding: var(--e-3);
+  }
+
+  .filtros .campo {
+    flex: 1 1 9rem;
+  }
+
+  .filtros__grupo {
+    width: 100%;
+  }
+}

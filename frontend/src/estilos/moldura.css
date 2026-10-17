@@ -117,15 +117,17 @@
   display: flex;
   align-items: center;
   gap: var(--e-3);
-  min-height: var(--topo-altura);
-  padding: 0 var(--e-4);
+  /* Instalada como app, a barra encosta ao recorte do ecrã. */
+  min-height: calc(var(--topo-altura) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) max(var(--e-4), env(safe-area-inset-right)) 0
+    max(var(--e-4), env(safe-area-inset-left));
   background: var(--superficie);
   border-bottom: 1px solid var(--borda);
 }
 
 @media (min-width: 64rem) {
   .topo {
-    padding: 0 var(--e-6);
+    padding: 0 max(var(--e-6), env(safe-area-inset-right)) 0 var(--e-6);
   }
 }
 
@@ -194,7 +196,8 @@
   width: 100%;
   max-width: var(--conteudo-largura);
   margin: 0 auto;
-  padding: var(--e-5) var(--e-4) var(--e-12);
+  padding: var(--e-5) max(var(--e-4), env(safe-area-inset-right)) var(--e-12)
+    max(var(--e-4), env(safe-area-inset-left));
 }
 
 @media (min-width: 64rem) {

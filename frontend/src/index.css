@@ -2,7 +2,8 @@
  * Folha de estilo da aplicação.
  *
  * A ordem importa: primeiro os tokens, depois a base, depois os componentes,
- * e por fim o que é específico da moldura e dos ecrãs.
+ * depois o que é específico da moldura e dos ecrãs, e por último a camada do
+ * toque, que passa por cima das medidas pensadas para o rato.
  */
 
 @import './estilos/tokens.css';
@@ -10,3 +11,4 @@
 @import './estilos/componentes.css';
 @import './estilos/moldura.css';
 @import './estilos/ecras.css';
+@import './estilos/toque.css';
