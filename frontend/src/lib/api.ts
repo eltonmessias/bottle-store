@@ -49,6 +49,23 @@ export class ErroDeRede extends Error {
   }
 }
 
+/**
+ * Erro a obter a sessão.
+ *
+ * O token vive no Supabase e renova-se contra ele. Quando essa renovação
+ * falha, o problema não é o servidor da loja — e dizer que é manda quem está
+ * a resolver isto a olhar para o sítio errado.
+ */
+export class ErroDeSessao extends Error {
+  constructor(causa?: unknown) {
+    super(
+      'Não foi possível confirmar a sua sessão. Verifique a ligação à internet e entre outra vez.',
+    );
+    this.name = 'ErroDeSessao';
+    this.cause = causa;
+  }
+}
+
 interface Opcoes {
   metodo?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   corpo?: unknown;
@@ -69,7 +86,12 @@ function construirUrl(caminho: string, parametros?: Opcoes['parametros']): strin
 }
 
 async function cabecalhos(temCorpo: boolean): Promise<HeadersInit> {
-  const { data } = await supabase.auth.getSession();
+  let data;
+  try {
+    ({ data } = await supabase.auth.getSession());
+  } catch (causa) {
+    throw new ErroDeSessao(causa);
+  }
   const cabecalhos: Record<string, string> = {};
 
   if (temCorpo) {
@@ -101,11 +123,15 @@ async function lerErro(resposta: Response): Promise<never> {
 export async function pedir<T>(caminho: string, opcoes: Opcoes = {}): Promise<T> {
   const { metodo = 'GET', corpo, parametros } = opcoes;
 
+  // Fora do try de baixo de propósito: ir buscar a sessão é falar com o
+  // Supabase, e essa falha não é "o servidor da loja não responde".
+  const cabecalhosDoPedido = await cabecalhos(corpo !== undefined);
+
   let resposta: Response;
   try {
     resposta = await fetch(construirUrl(caminho, parametros), {
       method: metodo,
-      headers: await cabecalhos(corpo !== undefined),
+      headers: cabecalhosDoPedido,
       body: corpo === undefined ? undefined : JSON.stringify(corpo),
     });
   } catch (causa) {
@@ -129,10 +155,12 @@ export async function descarregar(
   nomeSugerido: string,
   parametros?: Opcoes['parametros'],
 ): Promise<void> {
+  const cabecalhosDoPedido = await cabecalhos(false);
+
   let resposta: Response;
   try {
     resposta = await fetch(construirUrl(caminho, parametros), {
-      headers: await cabecalhos(false),
+      headers: cabecalhosDoPedido,
     });
   } catch (causa) {
     throw new ErroDeRede(causa);

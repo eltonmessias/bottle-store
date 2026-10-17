@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ErroDaApiError, ErroDeRede, mensagemDoErro, pedir } from './api';
+import { ErroDaApiError, ErroDeRede, ErroDeSessao, mensagemDoErro, pedir } from './api';
 
 // O cliente da API vai buscar o token ao Supabase; aqui devolve-se um fixo.
 // O vi.mock é içado para cima dos imports, por isso o módulo real nunca carrega.
@@ -157,6 +157,25 @@ describe('cliente da API', () => {
     fetchSimulado.mockResolvedValue(resposta(204, undefined));
 
     await expect(pedir('/products/1', { metodo: 'DELETE' })).resolves.toBeUndefined();
+  });
+
+  it('uma sessão que não se consegue confirmar não é falta de ligação ao servidor', () => {
+    // O Supabase está inalcançável: falha a renovação do token, não a API.
+    getSession.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    return Promise.all([
+      expect(pedir('/me')).rejects.toBeInstanceOf(ErroDeSessao),
+      expect(pedir('/me')).rejects.toThrow(/confirmar a sua sessão/),
+    ]).then(() => {
+      // E nem se chega a bater à porta do servidor.
+      expect(fetchSimulado).not.toHaveBeenCalled();
+    });
+  });
+
+  it('o servidor que não responde continua a ser erro de rede', async () => {
+    fetchSimulado.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    await expect(pedir('/me')).rejects.toBeInstanceOf(ErroDeRede);
   });
 });
 
