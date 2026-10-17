@@ -1,6 +1,7 @@
 import { Aviso } from '../../components/Aviso';
 import { IconeFechar, IconeMais, IconeMenos } from '../../components/Icone';
 import { formatMT, formatarQuantidade } from '../../lib/moeda';
+import { plural } from '../../lib/niveis';
 import { totalDaLinha } from './calculos';
 import { chaveDaLinha, type Carrinho as EstadoDoCarrinho } from './useCarrinho';
 
@@ -25,7 +26,7 @@ export function Carrinho({ carrinho }: { carrinho: EstadoDoCarrinho }) {
                 <span className="carrinho__produto">{linha.produtoNome}</span>
                 <span className="carrinho__nivel">
                   {linha.nivelNome} · {formatMT(linha.precoVenda)} ·{' '}
-                  {formatarQuantidade(linha.fatorBase)} {linha.unidadeBase}
+                  {formatarQuantidade(linha.fatorBase)} {plural(linha.unidadeBase, linha.fatorBase)}
                 </span>
               </div>
 

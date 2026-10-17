@@ -11,7 +11,7 @@ import type { Venda } from '../../types/dominio';
 import { useProdutos } from '../products/useProdutos';
 import { totalDaLinha } from './calculos';
 import { Carrinho } from './Carrinho';
-import { PainelDePagamento } from './PainelDePagamento';
+import { FechoDaVenda, PainelDePagamento } from './PainelDePagamento';
 import { ProcuraDeProdutos } from './ProcuraDeProdutos';
 import { Recibo } from './Recibo';
 import { chaveDaLinha, useCarrinho } from './useCarrinho';
@@ -98,23 +98,34 @@ export function EcraDePontoDeVenda() {
   const erro = erroLocal ?? (registar.error instanceof ErroDeRede ? null : registar.error);
   const stockInsuficienteNoServidor = erro instanceof ErroDaApiError && erro.eStockInsuficiente;
 
+  /*
+   * As linhas rolam; o total e o Confirmar não. Com oito artigos no carrinho
+   * uma lista que empurra o botão para fora do ecrã obriga a procurá-lo com a
+   * fila à espera — e é no fim que está o gesto que fecha a venda.
+   */
   const venda = (
-    <>
-      <Carrinho carrinho={carrinho} />
+    <div className="venda">
+      <div className="venda__linhas">
+        <Carrinho carrinho={carrinho} />
 
-      {erro && (
-        <Aviso tipo="erro">
-          {mensagemDoErro(erro)}
-          {stockInsuficienteNoServidor && ' Entretanto o stock mudou — confirme as quantidades.'}
-        </Aviso>
-      )}
+        {erro && (
+          <Aviso tipo="erro">
+            {mensagemDoErro(erro)}
+            {stockInsuficienteNoServidor && ' Entretanto o stock mudou — confirme as quantidades.'}
+          </Aviso>
+        )}
 
-      <PainelDePagamento
-        carrinho={carrinho}
-        aConfirmar={registar.isPending}
-        aoConfirmar={() => void confirmar()}
-      />
-    </>
+        {!carrinho.vazio && <PainelDePagamento carrinho={carrinho} />}
+      </div>
+
+      <div className="venda__fecho">
+        <FechoDaVenda
+          carrinho={carrinho}
+          aConfirmar={registar.isPending}
+          aoConfirmar={() => void confirmar()}
+        />
+      </div>
+    </div>
   );
 
   return (

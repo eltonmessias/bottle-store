@@ -669,7 +669,8 @@
 
 .modal--folha {
   max-width: none;
-  max-height: 88dvh;
+  /* Quase o ecrã todo: fica só a nesga que diz que o catálogo está por trás. */
+  max-height: 92dvh;
   border-bottom: 0;
   border-radius: var(--r-xl) var(--r-xl) 0 0;
   padding-bottom: env(safe-area-inset-bottom);
@@ -701,6 +702,17 @@
 .modal__corpo {
   padding: var(--e-5);
   overflow-y: auto;
+}
+
+/*
+ * Numa folha com a venda lá dentro, quem rola é a lista de linhas e não a
+ * folha inteira: o corpo deixa de ter scroll próprio e entrega a altura ao
+ * que está lá dentro.
+ */
+.modal--folha .modal__corpo:has(.venda) {
+  display: grid;
+  min-height: 0;
+  overflow: hidden;
 }
 
 /*

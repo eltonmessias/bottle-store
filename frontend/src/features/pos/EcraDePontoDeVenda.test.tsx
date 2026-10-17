@@ -413,6 +413,24 @@ describe('Ecrã de ponto de venda', () => {
       expect(barra).toHaveTextContent('2 artigos');
     });
 
+    it('o total e o Confirmar ficam fora da lista que rola', async () => {
+      ecraEstreito();
+      const utilizador = userEvent.setup();
+      mostrar();
+      await juntarUmaCaixa(utilizador);
+      await utilizador.click(screen.getByRole('button', { name: /Cobrar/ }));
+
+      const folha = screen.getByRole('dialog', { name: 'Venda' });
+      const linhas = folha.querySelector('.venda__linhas');
+      const confirmar = within(folha).getByRole('button', { name: /Confirmar venda/ });
+
+      // Com o carrinho cheio é a lista que rola; o gesto que fecha a venda
+      // tem de continuar onde estava.
+      expect(linhas).toBeTruthy();
+      expect(linhas!.contains(confirmar)).toBe(false);
+      expect(folha.querySelector('.venda__fecho')!.contains(confirmar)).toBe(true);
+    });
+
     it('abre a venda em folha a um toque da barra', async () => {
       ecraEstreito();
       const utilizador = userEvent.setup();

@@ -28,6 +28,19 @@
   .balcao__venda {
     position: sticky;
     top: calc(var(--topo-altura) + var(--e-5));
+    /* Nunca mais alto do que o ecrã: o Confirmar não sai de vista. */
+    max-height: calc(100dvh - var(--topo-altura) - var(--e-10));
+    /* Cabeçalho fixo em cima, corpo a encolher: sem isto o corpo mantinha a
+       altura natural e o fecho era simplesmente cortado. */
+    display: flex;
+    flex-direction: column;
+  }
+
+  .balcao__venda .painel__corpo {
+    display: grid;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
   }
 }
 
@@ -254,9 +267,15 @@
   gap: var(--e-2);
 }
 
+/*
+ * Duas linhas e não três: a descrição em cima, e em baixo a quantidade, o
+ * total e o remover lado a lado. Cada linha poupada é uma linha de carrinho
+ * que se vê sem rolar.
+ */
 .carrinho__linha {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
   gap: var(--e-2) var(--e-3);
   padding: var(--e-3);
   border: 1px solid var(--borda);
@@ -268,15 +287,22 @@
   grid-column: 1 / -1;
   display: grid;
   gap: 2px;
+  min-width: 0;
 }
 
 .carrinho__produto {
+  overflow: hidden;
   font-weight: var(--peso-forte);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .carrinho__nivel {
-  font-size: var(--t-xs);
+  overflow: hidden;
   color: var(--texto-suave);
+  font-size: var(--t-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .carrinho__quantidade {
@@ -302,6 +328,52 @@
   align-self: center;
   font-weight: var(--peso-forte);
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * A venda, dividida em duas: as linhas, que crescem com o que se vende, e o
+ * pagamento, que é sempre do mesmo tamanho e tem de estar sempre à vista.
+ */
+.venda {
+  display: grid;
+  gap: var(--e-4);
+  min-height: 0;
+}
+
+.venda__linhas {
+  display: grid;
+  gap: var(--e-4);
+  align-content: start;
+  min-height: 0;
+}
+
+/* O fecho encosta-se ao que vem antes, com um risco a separar. */
+.venda__fecho {
+  padding-top: var(--e-3);
+  border-top: 1px solid var(--borda);
+}
+
+.fecho {
+  display: grid;
+  gap: var(--e-3);
+}
+
+/*
+ * Onde a altura é contada — a folha no telemóvel, o painel no computador — as
+ * linhas rolam e o fecho fica preso em baixo.
+ */
+.modal--folha .venda,
+.balcao__venda .venda {
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+}
+
+.modal--folha .venda__linhas,
+.balcao__venda .venda__linhas {
+  overflow-y: auto;
+  /* Espaço para o foco não ficar cortado pelo recorte do scroll. */
+  padding: 2px;
+  margin: -2px;
 }
 
 /* --------------------------------------------------------------- pagamento */

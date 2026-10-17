@@ -11,16 +11,14 @@ const FORMAS: { valor: FormaPagamento; nome: string }[] = [
   { valor: 'cartao', nome: 'Cartão' },
 ];
 
-/** Desconto, forma de pagamento, troco e confirmação. */
-export function PainelDePagamento({
-  carrinho,
-  aConfirmar,
-  aoConfirmar,
-}: {
-  carrinho: EstadoDoCarrinho;
-  aConfirmar: boolean;
-  aoConfirmar: () => void;
-}) {
+/**
+ * O que se preenche: desconto, forma de pagamento e valor recebido.
+ *
+ * Está separado do fecho de propósito. Isto tudo junto passa dos 600px num
+ * telemóvel, e com o carrinho cheio empurrava o total e o Confirmar para fora
+ * do ecrã — o balcão tinha de procurar o botão com a fila à espera.
+ */
+export function PainelDePagamento({ carrinho }: { carrinho: EstadoDoCarrinho }) {
   const campoDesconto = useId();
   const campoRecebido = useId();
 
@@ -32,23 +30,6 @@ export function PainelDePagamento({
 
   return (
     <div className="pagamento">
-      <dl className="totais">
-        <div className="totais__linha">
-          <dt>Subtotal</dt>
-          <dd>{formatMT(carrinho.subtotal)}</dd>
-        </div>
-        {carrinho.desconto > 0 && (
-          <div className="totais__linha">
-            <dt>Desconto</dt>
-            <dd>−{formatMT(carrinho.desconto)}</dd>
-          </div>
-        )}
-        <div className="totais__linha totais__linha--destaque">
-          <dt>Total a pagar</dt>
-          <dd>{formatMT(carrinho.total)}</dd>
-        </div>
-      </dl>
-
       <label className="campo" htmlFor={campoDesconto}>
         <span className="campo__etiqueta">Desconto (MT)</span>
         <input
@@ -87,35 +68,71 @@ export function PainelDePagamento({
       </fieldset>
 
       {carrinho.formaPagamento === 'dinheiro' && (
-        <>
-          <label className="campo" htmlFor={campoRecebido}>
-            <span className="campo__etiqueta">Valor recebido (MT)</span>
-            <input
-              id={campoRecebido}
-              type="number"
-              min={0}
-              step="0.01"
-              inputMode="decimal"
-              value={carrinho.valorRecebido || ''}
-              placeholder="0"
-              aria-invalid={faltaDinheiro}
-              onChange={(evento) => carrinho.definirValorRecebido(paraNumero(evento.target.value))}
-            />
-            {faltaDinheiro && (
-              <span className="campo__erro">
-                Faltam {formatMT(carrinho.total - carrinho.valorRecebido)}.
-              </span>
-            )}
-          </label>
-
-          <dl className="totais">
-            <div className="totais__linha totais__linha--destaque">
-              <dt>Troco</dt>
-              <dd>{formatMT(carrinho.troco)}</dd>
-            </div>
-          </dl>
-        </>
+        <label className="campo" htmlFor={campoRecebido}>
+          <span className="campo__etiqueta">Valor recebido (MT)</span>
+          <input
+            id={campoRecebido}
+            type="number"
+            min={0}
+            step="0.01"
+            inputMode="decimal"
+            value={carrinho.valorRecebido || ''}
+            placeholder="0"
+            aria-invalid={faltaDinheiro}
+            onChange={(evento) => carrinho.definirValorRecebido(paraNumero(evento.target.value))}
+          />
+          {faltaDinheiro && (
+            <span className="campo__erro">
+              Faltam {formatMT(carrinho.total - carrinho.valorRecebido)}.
+            </span>
+          )}
+        </label>
       )}
+    </div>
+  );
+}
+
+/**
+ * O fecho da venda: o que se diz em voz alta e o gesto que a regista.
+ *
+ * Fica sempre à vista, por mais linhas que o carrinho tenha.
+ */
+export function FechoDaVenda({
+  carrinho,
+  aConfirmar,
+  aoConfirmar,
+}: {
+  carrinho: EstadoDoCarrinho;
+  aConfirmar: boolean;
+  aoConfirmar: () => void;
+}) {
+  return (
+    <div className="fecho">
+      <dl className="totais">
+        {/* Sem desconto, o subtotal é o total: dizer duas vezes só rouba espaço. */}
+        {carrinho.desconto > 0 && (
+          <>
+            <div className="totais__linha">
+              <dt>Subtotal</dt>
+              <dd>{formatMT(carrinho.subtotal)}</dd>
+            </div>
+            <div className="totais__linha">
+              <dt>Desconto</dt>
+              <dd>−{formatMT(carrinho.desconto)}</dd>
+            </div>
+          </>
+        )}
+        <div className="totais__linha totais__linha--destaque">
+          <dt>Total a pagar</dt>
+          <dd>{formatMT(carrinho.total)}</dd>
+        </div>
+        {carrinho.formaPagamento === 'dinheiro' && (
+          <div className="totais__linha totais__linha--destaque">
+            <dt>Troco</dt>
+            <dd>{formatMT(carrinho.troco)}</dd>
+          </div>
+        )}
+      </dl>
 
       <button
         type="button"

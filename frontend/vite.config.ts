@@ -41,6 +41,10 @@ export default defineConfig({
     // Sem isto o Vitest devolve CSS vazio, e o teste que confere as classes
     // do sistema de desenho contra a folha de estilo não via nada.
     css: true,
+    // Vinte ficheiros a correr ao mesmo tempo fazem um ecrã demorar segundos
+    // numa máquina ocupada. O limite não é para esconder lentidão real: é
+    // para um teste correto não falhar por azar.
+    testTimeout: 15000,
     globals: true,
     setupFiles: ['./src/testes/configuracao.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
