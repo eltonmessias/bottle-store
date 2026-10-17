@@ -141,6 +141,7 @@
   --altura-campo-grande: 3rem; /* 48px — balcão, uso com o dedo */
   --barra-largura: 15rem; /* 240px */
   --topo-altura: 3.5rem;
+  --nav-inferior-altura: 3.5rem;
   --conteudo-largura: 90rem;
 
   --transicao: 150ms cubic-bezier(0.4, 0, 0.2, 1);

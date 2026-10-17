@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { Aviso } from '../../components/Aviso';
-import { Carregando } from '../../components/Carregando';
+import { EsqueletoDeCartoesDeProduto } from '../../components/Esqueleto';
 import { IconeProcurar } from '../../components/Icone';
 import { Vazio } from '../../components/Vazio';
 import { mensagemDoErro } from '../../lib/api';
@@ -26,7 +26,7 @@ export function ProcuraDeProdutos({
   aoEscolher: (produto: Produto, nivel: NivelDeVenda) => void;
 }) {
   const campo = useId();
-  const { data, isPending, error } = useProdutos({ procura });
+  const { data, isPending, error, refetch, isFetching } = useProdutos({ procura });
   const produtos = data?.conteudo ?? [];
 
   return (
@@ -46,8 +46,25 @@ export function ProcuraDeProdutos({
         />
       </div>
 
-      {isPending && <Carregando texto="A carregar os produtos…" />}
-      {error && <Aviso tipo="erro">{mensagemDoErro(error)}</Aviso>}
+      {isPending && <EsqueletoDeCartoesDeProduto texto="A carregar os produtos…" />}
+
+      {error && (
+        <Aviso
+          tipo="erro"
+          acao={
+            <button
+              type="button"
+              className="botao botao--pequeno"
+              disabled={isFetching}
+              onClick={() => void refetch()}
+            >
+              {isFetching ? 'A tentar…' : 'Tentar outra vez'}
+            </button>
+          }
+        >
+          {mensagemDoErro(error)}
+        </Aviso>
+      )}
 
       {!isPending && !error && produtos.length === 0 && (
         <div className="painel">

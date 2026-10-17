@@ -208,6 +208,8 @@
 .navegacao-inferior {
   position: sticky;
   bottom: 0;
+  /* Altura conhecida: a barra da venda assenta exactamente em cima dela. */
+  min-height: var(--nav-inferior-altura);
   z-index: 20;
   display: grid;
   grid-auto-flow: column;

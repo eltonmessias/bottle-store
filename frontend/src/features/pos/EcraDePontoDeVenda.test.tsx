@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErroDeRede } from '../../lib/api';
 import type { Pagina, Produto, Venda } from '../../types/dominio';
 import { EcraDePontoDeVenda } from './EcraDePontoDeVenda';
@@ -102,6 +102,37 @@ function mostrar(produtos: Produto[] = [CIGARROS]) {
   );
 }
 
+/**
+ * jsdom não tem largura: diz-se-lhe qual é.
+ *
+ * Por omissão `matchMedia` nunca corresponde, o que dá o balcão largo — é o
+ * que os testes mais antigos assumem.
+ */
+function ecraEstreito() {
+  vi.stubGlobal('matchMedia', (consulta: string) => ({
+    matches: true,
+    media: consulta,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  }));
+}
+
+/** Monta o ecrã com um simulador de API próprio. */
+function montar() {
+  const cache = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={cache}>
+      <EcraDePontoDeVenda />
+    </QueryClientProvider>,
+  );
+}
+
 /** Põe uma caixa no carrinho. */
 async function juntarUmaCaixa(utilizador: ReturnType<typeof userEvent.setup>) {
   const produto = await screen.findByRole('heading', { name: 'Cigarros SM' });
@@ -116,6 +147,10 @@ describe('Ecrã de ponto de venda', () => {
     juntarAFila.mockResolvedValue(undefined);
     atualizarContagem.mockReset();
     atualizarContagem.mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('mostra os produtos com os seus níveis e preços', async () => {
@@ -310,5 +345,86 @@ describe('Ecrã de ponto de venda', () => {
     await utilizador.click(await screen.findByRole('button', { name: 'Nova venda' }));
 
     expect(screen.getByText(/Carrinho vazio/)).toBeInTheDocument();
+  });
+
+  it('mostra a forma dos cartões enquanto o catálogo não chega', async () => {
+    mostrar();
+
+    expect(screen.getByText('A carregar os produtos…')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Cigarros SM' })).toBeInTheDocument();
+    expect(screen.queryByText('A carregar os produtos…')).not.toBeInTheDocument();
+  });
+
+  it('deixa tentar outra vez quando o catálogo falha', async () => {
+    const utilizador = userEvent.setup();
+    let tentativas = 0;
+    pedir.mockImplementation((caminho: string) => {
+      if (caminho !== '/products') {
+        throw new Error(`Caminho não simulado: ${caminho}`);
+      }
+      tentativas += 1;
+      return tentativas === 1
+        ? Promise.reject(new ErroDeRede())
+        : Promise.resolve(catalogo([CIGARROS]));
+    });
+    montar();
+
+    await utilizador.click(await screen.findByRole('button', { name: 'Tentar outra vez' }));
+
+    expect(await screen.findByRole('heading', { name: 'Cigarros SM' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  describe('ao telemóvel', () => {
+    it('não põe barra nenhuma com o carrinho vazio', async () => {
+      ecraEstreito();
+      mostrar();
+
+      expect(await screen.findByRole('heading', { name: 'Cigarros SM' })).toBeInTheDocument();
+      expect(screen.queryByText('Cobrar')).not.toBeInTheDocument();
+    });
+
+    it('mostra o total numa barra fixa assim que há artigos', async () => {
+      ecraEstreito();
+      const utilizador = userEvent.setup();
+      mostrar();
+      await juntarUmaCaixa(utilizador);
+
+      const barra = screen.getByRole('button', { name: /Cobrar/ });
+      expect(barra).toHaveTextContent('1 artigo');
+      expect(barra).toHaveTextContent('8');
+
+      // A venda está fora do ecrã até se pedir.
+      expect(screen.queryByRole('button', { name: /Confirmar venda/ })).not.toBeInTheDocument();
+    });
+
+    it('abre a venda em folha a um toque da barra', async () => {
+      ecraEstreito();
+      const utilizador = userEvent.setup();
+      mostrar();
+      await juntarUmaCaixa(utilizador);
+      await utilizador.click(screen.getByRole('button', { name: /Cobrar/ }));
+
+      const folha = screen.getByRole('dialog', { name: 'Venda' });
+      expect(within(folha).getByRole('button', { name: /Confirmar venda/ })).toBeInTheDocument();
+      expect(within(folha).getByLabelText('Valor recebido (MT)')).toBeInTheDocument();
+    });
+
+    it('fecha a folha depois de a venda ficar registada', async () => {
+      ecraEstreito();
+      const utilizador = userEvent.setup();
+      mostrar();
+      await juntarUmaCaixa(utilizador);
+      await utilizador.click(screen.getByRole('button', { name: /Cobrar/ }));
+
+      const folha = screen.getByRole('dialog', { name: 'Venda' });
+      await utilizador.type(within(folha).getByLabelText('Valor recebido (MT)'), '10000');
+      await utilizador.click(within(folha).getByRole('button', { name: /Confirmar venda/ }));
+
+      expect(await screen.findByText('Venda registada')).toBeInTheDocument();
+      // A folha deu lugar ao recibo: a venda seguinte começa de novo.
+      expect(screen.queryByRole('dialog', { name: 'Venda' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Cobrar/ })).not.toBeInTheDocument();
+    });
   });
 });

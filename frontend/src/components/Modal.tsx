@@ -6,18 +6,34 @@ import { IconeFechar } from './Icone';
  *
  * Fecha com Escape e devolve o foco a quem a abriu — ao balcão, mexe-se muito
  * por teclado.
+ *
+ * Com `variante="folha"` sobe do fundo do ecrã em vez de ficar ao centro: é o
+ * que serve quando o conteúdo é para usar com o polegar, num telemóvel.
  */
 export function Modal({
   titulo,
   children,
   aoFechar,
+  variante = 'centro',
 }: {
   titulo: string;
   children: ReactNode;
   aoFechar: () => void;
+  variante?: 'centro' | 'folha';
 }) {
   const tituloId = useId();
   const caixa = useRef<HTMLDivElement>(null);
+
+  /*
+   * O que fecha a janela guarda-se numa referência, de propósito: quem a abre
+   * costuma passar uma função nova a cada render, e se o efeito dependesse
+   * dela voltava a pôr o foco na caixa a cada tecla — escrever num campo
+   * ficava impossível.
+   */
+  const fechar = useRef(aoFechar);
+  useEffect(() => {
+    fechar.current = aoFechar;
+  }, [aoFechar]);
 
   useEffect(() => {
     const anterior = document.activeElement as HTMLElement | null;
@@ -25,7 +41,7 @@ export function Modal({
 
     function aoTeclar(evento: KeyboardEvent) {
       if (evento.key === 'Escape') {
-        aoFechar();
+        fechar.current();
       }
     }
     document.addEventListener('keydown', aoTeclar);
@@ -34,15 +50,15 @@ export function Modal({
       document.removeEventListener('keydown', aoTeclar);
       anterior?.focus();
     };
-  }, [aoFechar]);
+  }, []);
 
   return (
     <div
-      className="modal-fundo"
+      className={`modal-fundo modal-fundo--${variante}`}
       onMouseDown={(evento) => evento.target === evento.currentTarget && aoFechar()}
     >
       <div
-        className="modal"
+        className={`modal modal--${variante}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={tituloId}

@@ -31,6 +31,69 @@
   }
 }
 
+/*
+ * Telemóvel: a venda não cabe ao lado do catálogo, e debaixo dele ficava fora
+ * de vista. Fica uma barra fixa em cima da navegação, com o total, que abre a
+ * venda em folha — um toque entre escolher os produtos e cobrar.
+ */
+.balcao--com-barra {
+  padding-bottom: var(--e-12);
+}
+
+.balcao__barra {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--nav-inferior-altura) + env(safe-area-inset-bottom));
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-4);
+  padding: var(--e-2) var(--e-4);
+  background: var(--superficie);
+  border: 0;
+  border-top: 1px solid var(--borda);
+  box-shadow: var(--sombra-lg);
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (min-width: 64rem) {
+  .balcao__barra {
+    display: none;
+  }
+}
+
+.balcao__barra-resumo {
+  display: grid;
+}
+
+.balcao__barra-artigos {
+  color: var(--texto-suave);
+  font-size: var(--t-xs);
+  font-weight: var(--peso-medio);
+}
+
+.balcao__barra-total {
+  font-size: var(--t-xl);
+  font-weight: var(--peso-destaque);
+  font-variant-numeric: tabular-nums;
+}
+
+.balcao__barra-acao {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--altura-campo-grande);
+  padding: 0 var(--e-5);
+  background: var(--positivo);
+  border-radius: var(--r-md);
+  color: var(--texto-invertido);
+  font-weight: var(--peso-forte);
+}
+
 /** Grelha de produtos: cartões grandes, para acertar com o dedo. */
 .produtos-grelha {
   display: grid;
@@ -49,6 +112,16 @@
   transition:
     border-color var(--transicao),
     box-shadow var(--transicao);
+}
+
+/* Enquanto o catálogo não chega, o cartão só tem a forma. */
+.produto-cartao--esqueleto {
+  box-shadow: none;
+}
+
+.produto-cartao--esqueleto:hover {
+  border-color: var(--borda);
+  box-shadow: none;
 }
 
 .produto-cartao:hover {
@@ -495,6 +568,12 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--texto-suave);
+}
+
+.estilos__linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
 }
 
 .estilos__corpo {

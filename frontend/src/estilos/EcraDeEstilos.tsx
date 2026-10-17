@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Aviso } from '../components/Aviso';
 import { CabecalhoDePagina } from '../components/CabecalhoDePagina';
 import { Carregando } from '../components/Carregando';
+import { EsqueletoDeCartoesDeProduto } from '../components/Esqueleto';
 import {
   IconeAlerta,
   IconeBalcao,
@@ -45,6 +46,7 @@ const DIAS = [
 
 export function EcraDeEstilos() {
   const [modalAberta, setModalAberta] = useState(false);
+  const [folhaAberta, setFolhaAberta] = useState(false);
   const [periodo, setPeriodo] = useState<'hoje' | 'semana' | 'mes'>('semana');
   const [pagina, setPagina] = useState(0);
 
@@ -382,9 +384,20 @@ export function EcraDeEstilos() {
       </Seccao>
 
       <Seccao titulo="Estados">
+        <EsqueletoDeCartoesDeProduto quantos={2} texto="A carregar os produtos…" />
         <div className="painel">
           <Carregando texto="A carregar as vendas…" />
         </div>
+        <Aviso
+          tipo="erro"
+          acao={
+            <button type="button" className="botao botao--pequeno">
+              Tentar outra vez
+            </button>
+          }
+        >
+          Não foi possível carregar os produtos.
+        </Aviso>
         <div className="painel">
           <Vazio
             titulo="Não há vendas neste intervalo."
@@ -396,9 +409,14 @@ export function EcraDeEstilos() {
             }
           />
         </div>
-        <button type="button" className="botao" onClick={() => setModalAberta(true)}>
-          Abrir uma janela
-        </button>
+        <div className="estilos__linha">
+          <button type="button" className="botao" onClick={() => setModalAberta(true)}>
+            Abrir uma janela
+          </button>
+          <button type="button" className="botao" onClick={() => setFolhaAberta(true)}>
+            Abrir uma folha
+          </button>
+        </div>
       </Seccao>
 
       <Seccao titulo="Ícones">
@@ -421,6 +439,15 @@ export function EcraDeEstilos() {
           ))}
         </div>
       </Seccao>
+
+      {folhaAberta && (
+        <Modal titulo="Venda" variante="folha" aoFechar={() => setFolhaAberta(false)}>
+          <p className="formulario__nota">
+            A folha sobe do fundo e fica ao alcance do polegar. É assim que a venda em curso se
+            mostra num telemóvel.
+          </p>
+        </Modal>
+      )}
 
       {modalAberta && (
         <Modal titulo="Entrada de stock" aoFechar={() => setModalAberta(false)}>
