@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Aviso } from '../../components/Aviso';
+import { CampoDeEscolha } from '../../components/CampoDeEscolha';
 import { CampoDeUnidade } from '../../components/CampoDeUnidade';
 import { mensagemDoErro } from '../../lib/api';
 import { NOMES_DE_NIVEL } from '../../lib/unidades';
@@ -188,27 +189,26 @@ export function FormularioDeProduto({
         </label>
       </div>
 
-      {/* Sugestões para os nomes dos níveis: escolhe-se ou escreve-se. */}
-      <datalist id="nomes-de-nivel">
-        {NOMES_DE_NIVEL.map((nome) => (
-          <option key={nome} value={nome} />
-        ))}
-      </datalist>
-
       <fieldset className="formulario__seccao">
         <legend className="campo__etiqueta">Níveis de venda (1 a 3)</legend>
 
         {fields.map((campo, posicao) => (
           <div key={campo.id} className="nivel-campo">
-            <label className="campo">
-              <span className="campo__etiqueta">Nome</span>
-              <input
-                {...register(`niveis.${posicao}.nome`)}
-                list="nomes-de-nivel"
-                placeholder="Caixa"
-                aria-invalid={Boolean(errors.niveis?.[posicao]?.nome)}
-              />
-            </label>
+            <Controller
+              name={`niveis.${posicao}.nome`}
+              control={control}
+              render={({ field }) => (
+                <CampoDeEscolha
+                  etiqueta="Nome"
+                  opcoes={NOMES_DE_NIVEL}
+                  valor={field.value ?? ''}
+                  erro={errors.niveis?.[posicao]?.nome?.message}
+                  etiquetaLivre={`Escreva o nome do nível ${posicao + 1}`}
+                  exemploLivre="ex.: Fardo"
+                  aoMudar={field.onChange}
+                />
+              )}
+            />
 
             <label className="campo">
               <span className="campo__etiqueta">Vale (unidades base)</span>

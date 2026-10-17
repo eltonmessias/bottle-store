@@ -59,6 +59,16 @@ async function escrever(
   await utilizador.type(campo, texto);
 }
 
+/** O nome do nível escolhe-se de uma lista; "Outro…" abre um campo. */
+async function escolherNivel(
+  utilizador: ReturnType<typeof userEvent.setup>,
+  nome: string,
+  posicao = 0,
+) {
+  const campo = screen.getAllByLabelText('Nome')[posicao] as HTMLSelectElement;
+  await utilizador.selectOptions(campo, nome);
+}
+
 describe('FormularioDeProduto', () => {
   beforeEach(() => {
     pedir.mockReset();
@@ -75,7 +85,7 @@ describe('FormularioDeProduto', () => {
     const { aoGravar } = mostrar();
 
     await escrever(utilizador, 'Nome do produto', 'Vinho Tinto');
-    await escrever(utilizador, 'Nome', 'Garrafa');
+    await escolherNivel(utilizador, 'Garrafa');
     await escrever(utilizador, 'Vale (unidades base)', '1');
     await escrever(utilizador, 'Compra (MT)', '600');
     await escrever(utilizador, 'Venda (MT)', '850');
@@ -116,7 +126,7 @@ describe('FormularioDeProduto', () => {
     const { aoGravar } = mostrar();
 
     await escrever(utilizador, 'Nome do produto', 'Teste');
-    await escrever(utilizador, 'Nome', 'Caixa');
+    await escolherNivel(utilizador, 'Caixa');
     await escrever(utilizador, 'Vale (unidades base)', '0');
     await utilizador.click(screen.getByRole('button', { name: 'Guardar' }));
 
@@ -133,11 +143,8 @@ describe('FormularioDeProduto', () => {
     await escrever(utilizador, 'Nome do produto', 'Teste');
     await utilizador.click(screen.getByRole('button', { name: 'Juntar nível' }));
 
-    const nomes = screen.getAllByLabelText('Nome');
-    // O primeiro nível já vem preenchido: limpar antes de escrever.
-    await utilizador.clear(nomes[0] as HTMLElement);
-    await utilizador.type(nomes[0] as HTMLElement, 'Caixa');
-    await utilizador.type(nomes[1] as HTMLElement, 'caixa');
+    await escolherNivel(utilizador, 'Caixa', 0);
+    await escolherNivel(utilizador, 'Caixa', 1);
     await utilizador.click(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(await screen.findByText('Há dois níveis com o mesmo nome.')).toBeInTheDocument();
@@ -172,7 +179,7 @@ describe('FormularioDeProduto', () => {
 
     await escrever(utilizador, 'Nome do produto', 'Castle Lite');
     await utilizador.selectOptions(unidade, 'embalagem');
-    await escrever(utilizador, 'Nome', 'Caixa');
+    await escolherNivel(utilizador, 'Caixa');
     await escrever(utilizador, 'Vale (unidades base)', '4');
     await utilizador.click(screen.getByRole('button', { name: 'Guardar' }));
 
@@ -191,7 +198,7 @@ describe('FormularioDeProduto', () => {
     await utilizador.type(livre, 'barril');
 
     await escrever(utilizador, 'Nome do produto', 'Cerveja de pressão');
-    await escrever(utilizador, 'Nome', 'Barril');
+    await escolherNivel(utilizador, 'Barril');
     await escrever(utilizador, 'Vale (unidades base)', '1');
     await utilizador.click(screen.getByRole('button', { name: 'Guardar' }));
 
@@ -204,10 +211,39 @@ describe('FormularioDeProduto', () => {
     expect(screen.getByLabelText('Escreva a unidade base')).toHaveValue('barril');
   });
 
-  it('os nomes dos níveis vêm com sugestões', () => {
+  it('o nome do nível escolhe-se de uma lista', () => {
     mostrar();
 
-    expect(screen.getAllByLabelText('Nome')[0]).toHaveAttribute('list', 'nomes-de-nivel');
-    expect(document.querySelectorAll('#nomes-de-nivel option').length).toBeGreaterThan(5);
+    const nome = screen.getAllByLabelText('Nome')[0] as HTMLSelectElement;
+    expect(nome.tagName).toBe('SELECT');
+    // Caixa, Grade, Embalagem… e a saída para o que foge à lista.
+    expect(nome.options.length).toBeGreaterThan(5);
+    expect([...nome.options].at(-1)?.text).toBe('Outro…');
+  });
+
+  it('para um nível fora da lista, abre um campo para escrever', async () => {
+    const utilizador = userEvent.setup();
+    const { aoGravar } = mostrar();
+
+    await escrever(utilizador, 'Nome do produto', 'Vinho a granel');
+    await escolherNivel(utilizador, '__outra__');
+    await utilizador.type(screen.getByLabelText('Escreva o nome do nível 1'), 'Fardo');
+    await escrever(utilizador, 'Vale (unidades base)', '12');
+    await utilizador.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(aoGravar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        niveis: [expect.objectContaining({ nome: 'Fardo', fatorBase: 12 })],
+      }),
+    );
+  });
+
+  it('a editar, um nível fora da lista aparece já no campo livre', () => {
+    mostrar({
+      ...CIGARROS,
+      niveis: [{ ...CIGARROS.niveis[0]!, nome: 'Fardo' }],
+    });
+
+    expect(screen.getByLabelText('Escreva o nome do nível 1')).toHaveValue('Fardo');
   });
 });

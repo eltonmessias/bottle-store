@@ -36,7 +36,7 @@ export const UNIDADES_BASE: Unidade[] = [
  *
  * Com inicial maiúscula, porque aparecem como etiqueta de um botão no balcão.
  */
-export const NOMES_DE_NIVEL: string[] = [
+export const NOMES_DE_NIVEL: Unidade[] = [
   'Caixa',
   'Grade',
   'Embalagem',
@@ -49,9 +49,4 @@ export const NOMES_DE_NIVEL: string[] = [
   'Unidade',
   'Barril',
   'Dose',
-];
-
-/** A unidade está na lista, ou é uma escrita pela loja? */
-export function unidadeConhecida(valor: string): boolean {
-  return UNIDADES_BASE.some((unidade) => unidade.valor === valor.trim().toLowerCase());
-}
+].map((nome) => ({ valor: nome, nome }));
