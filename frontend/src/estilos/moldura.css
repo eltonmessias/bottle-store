@@ -26,7 +26,6 @@
 /* ------------------------------------------------------- navegação lateral */
 
 .lado {
-  grid-area: lado;
   display: none;
   flex-direction: column;
   background: var(--barra-lateral);
@@ -35,6 +34,7 @@
 
 @media (min-width: 64rem) {
   .lado {
+    grid-area: lado;
     display: flex;
     position: sticky;
     top: 0;
@@ -110,7 +110,6 @@
 /* ------------------------------------------------------------ barra do topo */
 
 .topo {
-  grid-area: topo;
   position: sticky;
   top: 0;
   z-index: 20;
@@ -127,6 +126,7 @@
 
 @media (min-width: 64rem) {
   .topo {
+    grid-area: topo;
     padding: 0 max(var(--e-6), env(safe-area-inset-right)) 0 var(--e-6);
   }
 }
@@ -192,7 +192,6 @@
 /* ---------------------------------------------------------------- conteúdo */
 
 .conteudo {
-  grid-area: conteudo;
   width: 100%;
   max-width: var(--conteudo-largura);
   margin: 0 auto;
@@ -202,6 +201,7 @@
 
 @media (min-width: 64rem) {
   .conteudo {
+    grid-area: conteudo;
     padding: var(--e-6) var(--e-6) var(--e-12);
   }
 }
