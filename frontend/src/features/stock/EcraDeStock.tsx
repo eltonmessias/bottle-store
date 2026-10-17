@@ -107,7 +107,7 @@ export function EcraDeStock() {
 
         {linhas.length > 0 && (
           <div className="tabela-envolvente">
-            <table className="tabela tabela--numerica">
+            <table className="tabela tabela--numerica tabela--adaptavel">
               <caption className="tabela__legenda">
                 Stock repartido pelos níveis de venda do produto
               </caption>
@@ -127,7 +127,7 @@ export function EcraDeStock() {
                       {linha.nome}
                       {!linha.ativo && <span className="etiqueta"> · desativado</span>}
                     </th>
-                    <td className="coluna--forte">
+                    <td className="coluna--forte" data-etiqueta="Stock">
                       {formatarPorNiveis(linha.stock, {
                         unidadeBase: linha.unidadeBase,
                         niveis: niveisPorProduto.get(linha.produtoId) ?? [],
@@ -137,10 +137,10 @@ export function EcraDeStock() {
                       )}
                     </td>
                     {/* A conta em unidades base fica à vista: é dela que sai tudo. */}
-                    <td className="texto-suave">
+                    <td className="texto-suave" data-etiqueta="Em unidades base">
                       {formatarQuantidade(linha.stock)} {linha.unidadeBase}
                     </td>
-                    <td>{formatarQuantidade(linha.stockMinimo)}</td>
+                    <td data-etiqueta="Mínimo">{formatarQuantidade(linha.stockMinimo)}</td>
                     <td className="tabela__acoes">
                       <button
                         type="button"

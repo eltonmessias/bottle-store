@@ -209,4 +209,20 @@ describe('Ecrã de vendas', () => {
     expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Seguinte' })).toBeEnabled();
   });
+
+  it('a tabela leva o nome de cada coluna, para virar cartões no telemóvel', async () => {
+    mostrar();
+    await screen.findByRole('button', { name: 'Ver recibo' });
+
+    const tabela = screen.getByRole('table', { name: 'Vendas do período' });
+    expect(tabela).toHaveClass('tabela--adaptavel');
+
+    // Num ecrã estreito é esta etiqueta que diz o que o número significa.
+    const etiquetas = [...tabela.querySelectorAll('tbody td[data-etiqueta]')].map((celula) =>
+      celula.getAttribute('data-etiqueta'),
+    );
+    expect(etiquetas).toContain('Pagamento');
+    expect(etiquetas).toContain('Total');
+    expect(etiquetas).toContain('Estado');
+  });
 });

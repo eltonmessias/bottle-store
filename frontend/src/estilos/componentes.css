@@ -413,7 +413,11 @@
   white-space: nowrap;
 }
 
-.linha--alerta th {
+/*
+ * Especificidade a sério: `.tabela tbody th` fixa a cor do nome da linha, e
+ * sem o `tbody tr` aqui o aviso de stock no mínimo nunca chegava a aparecer.
+ */
+.tabela tbody tr.linha--alerta th {
   color: var(--alerta);
 }
 
@@ -940,14 +944,14 @@
 }
 
 .grafico__area {
-  overflow-x: auto;
+  /* A largura do SVG é calculada a partir desta caixa; não há nada a arrastar. */
+  width: 100%;
 }
 
 .grafico__svg {
-  width: 100%;
-  min-width: 35rem;
-  height: auto;
   display: block;
+  width: 100%;
+  height: auto;
 }
 
 .grafico__grelha {
@@ -1055,6 +1059,88 @@
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * Ecrã estreito: a tabela deixa de parecer tabela.
+ *
+ * Cinco ou seis colunas não cabem num telemóvel, e arrastar de lado para ver
+ * o total de uma venda não é trabalho que se faça ao balcão. Cada linha passa
+ * a ser um cartão: a primeira célula é o título, e cada valor leva o nome da
+ * sua coluna à esquerda. Para quem usa leitor de ecrã continua a ser uma
+ * tabela — só muda a forma.
+ */
+@media (max-width: 47.999rem) {
+  .tabela-envolvente {
+    overflow-x: visible;
+  }
+
+  .tabela--adaptavel thead {
+    display: none;
+  }
+
+  .tabela--adaptavel,
+  .tabela--adaptavel caption,
+  .tabela--adaptavel tbody,
+  .tabela--adaptavel tbody tr,
+  .tabela--adaptavel tbody th,
+  .tabela--adaptavel tbody td {
+    display: block;
+    width: auto;
+  }
+
+  .tabela--adaptavel tbody tr {
+    padding: var(--e-3) var(--e-4);
+    border-bottom: 1px solid var(--borda);
+  }
+
+  .tabela--adaptavel tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .tabela--adaptavel tbody th[scope='row'] {
+    padding: 0 0 var(--e-2);
+    border: 0;
+    font-size: var(--t-base);
+    font-weight: var(--peso-forte);
+  }
+
+  .tabela--adaptavel tbody td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--e-4);
+    padding: var(--e-1) 0;
+    border: 0;
+    text-align: right;
+  }
+
+  .tabela--adaptavel tbody td[data-etiqueta]::before {
+    content: attr(data-etiqueta);
+    flex: none;
+    color: var(--texto-suave);
+    font-size: var(--t-xs);
+    font-weight: var(--peso-medio);
+    letter-spacing: 0.02em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+
+  /* As ações ficam numa linha só delas, com alvo que se acerta com o dedo. */
+  .tabela--adaptavel tbody td.tabela__acoes {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: var(--e-2);
+    padding-top: var(--e-3);
+  }
+
+  .tabela--adaptavel tbody td.tabela__acoes .botao {
+    min-height: var(--altura-campo);
+  }
+
+  .tabela--adaptavel .tabela__legenda {
+    padding: var(--e-3) var(--e-4) 0;
+  }
+}
+
 /* ---------------------------------------------- colunas de tabela de dados */
 
 .coluna--numero {
@@ -1066,8 +1152,8 @@
 }
 
 /** Linha de um registo anulado: continua legível, mas recuada. */
-.linha--apagada th,
-.linha--apagada td {
+.tabela tbody tr.linha--apagada th,
+.tabela tbody tr.linha--apagada td {
   color: var(--texto-suave);
 }
 

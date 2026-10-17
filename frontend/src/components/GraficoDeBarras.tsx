@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { formatMT, formatarCompacto } from '../lib/moeda';
+import { useLarguraDoElemento } from '../lib/useLarguraDoElemento';
 
 /**
  * Gráfico de barras agrupadas para duas séries na mesma unidade.
@@ -26,7 +27,12 @@ export interface PontoDoGrafico {
 
 const ALTURA = 220;
 const MARGEM = { topo: 16, direita: 8, baixo: 28, esquerda: 52 };
-const LARGURA_MINIMA_POR_GRUPO = 44;
+/** Largura de recurso, antes de haver medida (e onde não há como medir). */
+const LARGURA_DE_RECURSO = 560;
+/** Abaixo disto o gráfico deixa de dizer alguma coisa. */
+const LARGURA_MINIMA = 260;
+/** Espaço que um rótulo do eixo precisa para não encostar no seguinte. */
+const ESPACO_POR_ETIQUETA = 44;
 const LARGURA_MAXIMA_DA_BARRA = 16;
 /** Vão de 2px entre barras encostadas, para não se lerem como uma só. */
 const VAO = 2;
@@ -72,12 +78,18 @@ export function GraficoDeBarras({
 }) {
   const [emFoco, setEmFoco] = useState<number | null>(null);
   const id = useId();
+  const { alvo, largura: espacoDisponivel } = useLarguraDoElemento<HTMLDivElement>();
 
   if (pontos.length === 0) {
     return null;
   }
 
-  const largura = Math.max(560, pontos.length * LARGURA_MINIMA_POR_GRUPO + MARGEM.esquerda);
+  /*
+   * O gráfico ocupa o espaço que tem, nunca mais do que isso. Com trinta dias
+   * num telemóvel as barras ficam finas, mas a forma lê-se — e é melhor do que
+   * obrigar a arrastar de lado para ver o fim do mês.
+   */
+  const largura = Math.max(LARGURA_MINIMA, espacoDisponivel || LARGURA_DE_RECURSO);
   const alturaUtil = ALTURA - MARGEM.topo - MARGEM.baixo;
   const larguraUtil = largura - MARGEM.esquerda - MARGEM.direita;
 
@@ -85,15 +97,16 @@ export function GraficoDeBarras({
     Math.max(...pontos.flatMap((ponto) => [ponto.primeiro, ponto.segundo]), 0),
   );
   const larguraDoGrupo = larguraUtil / pontos.length;
-  const larguraDaBarra = Math.min(LARGURA_MAXIMA_DA_BARRA, larguraDoGrupo / 2 - VAO);
+  const larguraDaBarra = Math.max(1.5, Math.min(LARGURA_MAXIMA_DA_BARRA, larguraDoGrupo / 2 - VAO));
 
   const linhas = [0, 0.25, 0.5, 0.75, 1].map((fracao) => ({
     valor: maximo * fracao,
     y: MARGEM.topo + alturaUtil * (1 - fracao),
   }));
 
-  /** Com muitos dias, só se escrevem alguns rótulos para não se sobreporem. */
-  const saltoDeEtiquetas = Math.ceil(pontos.length / 12);
+  /** Só se escrevem os rótulos que cabem; os outros ficam na tabela ao lado. */
+  const etiquetasQueCabem = Math.max(2, Math.floor(larguraUtil / ESPACO_POR_ETIQUETA));
+  const saltoDeEtiquetas = Math.ceil(pontos.length / etiquetasQueCabem);
 
   function alturaDe(valor: number): number {
     return Math.max(0, (valor / maximo) * alturaUtil);
@@ -114,7 +127,7 @@ export function GraficoDeBarras({
         </span>
       </figcaption>
 
-      <div className="grafico__area">
+      <div className="grafico__area" ref={alvo}>
         <svg
           viewBox={`0 0 ${largura} ${ALTURA}`}
           className="grafico__svg"

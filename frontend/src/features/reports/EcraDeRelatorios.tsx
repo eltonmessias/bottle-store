@@ -200,7 +200,7 @@ export function EcraDeRelatorios() {
 
         {(diario.data?.dias.length ?? 0) > 0 && (
           <div className="tabela-envolvente">
-            <table className="tabela tabela--numerica">
+            <table className="tabela tabela--numerica tabela--adaptavel">
               <caption className="so-leitor">Receita e lucro, dia a dia</caption>
               <thead>
                 <tr>
@@ -215,10 +215,10 @@ export function EcraDeRelatorios() {
                 {diario.data?.dias.map((dia) => (
                   <tr key={dia.dia}>
                     <th scope="row">{formatarDia(dia.dia)}</th>
-                    <td>{dia.vendas}</td>
-                    <td>{formatMT(dia.receita)}</td>
-                    <td>{formatMT(dia.desconto)}</td>
-                    <td>{formatMT(dia.lucro)}</td>
+                    <td data-etiqueta="Vendas">{dia.vendas}</td>
+                    <td data-etiqueta="Receita">{formatMT(dia.receita)}</td>
+                    <td data-etiqueta="Desconto">{formatMT(dia.desconto)}</td>
+                    <td data-etiqueta="Lucro">{formatMT(dia.lucro)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -271,7 +271,7 @@ export function EcraDeRelatorios() {
 
           {(maisVendidos.data?.length ?? 0) > 0 && (
             <div className="tabela-envolvente">
-              <table className="tabela tabela--numerica">
+              <table className="tabela tabela--numerica tabela--adaptavel">
                 <caption className="so-leitor">
                   Produtos mais vendidos, por quantidade em unidades base
                 </caption>
@@ -287,11 +287,11 @@ export function EcraDeRelatorios() {
                   {maisVendidos.data?.map((produto) => (
                     <tr key={produto.produtoId}>
                       <th scope="row">{produto.nome}</th>
-                      <td>
+                      <td data-etiqueta="Quantidade">
                         {formatarQuantidade(produto.unidadesBase)} {produto.unidadeBase}
                       </td>
-                      <td>{formatMT(produto.receita)}</td>
-                      <td>{formatMT(produto.lucro)}</td>
+                      <td data-etiqueta="Receita">{formatMT(produto.receita)}</td>
+                      <td data-etiqueta="Lucro">{formatMT(produto.lucro)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -337,7 +337,7 @@ export function EcraDeRelatorios() {
 
         {(valorDoStock.data?.produtos.conteudo.length ?? 0) > 0 && (
           <div className="tabela-envolvente">
-            <table className="tabela tabela--numerica">
+            <table className="tabela tabela--numerica tabela--adaptavel">
               <caption className="so-leitor">Valor do stock por produto</caption>
               <thead>
                 <tr>
@@ -351,11 +351,11 @@ export function EcraDeRelatorios() {
                 {valorDoStock.data?.produtos.conteudo.map((produto) => (
                   <tr key={produto.produtoId}>
                     <th scope="row">{produto.nome}</th>
-                    <td>
+                    <td data-etiqueta="Stock">
                       {formatarQuantidade(produto.stock)} {produto.unidadeBase}
                     </td>
-                    <td>{formatMT(produto.valorDeCusto)}</td>
-                    <td>{formatMT(produto.valorDeVenda)}</td>
+                    <td data-etiqueta="Ao custo">{formatMT(produto.valorDeCusto)}</td>
+                    <td data-etiqueta="A preço de venda">{formatMT(produto.valorDeVenda)}</td>
                   </tr>
                 ))}
               </tbody>

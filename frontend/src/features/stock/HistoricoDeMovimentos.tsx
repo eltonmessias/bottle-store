@@ -41,7 +41,7 @@ export function HistoricoDeMovimentos({
   }
 
   return (
-    <table className="tabela">
+    <table className="tabela tabela--adaptavel">
       <caption className="tabela__legenda">
         Quantidades em {unidadeBase}; positivo entra, negativo sai
       </caption>
@@ -57,12 +57,15 @@ export function HistoricoDeMovimentos({
         {movimentos.map((movimento) => (
           <tr key={movimento.id}>
             <th scope="row">{formatarDataHora(movimento.criadoEm)}</th>
-            <td>{NOMES[movimento.tipo]}</td>
-            <td className={movimento.qtdBase < 0 ? 'quantidade--saida' : 'quantidade--entrada'}>
+            <td data-etiqueta="Tipo">{NOMES[movimento.tipo]}</td>
+            <td
+              className={movimento.qtdBase < 0 ? 'quantidade--saida' : 'quantidade--entrada'}
+              data-etiqueta="Quantidade"
+            >
               {movimento.qtdBase > 0 ? '+' : '−'}
               {formatarQuantidade(Math.abs(movimento.qtdBase))}
             </td>
-            <td>{movimento.nota ?? ''}</td>
+            <td data-etiqueta="Nota">{movimento.nota ?? ''}</td>
           </tr>
         ))}
       </tbody>

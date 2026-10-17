@@ -52,7 +52,7 @@ export function EcraDeUtilizadores() {
 
       {utilizadores.length > 0 && (
         <div className="painel tabela-envolvente">
-          <table className="tabela">
+          <table className="tabela tabela--adaptavel">
             <thead>
               <tr>
                 <th scope="col">Nome</th>
@@ -67,7 +67,7 @@ export function EcraDeUtilizadores() {
                     {utilizador.nome}
                     {utilizador.id === perfil?.id && <span className="etiqueta"> · é você</span>}
                   </th>
-                  <td>{utilizador.dono ? 'Dono' : 'Funcionário'}</td>
+                  <td data-etiqueta="Papel">{utilizador.dono ? 'Dono' : 'Funcionário'}</td>
                   <td className="tabela__acoes">
                     <button
                       type="button"

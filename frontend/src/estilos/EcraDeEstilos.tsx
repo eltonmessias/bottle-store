@@ -253,7 +253,7 @@ export function EcraDeEstilos() {
 
       <Seccao titulo="Tabela">
         <div className="painel tabela-envolvente">
-          <table className="tabela tabela--numerica">
+          <table className="tabela tabela--numerica tabela--adaptavel">
             <caption className="tabela__legenda">Stock em unidades base</caption>
             <thead>
               <tr>
@@ -266,21 +266,21 @@ export function EcraDeEstilos() {
             <tbody>
               <tr>
                 <th scope="row">Cigarros SM</th>
-                <td>800 unidade</td>
-                <td>100</td>
-                <td>{formatMT(28000)}</td>
+                <td data-etiqueta="Stock">800 unidade</td>
+                <td data-etiqueta="Mínimo">100</td>
+                <td data-etiqueta="Valor">{formatMT(28000)}</td>
               </tr>
               <tr className="linha--alerta">
                 <th scope="row">Cerveja 2M</th>
-                <td>18 unidade</td>
-                <td>24</td>
-                <td>{formatMT(1080)}</td>
+                <td data-etiqueta="Stock">18 unidade</td>
+                <td data-etiqueta="Mínimo">24</td>
+                <td data-etiqueta="Valor">{formatMT(1080)}</td>
               </tr>
               <tr>
                 <th scope="row">Vinho Tinto</th>
-                <td>42 garrafa</td>
-                <td>10</td>
-                <td>{formatMT(25200)}</td>
+                <td data-etiqueta="Stock">42 garrafa</td>
+                <td data-etiqueta="Mínimo">10</td>
+                <td data-etiqueta="Valor">{formatMT(25200)}</td>
               </tr>
             </tbody>
           </table>

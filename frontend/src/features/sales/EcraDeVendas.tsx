@@ -182,7 +182,7 @@ export function EcraDeVendas() {
         {vendas.length > 0 && (
           <>
             <div className="tabela-envolvente">
-              <table className="tabela">
+              <table className="tabela tabela--adaptavel">
                 <caption className="so-leitor">Vendas do período</caption>
                 <thead>
                   <tr>
@@ -205,16 +205,18 @@ export function EcraDeVendas() {
                       className={venda.estado === 'cancelada' ? 'linha--apagada' : undefined}
                     >
                       <th scope="row">{formatarDataHora(venda.criadoEm)}</th>
-                      <td>{venda.itens.length}</td>
-                      <td>{venda.formaPagamentoNome}</td>
-                      <td>
+                      <td data-etiqueta="Artigos">{venda.itens.length}</td>
+                      <td data-etiqueta="Pagamento">{venda.formaPagamentoNome}</td>
+                      <td data-etiqueta="Estado">
                         {venda.estado === 'cancelada' ? (
                           <span className="etiqueta etiqueta--erro">cancelada</span>
                         ) : (
                           <span className="etiqueta etiqueta--positiva">ativa</span>
                         )}
                       </td>
-                      <td className="coluna--numero coluna--forte">{formatMT(venda.total)}</td>
+                      <td className="coluna--numero coluna--forte" data-etiqueta="Total">
+                        {formatMT(venda.total)}
+                      </td>
                       <td className="tabela__acoes">
                         <button
                           type="button"
