@@ -122,6 +122,20 @@ public class ProdutoService {
         produto.setAtivo(false);
     }
 
+    /**
+     * Devolve o produto ao balcao.
+     *
+     * <p>Desativar e uma decisao que se muda: a marca volta a entrar, ou
+     * desativou-se o produto errado. O stock nao se mexe — os movimentos
+     * continuaram todos la, e a conta e a mesma de antes.
+     */
+    @Transactional
+    public ProdutoResposta reativar(UUID id) {
+        Produto produto = carregar(id);
+        produto.setAtivo(true);
+        return ProdutoResposta.de(produto, stock.stockDe(id));
+    }
+
     // ------------------------------------------------------------------ auxilio
 
     private Produto carregar(UUID id) {

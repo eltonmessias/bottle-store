@@ -17,6 +17,7 @@ import { useCategorias, useCriarCategoria } from './useCategorias';
 import {
   novoIdDeMovimento,
   useDesativarProduto,
+  useReativarProduto,
   useGravarProduto,
   useRegistarMovimento,
 } from './useGravarProduto';
@@ -46,6 +47,7 @@ export function EcraDeProdutos() {
   const criarCategoria = useCriarCategoria();
   const gravar = useGravarProduto();
   const desativar = useDesativarProduto();
+  const reativar = useReativarProduto();
   const movimento = useRegistarMovimento();
 
   const produtos = data?.conteudo ?? [];
@@ -117,6 +119,7 @@ export function EcraDeProdutos() {
       {isPending && <Carregando texto="A carregar os produtos…" />}
       {error && <Aviso tipo="erro">{mensagemDoErro(error)}</Aviso>}
       {desativar.error ? <Aviso tipo="erro">{mensagemDoErro(desativar.error)}</Aviso> : null}
+      {reativar.error ? <Aviso tipo="erro">{mensagemDoErro(reativar.error)}</Aviso> : null}
 
       {!isPending && !error && produtos.length === 0 && (
         <div className="painel">
@@ -183,7 +186,7 @@ export function EcraDeProdutos() {
                   >
                     Editar
                   </button>
-                  {produto.ativo && (
+                  {produto.ativo ? (
                     <button
                       type="button"
                       /*
@@ -205,6 +208,17 @@ export function EcraDeProdutos() {
                       }}
                     >
                       Desativar
+                    </button>
+                  ) : (
+                    /* Desativar é uma decisão que se muda: a marca volta a
+                       entrar, ou desativou-se o produto errado. */
+                    <button
+                      type="button"
+                      className="botao botao--pequeno"
+                      disabled={reativar.isPending}
+                      onClick={() => reativar.mutate(produto.id)}
+                    >
+                      Reativar
                     </button>
                   )}
                 </>

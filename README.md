@@ -273,10 +273,15 @@ manter a coerência quando se acrescentam ecrãs. A rota não existe na build de
 
 | Ecrã | Quem | O que faz |
 |---|---|---|
-| Balcão | Dono, Funcionário | Procurar, carrinho, desconto, pagamento, troco, recibo |
-| Vendas | Dono, Funcionário | Histórico por data, recibo; o dono cancela (repõe o stock) |
-| Produtos | Dono, Funcionário | Catálogo e entrada de stock; o dono cria, edita, desativa e cria categorias |
-| Stock | Dono, Funcionário | Stock com alerta de mínimo, entrada e o ledger de cada produto |
+| Balcão | Todos | Procurar, carrinho, desconto, pagamento, troco, recibo |
+| Vendas | Dono, Gerente | Histórico por data, recibo e cancelamento (repõe o stock) |
+| Produtos | Dono, Gerente | Catálogo, níveis e preços; criar, editar, desativar, reativar e dar entrada |
+| Stock | Dono, Gerente | Stock com alerta de mínimo, entrada e o ledger de cada produto |
 | Relatórios | Dono | Receita, lucro, mais vendidos, valor do stock, export CSV |
 | Utilizadores | Dono | Dar acesso pelo id do Supabase e mudar papéis |
-| Por enviar | Dono, Funcionário | O que ficou no dispositivo; enviar agora e descartar recusadas |
+| Por enviar | Todos | O que ficou no dispositivo; enviar agora e descartar recusadas |
+
+Um produto nunca se apaga — o histórico de vendas depende dele. Desativar tira-o do
+balcão e das listagens; o botão **Reativar**, no cartão de um produto desativado, devolve-o
+ao balcão com o stock que sempre teve (`POST /api/products/{id}/reactivate`). Para o ver,
+ligue *Mostrar também os desativados* no ecrã de Produtos.

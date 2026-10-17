@@ -73,4 +73,11 @@ public class ProdutoController {
         servico.desativar(id);
         return ResponseEntity.noContent().build();
     }
+
+    /** Devolve ao balcão um produto que tinha sido desativado. */
+    @PostMapping("/{id}/reactivate")
+    @PreAuthorize("hasAnyRole('DONO', 'GERENTE')")
+    public ProdutoResposta reativar(@PathVariable UUID id) {
+        return servico.reativar(id);
+    }
 }

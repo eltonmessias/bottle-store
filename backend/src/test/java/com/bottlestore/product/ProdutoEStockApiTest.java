@@ -201,6 +201,45 @@ class ProdutoEStockApiTest extends TesteApiBase {
         }
 
         @Test
+        @DisplayName("reativar devolve o produto ao balcão, com o stock que tinha")
+        void reativarDevolveAoBalcao() throws Exception {
+            JsonNode produto = criarProdutoDeTeste();
+            String produtoId = produto.get("id").asText();
+            int stockAntes = produto.get("stockAtual").asInt();
+
+            mvc.perform(delete("/api/products/" + produtoId))
+                    .andExpect(status().isNoContent());
+
+            mvc.perform(post("/api/products/" + produtoId + "/reactivate"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.ativo").value(true))
+                    // Desativar nunca mexeu nos movimentos: a conta é a de antes.
+                    .andExpect(jsonPath("$.stockAtual").value(stockAntes));
+
+            mvc.perform(get("/api/products").param("q", "Cerveja 2M"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.total").value(1));
+        }
+
+        @Test
+        @DisplayName("reativar um produto que já está ativo não estraga nada")
+        void reativarDuasVezes() throws Exception {
+            String produtoId = criarProdutoDeTeste().get("id").asText();
+
+            mvc.perform(post("/api/products/" + produtoId + "/reactivate"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.ativo").value(true));
+        }
+
+        @Test
+        @DisplayName("reativar um produto que não existe dá 404")
+        void reativarInexistente() throws Exception {
+            mvc.perform(post("/api/products/" + UUID.randomUUID() + "/reactivate"))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.codigo").value("NAO_ENCONTRADO"));
+        }
+
+        @Test
         @DisplayName("um produto que não existe dá 404 com mensagem em Português")
         void produtoInexistente() throws Exception {
             mvc.perform(get("/api/products/" + UUID.randomUUID()))

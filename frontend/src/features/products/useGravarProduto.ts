@@ -43,6 +43,16 @@ export function useDesativarProduto() {
   });
 }
 
+/** Devolve ao balcão um produto desativado. O stock é o que sempre foi. */
+export function useReativarProduto() {
+  const invalidar = useInvalidarCatalogo();
+
+  return useMutation({
+    mutationFn: (id: string) => pedir<Produto>(`/products/${id}/reactivate`, { metodo: 'POST' }),
+    onSuccess: invalidar,
+  });
+}
+
 /**
  * Entrada de mercadoria ou ajuste.
  *
