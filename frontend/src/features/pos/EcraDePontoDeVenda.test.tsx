@@ -197,6 +197,9 @@ describe('Ecrã de ponto de venda', () => {
     mostrar();
     await juntarUmaCaixa(utilizador);
 
+    // O campo está fechado até fazer falta: a maior parte das vendas não leva
+    // desconto e o espaço faz falta às linhas do carrinho.
+    await utilizador.click(screen.getByRole('button', { name: 'Aplicar desconto' }));
     await utilizador.type(screen.getByLabelText('Desconto (MT)'), '500');
 
     expect(screen.getByRole('button', { name: /Confirmar venda/ })).toHaveTextContent(
@@ -459,5 +462,21 @@ describe('Ecrã de ponto de venda', () => {
       expect(screen.queryByRole('dialog', { name: 'Venda' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Cobrar/ })).not.toBeInTheDocument();
     });
+  });
+
+  it('diz o que falta em vez de deixar o botão apagado sem explicação', async () => {
+    const utilizador = userEvent.setup();
+    mostrar();
+    await juntarUmaCaixa(utilizador);
+
+    const confirmar = screen.getByRole('button', { name: /Confirmar venda/ });
+    expect(confirmar).toBeDisabled();
+    expect(screen.getByText('Escreva o valor recebido para saber o troco.')).toBeInTheDocument();
+
+    await utilizador.type(screen.getByLabelText('Valor recebido (MT)'), '5000');
+    expect(screen.getByText('Faltam 3 000,00 MT.')).toBeInTheDocument();
+
+    await utilizador.type(screen.getByLabelText('Valor recebido (MT)'), '0');
+    expect(screen.getByRole('button', { name: /Confirmar venda/ })).toBeEnabled();
   });
 });

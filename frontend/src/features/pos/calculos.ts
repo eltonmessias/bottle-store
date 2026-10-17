@@ -1,3 +1,4 @@
+import { formatMT } from '../../lib/moeda';
 import type { FormaPagamento } from '../../types/dominio';
 
 /**
@@ -109,8 +110,14 @@ export function problemasDeStock(
   return problemas;
 }
 
-/** A venda pode ser confirmada? */
-export function podeConfirmar(opcoes: {
+/**
+ * O que falta para a venda poder ser confirmada, dito ao balcão.
+ *
+ * Devolve `null` quando não falta nada. Um botão desativado sem explicação é
+ * a mesma coisa que um botão avariado: carrega-se, não acontece nada, e não
+ * há por onde descobrir porquê.
+ */
+export function faltaParaConfirmar(opcoes: {
   linhas: LinhaDoCarrinho[];
   desconto: number;
   subtotal: number;
@@ -118,17 +125,30 @@ export function podeConfirmar(opcoes: {
   formaPagamento: FormaPagamento;
   valorRecebido: number;
   problemas: ProblemaDeStock[];
-}): boolean {
+}): string | null {
   const { linhas, desconto, subtotal, total, formaPagamento, valorRecebido, problemas } = opcoes;
 
-  if (linhas.length === 0 || problemas.length > 0) {
-    return false;
+  if (linhas.length === 0) {
+    return 'Escolha um produto para começar a venda.';
   }
-  if (desconto < 0 || desconto > subtotal) {
-    return false;
+  if (problemas.length > 0) {
+    return 'Não há stock para o que está no carrinho.';
+  }
+  if (desconto < 0) {
+    return 'O desconto não pode ser negativo.';
+  }
+  if (desconto > subtotal) {
+    return 'O desconto não pode ser maior do que o subtotal.';
   }
   if (formaPagamento === 'dinheiro' && valorRecebido < total) {
-    return false;
+    return valorRecebido === 0
+      ? 'Escreva o valor recebido para saber o troco.'
+      : `Faltam ${formatMT(total - valorRecebido)}.`;
   }
-  return true;
+  return null;
+}
+
+/** A venda pode ser confirmada? */
+export function podeConfirmar(opcoes: Parameters<typeof faltaParaConfirmar>[0]): boolean {
+  return faltaParaConfirmar(opcoes) === null;
 }

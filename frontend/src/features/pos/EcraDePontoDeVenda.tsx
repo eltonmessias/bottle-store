@@ -11,7 +11,7 @@ import type { Venda } from '../../types/dominio';
 import { useProdutos } from '../products/useProdutos';
 import { totalDaLinha } from './calculos';
 import { Carrinho } from './Carrinho';
-import { FechoDaVenda, PainelDePagamento } from './PainelDePagamento';
+import { FechoDaVenda } from './PainelDePagamento';
 import { ProcuraDeProdutos } from './ProcuraDeProdutos';
 import { Recibo } from './Recibo';
 import { chaveDaLinha, useCarrinho } from './useCarrinho';
@@ -114,8 +114,6 @@ export function EcraDePontoDeVenda() {
             {stockInsuficienteNoServidor && ' Entretanto o stock mudou — confirme as quantidades.'}
           </Aviso>
         )}
-
-        {!carrinho.vazio && <PainelDePagamento carrinho={carrinho} />}
       </div>
 
       <div className="venda__fecho">

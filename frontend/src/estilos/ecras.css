@@ -358,13 +358,39 @@
   gap: var(--e-3);
 }
 
+/* A forma de pagamento e o valor recebido cabem lado a lado, e cada linha
+   poupada aqui é altura que volta para o carrinho. */
+.fecho__campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--e-3);
+  align-items: end;
+}
+
+/* O que é raro ou desfaz, em letra pequena e fora do caminho. */
+.fecho__secundario {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-2);
+}
+
+/* O que falta para confirmar, por baixo do botão que está à espera disso. */
+.fecho__falta {
+  color: var(--texto-medio);
+  font-size: var(--t-sm);
+  text-align: center;
+}
+
 /*
  * Onde a altura é contada — a folha no telemóvel, o painel no computador — as
  * linhas rolam e o fecho fica preso em baixo.
  */
 .modal--folha .venda,
 .balcao__venda .venda {
-  grid-template-rows: minmax(0, 1fr) auto;
+  /* Nunca menos do que duas linhas de carrinho: meia linha lê-se como avaria. */
+  grid-template-rows: minmax(9rem, 1fr) auto;
   height: 100%;
 }
 

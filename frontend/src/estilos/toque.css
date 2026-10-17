@@ -104,6 +104,17 @@
   }
 }
 
+/* No telemóvel o fecho da venda aperta-se, para sobrar altura ao carrinho. */
+@media (max-width: 47.999rem) {
+  .fecho {
+    gap: var(--e-2);
+  }
+
+  .fecho .totais {
+    padding: var(--e-3);
+  }
+}
+
 /* Telemóvel pequeno: dois filtros por linha, em vez de um campo esmagado. */
 @media (max-width: 30rem) {
   /* Numa tabela que continua tabela (duas colunas), o espaço é para o texto. */

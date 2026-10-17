@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useReducer, useState } from 'react';
 import type { FormaPagamento, NivelDeVenda, Produto, VendaParaGravar } from '../../types/dominio';
 import {
-  podeConfirmar,
+  faltaParaConfirmar,
   problemasDeStock,
   subtotalDe,
   totalDaVenda,
@@ -98,6 +98,8 @@ export interface Carrinho {
   totalDeArtigos: number;
   problemas: ProblemaDeStock[];
   prontoAConfirmar: boolean;
+  /** O que falta para se poder confirmar, ou `null` se não falta nada. */
+  faltaParaConfirmar: string | null;
   vazio: boolean;
 
   adicionar: (produto: Produto, nivel: NivelDeVenda, quantidade?: number) => void;
@@ -131,6 +133,20 @@ export function useCarrinho(stockPorProduto: Map<string, number> = new Map()): C
   const problemas = useMemo(
     () => problemasDeStock(linhas, stockPorProduto),
     [linhas, stockPorProduto],
+  );
+
+  const falta = useMemo(
+    () =>
+      faltaParaConfirmar({
+        linhas,
+        desconto,
+        subtotal,
+        total,
+        formaPagamento,
+        valorRecebido,
+        problemas,
+      }),
+    [linhas, desconto, subtotal, total, formaPagamento, valorRecebido, problemas],
   );
 
   const adicionar = useCallback(
@@ -187,15 +203,8 @@ export function useCarrinho(stockPorProduto: Map<string, number> = new Map()): C
     troco,
     totalDeArtigos: linhas.reduce((soma, linha) => soma + linha.quantidade, 0),
     problemas,
-    prontoAConfirmar: podeConfirmar({
-      linhas,
-      desconto,
-      subtotal,
-      total,
-      formaPagamento,
-      valorRecebido,
-      problemas,
-    }),
+    prontoAConfirmar: falta === null,
+    faltaParaConfirmar: falta,
     vazio: linhas.length === 0,
     adicionar,
     mudarQuantidade,
