@@ -195,7 +195,7 @@ export function FormularioDeProduto({
         ))}
       </datalist>
 
-      <fieldset className="niveis-campos">
+      <fieldset className="formulario__seccao">
         <legend className="campo__etiqueta">Níveis de venda (1 a 3)</legend>
 
         {fields.map((campo, posicao) => (

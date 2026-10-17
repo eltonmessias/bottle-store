@@ -371,6 +371,10 @@
   max-width: 24rem;
 }
 
+.recibo__titulo {
+  font-size: var(--t-xl);
+}
+
 .recibo__data {
   font-size: var(--t-sm);
   color: var(--texto-suave);
@@ -504,9 +508,16 @@
 
 /* -------------------------------------------------- catálogo de produtos */
 
+/*
+ * Cartões em grelha: um por linha no telemóvel, e tantos quantos couberem num
+ * ecrã largo. Um catálogo de cinquenta produtos numa coluna só obriga a
+ * percorrer o ecrã inteiro para ver o que já se sabia que estava lá.
+ */
 .lista-produtos {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr));
   gap: var(--e-3);
+  align-items: start;
 }
 
 .produto-item {
@@ -531,34 +542,48 @@
   font-weight: var(--peso-forte);
 }
 
+/* A categoria diz-se em voz baixa: é arrumação, não é o produto. */
+.produto-item__categoria {
+  margin-top: calc(var(--e-2) * -1);
+  color: var(--texto-suave);
+  font-size: var(--t-xs);
+}
+
+/*
+ * Um nível por linha: o nome e o preço de venda em cima, o que isso quer
+ * dizer por baixo. Num telemóvel tudo numa linha só dava uma frase corrida
+ * onde ninguém encontra o preço.
+ */
 .niveis-lista {
   display: grid;
-  gap: var(--e-1);
+  gap: var(--e-2);
   padding: var(--e-3);
   border-radius: var(--r-md);
   background: var(--superficie-alt);
 }
 
 .niveis-lista__item {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: var(--e-2) var(--e-3);
+  gap: 0 var(--e-3);
   font-size: var(--t-sm);
 }
 
 .niveis-lista__nome {
-  min-width: 5rem;
-  font-weight: var(--peso-medio);
+  font-weight: var(--peso-forte);
 }
 
 .niveis-lista__preco {
   font-variant-numeric: tabular-nums;
   font-weight: var(--peso-forte);
+  white-space: nowrap;
 }
 
 .niveis-lista__detalhe {
+  grid-column: 1 / -1;
   color: var(--texto-suave);
+  font-size: var(--t-xs);
 }
 
 .produto-item__acoes {

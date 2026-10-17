@@ -703,6 +703,26 @@
   overflow-y: auto;
 }
 
+/*
+ * Um nível de venda a ser editado: os quatro campos lado a lado enquanto
+ * couberem, e o que é do conjunto — remover, erro — em linha própria.
+ */
+.nivel-campo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: var(--e-3);
+  padding: var(--e-3);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--r-md);
+}
+
+.nivel-campo > .botao,
+.nivel-campo > .campo__erro {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
 /* ------------------------------------------------------------ formulários */
 
 .formulario {
@@ -845,6 +865,11 @@
   border-top: 1px solid var(--borda);
   font-size: var(--t-sm);
   color: var(--texto-suave);
+}
+
+/* "1–25 de 64": onde se está dentro do todo. */
+.paginacao__contagem {
+  font-variant-numeric: tabular-nums;
 }
 
 .paginacao__botoes {

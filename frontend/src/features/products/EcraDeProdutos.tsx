@@ -7,7 +7,7 @@ import { Vazio } from '../../components/Vazio';
 import { Modal } from '../../components/Modal';
 import { mensagemDoErro } from '../../lib/api';
 import { formatMT, formatarQuantidade } from '../../lib/moeda';
-import { formatarPorNiveis } from '../../lib/niveis';
+import { formatarPorNiveis, plural } from '../../lib/niveis';
 import type { Produto } from '../../types/dominio';
 import { useEDono } from '../auth/useSessao';
 import { FormularioDeCategoria } from './FormularioDeCategoria';
@@ -52,7 +52,7 @@ export function EcraDeProdutos() {
   const fechar = () => setJanela({ tipo: 'fechada' });
 
   return (
-    <section className="produtos">
+    <section>
       <CabecalhoDePagina
         titulo="Produtos"
         subtitulo="Catálogo, níveis de venda e entradas de mercadoria."
@@ -141,29 +141,32 @@ export function EcraDeProdutos() {
               </h2>
               <span
                 className={produto.abaixoDoMinimo ? 'etiqueta etiqueta--alerta' : 'etiqueta'}
-                title={`${formatarQuantidade(produto.stockAtual)} ${produto.unidadeBase} em stock`}
+                title={`${formatarQuantidade(produto.stockAtual)} ${plural(produto.unidadeBase, produto.stockAtual)} em stock`}
               >
                 {formatarPorNiveis(produto.stockAtual, produto)}
                 {produto.abaixoDoMinimo && ' · stock baixo'}
               </span>
             </div>
 
-            {produto.categoriaNome && <p className="etiqueta">{produto.categoriaNome}</p>}
+            {produto.categoriaNome && (
+              <p className="produto-item__categoria">{produto.categoriaNome}</p>
+            )}
 
-            <ul className="niveis">
+            <ul className="niveis-lista">
               {produto.niveis.map((nivel) => (
-                <li key={nivel.id} className="niveis__item">
-                  <span className="niveis__nome">{nivel.nome}</span>
-                  <span className="niveis__preco">{formatMT(nivel.precoVenda)}</span>
-                  <span className="niveis__fator">
-                    compra {formatMT(nivel.precoCompra)} · = {formatarQuantidade(nivel.fatorBase)}{' '}
-                    {produto.unidadeBase}
+                <li key={nivel.id} className="niveis-lista__item">
+                  <span className="niveis-lista__nome">{nivel.nome}</span>
+                  <span className="niveis-lista__preco">{formatMT(nivel.precoVenda)}</span>
+                  <span className="niveis-lista__detalhe">
+                    = {formatarQuantidade(nivel.fatorBase)}{' '}
+                    {plural(produto.unidadeBase, nivel.fatorBase)} · compra{' '}
+                    {formatMT(nivel.precoCompra)}
                   </span>
                 </li>
               ))}
             </ul>
 
-            <div className="lista__acoes">
+            <div className="produto-item__acoes">
               <button
                 type="button"
                 className="botao botao--pequeno"
@@ -183,7 +186,13 @@ export function EcraDeProdutos() {
                   {produto.ativo && (
                     <button
                       type="button"
-                      className="botao botao--perigo botao--pequeno"
+                      /*
+                       * Discreto, e não vermelho: repetido em cada cartão, o
+                       * vermelho deixava de querer dizer alguma coisa. O peso
+                       * da decisão está na confirmação, que diz o que
+                       * acontece ao produto.
+                       */
+                      className="botao botao--discreto botao--pequeno"
                       disabled={desativar.isPending}
                       onClick={() => {
                         if (

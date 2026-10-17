@@ -25,7 +25,7 @@ export function EcraDeUtilizadores() {
   const utilizadores = data?.conteudo ?? [];
 
   return (
-    <section className="produtos">
+    <section>
       <CabecalhoDePagina
         titulo="Utilizadores"
         subtitulo="Quem entra nesta loja e com que papel."

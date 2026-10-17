@@ -38,6 +38,9 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // Sem isto o Vitest devolve CSS vazio, e o teste que confere as classes
+    // do sistema de desenho contra a folha de estilo não via nada.
+    css: true,
     globals: true,
     setupFiles: ['./src/testes/configuracao.ts'],
     include: ['src/**/*.test.{ts,tsx}'],

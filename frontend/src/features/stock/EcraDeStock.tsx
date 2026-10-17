@@ -51,7 +51,7 @@ export function EcraDeStock() {
       : undefined;
 
   return (
-    <section className="produtos">
+    <section>
       <CabecalhoDePagina
         titulo="Stock"
         subtitulo="Calculado a partir dos movimentos — nunca editado à mão."

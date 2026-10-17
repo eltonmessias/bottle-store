@@ -29,7 +29,7 @@ export function RotaProtegida({
 
   if (apenasDono && !perfil.dono) {
     return (
-      <main className="pagina">
+      <main className="conteudo">
         <div className="cartao">
           <h1>Sem acesso</h1>
           <p>Esta área é só do dono da loja.</p>
