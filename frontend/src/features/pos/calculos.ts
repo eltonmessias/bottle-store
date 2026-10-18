@@ -125,8 +125,10 @@ export function faltaParaConfirmar(opcoes: {
   formaPagamento: FormaPagamento;
   valorRecebido: number;
   problemas: ProblemaDeStock[];
+  clienteId: string | null;
 }): string | null {
   const { linhas, desconto, subtotal, total, formaPagamento, valorRecebido, problemas } = opcoes;
+  const { clienteId } = opcoes;
 
   if (linhas.length === 0) {
     return 'Escolha um produto para começar a venda.';
@@ -139,6 +141,11 @@ export function faltaParaConfirmar(opcoes: {
   }
   if (desconto > subtotal) {
     return 'O desconto não pode ser maior do que o subtotal.';
+  }
+  if (formaPagamento === 'fiado' && !clienteId) {
+    // Fiar sem dizer a quem não é dívida de ninguém: é mercadoria que sai
+    // e nunca mais aparece.
+    return 'Escolha o cliente que fica a dever.';
   }
   if (formaPagamento === 'dinheiro' && valorRecebido < total) {
     return valorRecebido === 0

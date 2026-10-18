@@ -44,6 +44,7 @@ const NAVEGACAO: Entrada[] = [
   },
   { para: '/stock', nome: 'Stock', Icone: IconeStock, noTelemovel: true, permissao: 'stock' },
   { para: '/clientes', nome: 'Clientes', Icone: IconeUtilizadores, permissao: 'clientes' },
+  { para: '/fiado', nome: 'Fiado', Icone: IconeRecibo, permissao: 'fiado' },
   { para: '/relatorios', nome: 'Relatórios', Icone: IconeRelatorio, permissao: 'relatorios' },
   {
     para: '/utilizadores',

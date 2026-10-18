@@ -7,6 +7,7 @@ const NOMES: Record<Venda['formaPagamento'], string> = {
   mpesa: 'M-Pesa',
   emola: 'e-Mola',
   cartao: 'Cartão',
+  fiado: 'Fiado',
 };
 
 /**

@@ -146,6 +146,9 @@ São três papéis:
 | Ver stock e histórico de vendas | ✓ | ✓ | ✗ |
 | Ver clientes | ✓ | ✓ | ✓ |
 | Criar e editar clientes | ✓ | ✓ | ✗ |
+| Vender fiado | ✓ | ✓ | ✓ |
+| Receber de uma dívida | ✓ | ✓ | ✓ |
+| Ver todas as dívidas da loja | ✓ | ✓ | ✗ |
 | Registar entradas e ajustes de stock | ✓ | ✓ | ✗ |
 | Criar, editar e desativar produtos; criar categorias | ✓ | ✓ | ✗ |
 | Cancelar vendas | ✓ | ✓ | ✗ |
@@ -176,6 +179,25 @@ outra vez, e a loja nunca fica sem um dono que entre.
 Apagar a conta em *Authentication → Users* é outra coisa: tira a forma de iniciar sessão,
 mas não mexe no perfil, porque são duas bases diferentes e não há chave estrangeira entre
 elas. Convém fazer as duas: retirar o acesso aqui e apagar a conta lá.
+
+### Fiado
+
+Três decisões da loja, e o resto segue delas:
+
+1. **Qualquer pessoa ao balcão pode fiar**, incluindo o caixa.
+2. **Não há limite de dívida.** Cresce, e vê-se no ecrã de Fiado.
+3. **A venda fiada só conta na receita e no lucro quando o cliente paga**, e no dia em que
+   paga. Um pagamento parcial conta a parte proporcional: metade paga, metade da receita e
+   metade do lucro.
+
+A (3) é a que mexe mais. O relatório diário deixou de contar as vendas fiadas no dia em que
+se venderam e passou a contar os **recebimentos** no dia em que entraram; as vendas pagas na
+altura continuam como estavam. É o que faz a caixa bater certo com o relatório, e é o preço
+de bater certo: a mercadoria pode sair num mês e o lucro aparecer noutro.
+
+A dívida nunca é uma coluna — é o total da venda menos a soma dos recebimentos, pela mesma
+razão do stock. Um recebimento não se apaga nem se edita; se foi mal registado, regista-se o
+contrário. Cancelar a venda faz a dívida desaparecer, porque a mercadoria voltou.
 
 ### Offline e sincronização
 
@@ -290,6 +312,7 @@ manter a coerência quando se acrescentam ecrãs. A rota não existe na build de
 | Produtos | Dono, Gerente | Catálogo, níveis e preços; criar, editar, desativar, reativar e dar entrada |
 | Stock | Dono, Gerente | Stock com alerta de mínimo, entrada e o ledger de cada produto |
 | Clientes | Dono, Gerente | Quem compra na loja; o caixa lê a lista, não a muda |
+| Fiado | Dono, Gerente | Quem deve, há quanto tempo, e registar o que vai pagando |
 | Relatórios | Dono | Receita, lucro, mais vendidos, valor do stock, export CSV |
 | Utilizadores | Dono | Dar acesso pelo id do Supabase e mudar papéis |
 | Por enviar | Todos | O que ficou no dispositivo; enviar agora e descartar recusadas |

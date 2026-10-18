@@ -690,6 +690,38 @@
   gap: var(--e-2);
 }
 
+/* ------------------------------------------------------------------- fiado */
+
+/** Uma venda fiada dentro da ficha do cliente. */
+.fiado-venda {
+  display: grid;
+  gap: var(--e-2);
+  justify-items: start;
+  padding: var(--e-3) 0;
+  border-bottom: 1px solid var(--borda);
+}
+
+.fiado-venda:last-of-type {
+  border-bottom: 0;
+}
+
+.fiado-venda__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--e-2);
+  width: 100%;
+}
+
+/* O que já foi pagando: em voz baixa, por ser histórico. */
+.fiado-venda__recebimentos {
+  display: grid;
+  gap: 2px;
+  color: var(--texto-suave);
+  font-size: var(--t-xs);
+}
+
 /* --------------------------------------------------------------- impressão */
 
 /* Só no papel: ver .marca-impressa no @media print lá em baixo. */

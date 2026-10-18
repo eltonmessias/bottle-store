@@ -91,6 +91,8 @@ export interface Carrinho {
   desconto: number;
   formaPagamento: FormaPagamento;
   valorRecebido: number;
+  /** Quem fica a dever, quando a venda é fiada. */
+  clienteId: string | null;
 
   subtotal: number;
   total: number;
@@ -109,6 +111,7 @@ export interface Carrinho {
   definirDesconto: (valor: number) => void;
   definirFormaPagamento: (forma: FormaPagamento) => void;
   definirValorRecebido: (valor: number) => void;
+  definirCliente: (id: string | null) => void;
 
   /** Converte o carrinho no corpo do pedido, com o id gerado no cliente. */
   paraPedido: (id: string) => VendaParaGravar;
@@ -123,6 +126,7 @@ export function useCarrinho(stockPorProduto: Map<string, number> = new Map()): C
   const [desconto, setDesconto] = useState(0);
   const [formaPagamento, setFormaPagamento] = useState<FormaPagamento>('dinheiro');
   const [valorRecebido, setValorRecebido] = useState(0);
+  const [clienteId, setClienteId] = useState<string | null>(null);
 
   const subtotal = useMemo(() => subtotalDe(linhas), [linhas]);
   const total = useMemo(() => totalDaVenda(subtotal, desconto), [subtotal, desconto]);
@@ -145,8 +149,9 @@ export function useCarrinho(stockPorProduto: Map<string, number> = new Map()): C
         formaPagamento,
         valorRecebido,
         problemas,
+        clienteId,
       }),
-    [linhas, desconto, subtotal, total, formaPagamento, valorRecebido, problemas],
+    [linhas, desconto, subtotal, total, formaPagamento, valorRecebido, problemas, clienteId],
   );
 
   const adicionar = useCallback(
@@ -189,8 +194,9 @@ export function useCarrinho(stockPorProduto: Map<string, number> = new Map()): C
       desconto,
       formaPagamento,
       valorRecebido: formaPagamento === 'dinheiro' ? valorRecebido : null,
+      clienteId: formaPagamento === 'fiado' ? clienteId : null,
     }),
-    [linhas, desconto, formaPagamento, valorRecebido],
+    [linhas, desconto, formaPagamento, valorRecebido, clienteId],
   );
 
   return {
@@ -198,6 +204,7 @@ export function useCarrinho(stockPorProduto: Map<string, number> = new Map()): C
     desconto,
     formaPagamento,
     valorRecebido,
+    clienteId,
     subtotal,
     total,
     troco,
@@ -213,6 +220,7 @@ export function useCarrinho(stockPorProduto: Map<string, number> = new Map()): C
     definirDesconto: setDesconto,
     definirFormaPagamento,
     definirValorRecebido: setValorRecebido,
+    definirCliente: setClienteId,
     paraPedido,
   };
 }

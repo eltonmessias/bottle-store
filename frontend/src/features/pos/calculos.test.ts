@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   arredondar,
+  faltaParaConfirmar,
   podeConfirmar,
   problemasDeStock,
   subtotalDe,
@@ -148,6 +149,7 @@ describe('podeConfirmar', () => {
     formaPagamento: 'mpesa' as const,
     valorRecebido: 0,
     problemas: [],
+    clienteId: null,
   };
 
   it('aceita uma venda bem preenchida', () => {
@@ -182,5 +184,15 @@ describe('podeConfirmar', () => {
 
   it('em dinheiro, aceita o valor exato', () => {
     expect(podeConfirmar({ ...base, formaPagamento: 'dinheiro', valorRecebido: 8000 })).toBe(true);
+  });
+
+  it('recusa fiar sem dizer a quem', () => {
+    // Fiar sem cliente é mercadoria que sai e nunca mais aparece.
+    expect(podeConfirmar({ ...base, formaPagamento: 'fiado' })).toBe(false);
+    expect(faltaParaConfirmar({ ...base, formaPagamento: 'fiado' })).toMatch(/Escolha o cliente/);
+  });
+
+  it('aceita o fiado com cliente, sem pedir dinheiro nenhum', () => {
+    expect(podeConfirmar({ ...base, formaPagamento: 'fiado', clienteId: 'alberto' })).toBe(true);
   });
 });

@@ -222,6 +222,8 @@ describe('useCarrinho', () => {
       desconto: 100,
       formaPagamento: 'dinheiro',
       valorRecebido: 20000,
+      // Só o fiado leva cliente: numa venda a pronto ninguém fica a dever.
+      clienteId: null,
     });
   });
 
@@ -231,5 +233,43 @@ describe('useCarrinho', () => {
     act(() => result.current.definirFormaPagamento('emola'));
 
     expect(result.current.paraPedido('venda-2').valorRecebido).toBeNull();
+  });
+
+  // ----------------------------------------------------------------- fiado
+
+  it('o fiado leva o cliente e não leva dinheiro', () => {
+    const { result } = comStock();
+    act(() => result.current.adicionar(CIGARROS, CAIXA));
+    act(() => {
+      result.current.definirFormaPagamento('fiado');
+      result.current.definirCliente('alberto');
+    });
+
+    const pedido = result.current.paraPedido('venda-2');
+
+    expect(pedido.clienteId).toBe('alberto');
+    expect(pedido.valorRecebido).toBeNull();
+    expect(result.current.troco).toBe(0);
+    expect(result.current.prontoAConfirmar).toBe(true);
+  });
+
+  it('fiar sem cliente não se confirma, e diz porquê', () => {
+    const { result } = comStock();
+    act(() => result.current.adicionar(CIGARROS, CAIXA));
+    act(() => result.current.definirFormaPagamento('fiado'));
+
+    expect(result.current.prontoAConfirmar).toBe(false);
+    expect(result.current.faltaParaConfirmar).toMatch(/Escolha o cliente/);
+  });
+
+  it('o cliente só vai no pedido quando a venda é fiada', () => {
+    const { result } = comStock();
+    act(() => result.current.adicionar(CIGARROS, CAIXA));
+    act(() => {
+      result.current.definirCliente('alberto');
+      result.current.definirFormaPagamento('mpesa');
+    });
+
+    expect(result.current.paraPedido('venda-3').clienteId).toBeNull();
   });
 });

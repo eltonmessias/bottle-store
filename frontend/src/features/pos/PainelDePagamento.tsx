@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { formatMT, paraNumero } from '../../lib/moeda';
 import { useEcraEstreito } from '../../lib/useEcraEstreito';
+import { useClientes } from '../customers/useClientes';
 import type { FormaPagamento } from '../../types/dominio';
 import type { Carrinho as EstadoDoCarrinho } from './useCarrinho';
 
@@ -10,6 +11,7 @@ const FORMAS: { valor: FormaPagamento; nome: string }[] = [
   { valor: 'mpesa', nome: 'M-Pesa' },
   { valor: 'emola', nome: 'e-Mola' },
   { valor: 'cartao', nome: 'Cartão' },
+  { valor: 'fiado', nome: 'Fiado' },
 ];
 
 /**
@@ -64,6 +66,46 @@ function EscolhaDaForma({ carrinho }: { carrinho: EstadoDoCarrinho }) {
         ))}
       </div>
     </fieldset>
+  );
+}
+
+/**
+ * Quem fica a dever.
+ *
+ * Só aparece no fiado, e sem ele a venda não se confirma: fiar sem dizer a
+ * quem é mercadoria que sai e nunca mais aparece.
+ */
+function EscolhaDoCliente({ carrinho }: { carrinho: EstadoDoCarrinho }) {
+  const id = useId();
+  const { data, isPending } = useClientes();
+  const clientes = data?.conteudo ?? [];
+
+  return (
+    <div className="campo">
+      <label className="campo__etiqueta" htmlFor={id}>
+        Fica a dever
+      </label>
+      <select
+        id={id}
+        value={carrinho.clienteId ?? ''}
+        aria-invalid={!carrinho.clienteId}
+        onChange={(evento) => carrinho.definirCliente(evento.target.value || null)}
+      >
+        <option value="" disabled>
+          {isPending ? 'A carregar…' : 'Escolha o cliente'}
+        </option>
+        {clientes.map((cliente) => (
+          <option key={cliente.id} value={cliente.id}>
+            {cliente.nome}
+          </option>
+        ))}
+      </select>
+      {!isPending && clientes.length === 0 && (
+        <span className="campo__dica">
+          Ainda não há clientes. Registe-os em Clientes para poder fiar.
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -142,6 +184,8 @@ export function FechoDaVenda({
       {!carrinho.vazio && (
         <div className="fecho__campos">
           <EscolhaDaForma carrinho={carrinho} />
+
+          {carrinho.formaPagamento === 'fiado' && <EscolhaDoCliente carrinho={carrinho} />}
 
           {carrinho.formaPagamento === 'dinheiro' && (
             <div className="campo">

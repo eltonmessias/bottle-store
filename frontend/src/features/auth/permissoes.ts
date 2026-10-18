@@ -19,6 +19,8 @@ export type Permissao =
   | 'stock'
   /** Quem compra na loja. */
   | 'clientes'
+  /** Dívidas por receber e os recebimentos. */
+  | 'fiado'
   /** Receita, lucro e exportações. */
   | 'relatorios'
   /** Quem tem acesso à loja e com que papel. */
@@ -32,6 +34,7 @@ const DO_BALCAO: Permissao[] = [
   'catalogo',
   'stock',
   'clientes',
+  'fiado',
   'cancelarVenda',
 ];
 

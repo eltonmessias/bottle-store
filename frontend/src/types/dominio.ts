@@ -7,7 +7,11 @@
 
 export type Papel = 'dono' | 'gerente' | 'caixa';
 
-export type FormaPagamento = 'dinheiro' | 'mpesa' | 'emola' | 'cartao';
+/** 'fiado' é levar agora e pagar depois: a venda fica, o dinheiro é que não. */
+export type FormaPagamento = 'dinheiro' | 'mpesa' | 'emola' | 'cartao' | 'fiado';
+
+/** O que se pode usar para pagar uma dívida — fiado não paga fiado. */
+export type FormaDeRecebimento = Exclude<FormaPagamento, 'fiado'>;
 
 export type EstadoVenda = 'ativa' | 'cancelada';
 
@@ -114,6 +118,8 @@ export interface Venda {
   total: number;
   formaPagamento: FormaPagamento;
   formaPagamentoNome: string;
+  clienteId?: string | null;
+  clienteNome?: string | null;
   valorRecebido: number | null;
   troco: number;
   estado: EstadoVenda;
@@ -218,6 +224,39 @@ export interface VendaParaGravar {
   desconto: number;
   formaPagamento: FormaPagamento;
   valorRecebido?: number | null;
+  /** Quem fica a dever. Obrigatório no fiado. */
+  clienteId?: string | null;
+}
+
+/** Uma venda fiada e o que dela já se recebeu. */
+export interface VendaFiada {
+  vendaId: string;
+  vendidaEm: string;
+  total: number;
+  recebido: number;
+  emDivida: number;
+  recebimentos: Recebimento[];
+}
+
+export interface Recebimento {
+  id: string;
+  vendaId: string;
+  valor: number;
+  formaPagamento: FormaDeRecebimento;
+  formaPagamentoNome: string;
+  nota: string | null;
+  criadoPor: string | null;
+  criadoEm: string;
+}
+
+/** Quanto um cliente deve, ao todo. */
+export interface DividaDoCliente {
+  clienteId: string;
+  nome: string;
+  telefone: string | null;
+  emDivida: number;
+  vendas: number;
+  maisAntiga: string;
 }
 
 /** Os números do período inteiro, não os da página que está no ecrã. */
