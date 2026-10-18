@@ -4,6 +4,7 @@ import com.bottlestore.auth.UtilizadorAtual;
 import com.bottlestore.common.Datas;
 import com.bottlestore.common.PaginaResposta;
 import com.bottlestore.sale.dto.VendaPedido;
+import com.bottlestore.sale.dto.ResumoDeVendas;
 import com.bottlestore.sale.dto.VendaResposta;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
@@ -59,6 +60,21 @@ public class VendaController {
         OffsetDateTime fim = Datas.fimDoDia(ultimoDia);
 
         return PaginaResposta.de(servico.listar(inicio, fim, estado, paginacao));
+    }
+
+    /** Os numeros do periodo inteiro, para o ecra nao somar so a pagina. */
+    @GetMapping("/summary")
+    @PreAuthorize("hasAnyRole('DONO', 'GERENTE')")
+    public ResumoDeVendas resumo(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate de,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate ate) {
+
+        LocalDate primeiroDia = de == null ? Datas.hoje() : de;
+        LocalDate ultimoDia = ate == null ? primeiroDia : ate;
+
+        return servico.resumo(Datas.inicioDoDia(primeiroDia), Datas.fimDoDia(ultimoDia));
     }
 
     @GetMapping("/{id}")

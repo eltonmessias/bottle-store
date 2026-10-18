@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { pedir } from '../../lib/api';
-import type { EstadoVenda, Pagina, Venda } from '../../types/dominio';
+import type { EstadoVenda, Pagina, ResumoDeVendas, Venda } from '../../types/dominio';
 import { chavesDeProdutos } from '../products/useProdutos';
 
 export interface FiltrosDeVendas {
@@ -46,5 +46,22 @@ export function useCancelarVenda() {
       void cache.invalidateQueries({ queryKey: ['stock'] });
       void cache.invalidateQueries({ queryKey: ['relatorios'] });
     },
+  });
+}
+
+/**
+ * Os números do período inteiro.
+ *
+ * O ecrã somava o que tinha à mão — as vinte vendas da página — e um
+ * total que muda ao carregar em "Seguinte" não serve para fechar a caixa
+ * ao fim do dia.
+ */
+export function useResumoDeVendas(periodo: { de: string; ate: string }) {
+  return useQuery({
+    queryKey: ['vendas', 'resumo', periodo],
+    queryFn: () =>
+      pedir<ResumoDeVendas>('/sales/summary', {
+        parametros: { de: periodo.de, ate: periodo.ate },
+      }),
   });
 }

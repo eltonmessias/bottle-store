@@ -219,3 +219,11 @@ export interface VendaParaGravar {
   formaPagamento: FormaPagamento;
   valorRecebido?: number | null;
 }
+
+/** Os números do período inteiro, não os da página que está no ecrã. */
+export interface ResumoDeVendas {
+  vendas: number;
+  recebido: number;
+  vendaMedia: number;
+  canceladas: number;
+}

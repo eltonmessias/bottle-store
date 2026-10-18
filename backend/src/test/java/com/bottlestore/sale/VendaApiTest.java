@@ -388,4 +388,75 @@ class VendaApiTest extends TesteApiBase {
             mvc.perform(get("/api/sales")).andExpect(jsonPath("$.total").value(2));
         }
     }
+
+    // -------------------------------------------------------------- resumo
+
+    @Nested
+    @DisplayName("resumo do período")
+    class Resumo {
+
+        /** Regista uma venda de uma unidade (50 MT) e devolve o id. */
+        private String venderUmaUnidade() throws Exception {
+            String id = UUID.randomUUID().toString();
+            mvc.perform(post("/api/sales")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(pedidoDeVenda(id, linha(unidadeId, "1"), "0",
+                                    "dinheiro", "50")))
+                    .andExpect(status().isCreated());
+            return id;
+        }
+
+        @Test
+        @DisplayName("conta o período inteiro, não só a página que se está a ver")
+        void contaOPeriodoInteiro() throws Exception {
+            venderUmaUnidade();
+            venderUmaUnidade();
+            venderUmaUnidade();
+
+            mvc.perform(get("/api/sales/summary"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.vendas").value(3))
+                    .andExpect(jsonPath("$.recebido").value(150.00))
+                    .andExpect(jsonPath("$.vendaMedia").value(50.00))
+                    .andExpect(jsonPath("$.canceladas").value(0));
+        }
+
+        @Test
+        @DisplayName("a venda cancelada sai do recebido e conta à parte")
+        void canceladaSaiDoRecebido() throws Exception {
+            venderUmaUnidade();
+            String cancelada = venderUmaUnidade();
+            mvc.perform(post("/api/sales/" + cancelada + "/cancel"))
+                    .andExpect(status().isOk());
+
+            mvc.perform(get("/api/sales/summary"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.vendas").value(1))
+                    .andExpect(jsonPath("$.recebido").value(50.00))
+                    .andExpect(jsonPath("$.canceladas").value(1));
+        }
+
+        @Test
+        @DisplayName("sem vendas, dá zeros em vez de rebentar")
+        void semVendas() throws Exception {
+            mvc.perform(get("/api/sales/summary"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.vendas").value(0))
+                    .andExpect(jsonPath("$.recebido").value(0))
+                    .andExpect(jsonPath("$.vendaMedia").value(0))
+                    .andExpect(jsonPath("$.canceladas").value(0));
+        }
+
+        @Test
+        @DisplayName("um período antigo não traz as vendas de hoje")
+        void outroPeriodo() throws Exception {
+            venderUmaUnidade();
+
+            mvc.perform(get("/api/sales/summary")
+                            .param("de", "2020-01-01").param("ate", "2020-01-31"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.vendas").value(0))
+                    .andExpect(jsonPath("$.recebido").value(0));
+        }
+    }
 }

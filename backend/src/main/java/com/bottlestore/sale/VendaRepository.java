@@ -1,5 +1,6 @@
 package com.bottlestore.sale;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -32,4 +33,29 @@ public interface VendaRepository extends JpaRepository<Venda, UUID> {
             @Param("ate") OffsetDateTime ate,
             @Param("estado") EstadoVenda estado,
             Pageable paginacao);
+
+    /**
+     * Quantas vendas e quanto deram, no periodo inteiro.
+     *
+     * <p>E uma conta de SQL de proposito: somar no Java obrigava a trazer
+     * todas as vendas do periodo so para as contar.
+     */
+    @Query("""
+            select count(v) as quantas, coalesce(sum(v.total), 0) as total
+            from Venda v
+            where v.criadoEm >= :de
+              and v.criadoEm < :ate
+              and v.estado = :estado
+            """)
+    ResumoCru resumo(
+            @Param("de") OffsetDateTime de,
+            @Param("ate") OffsetDateTime ate,
+            @Param("estado") EstadoVenda estado);
+
+    /** Projecao da conta acima. */
+    interface ResumoCru {
+        long getQuantas();
+
+        BigDecimal getTotal();
+    }
 }

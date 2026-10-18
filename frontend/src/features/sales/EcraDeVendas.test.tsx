@@ -60,6 +60,17 @@ function mostrar(vendas: Venda[] = [venda()], podeAnular = true) {
     if (caminho === '/sales') {
       return Promise.resolve(pagina(vendas));
     }
+    if (caminho === '/sales/summary') {
+      // O período inteiro, que não tem de bater certo com a página.
+      const ativas = vendas.filter((v) => v.estado === 'ativa');
+      const recebido = ativas.reduce((soma, v) => soma + v.total, 0);
+      return Promise.resolve({
+        vendas: ativas.length,
+        recebido,
+        vendaMedia: ativas.length > 0 ? recebido / ativas.length : 0,
+        canceladas: vendas.length - ativas.length,
+      });
+    }
     if (caminho.endsWith('/cancel')) {
       return Promise.resolve(venda({ estado: 'cancelada', lucro: 0 }));
     }
@@ -94,17 +105,27 @@ describe('Ecrã de vendas', () => {
     expect(within(linha).getByText('8 000,00 MT')).toBeInTheDocument();
   });
 
-  it('resume o período nos indicadores', async () => {
+  it('os indicadores são do período e vêm do backend, não da página', async () => {
     mostrar();
     await screen.findByRole('button', { name: 'Ver recibo' });
 
     const recebido = screen.getByText('Recebido', { selector: '.resumo__titulo' });
+    await waitFor(() =>
+      expect(
+        within(recebido.closest('div') as HTMLElement).getByText('8 000,00 MT'),
+      ).toBeInTheDocument(),
+    );
     expect(
-      within(recebido.closest('div') as HTMLElement).getByText('8 000,00 MT'),
+      within(recebido.closest('div') as HTMLElement).getByText(/no período/),
     ).toBeInTheDocument();
 
     const canceladas = screen.getByText('Canceladas', { selector: '.resumo__titulo' });
     expect(within(canceladas.closest('div') as HTMLElement).getByText('0')).toBeInTheDocument();
+
+    expect(pedir).toHaveBeenCalledWith(
+      '/sales/summary',
+      expect.objectContaining({ parametros: expect.objectContaining({ de: expect.any(String) }) }),
+    );
   });
 
   it('abre o recibo da venda', async () => {

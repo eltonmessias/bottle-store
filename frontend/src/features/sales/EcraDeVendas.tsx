@@ -11,7 +11,7 @@ import { formatMT } from '../../lib/moeda';
 import type { EstadoVenda, Venda } from '../../types/dominio';
 import { usePode } from '../auth/useSessao';
 import { Recibo } from '../pos/Recibo';
-import { useCancelarVenda, useVendas } from './useVendas';
+import { useCancelarVenda, useResumoDeVendas, useVendas } from './useVendas';
 
 const TAMANHO_DA_PAGINA = 25;
 
@@ -39,12 +39,9 @@ export function EcraDeVendas() {
     tamanho: TAMANHO_DA_PAGINA,
   });
   const cancelar = useCancelarVenda();
+  const resumo = useResumoDeVendas({ de, ate });
 
   const vendas = data?.conteudo ?? [];
-  const ativas = vendas.filter((venda) => venda.estado === 'ativa');
-  const recebido = ativas.reduce((soma, venda) => soma + venda.total, 0);
-  const canceladas = vendas.length - ativas.length;
-  const ticketMedio = ativas.length > 0 ? recebido / ativas.length : 0;
 
   /** Qualquer mudança de filtro volta à primeira página. */
   function mudarFiltro(aplicar: () => void) {
@@ -72,25 +69,33 @@ export function EcraDeVendas() {
         subtitulo="Histórico do período, recibos e cancelamentos."
       />
 
+      {/*
+       * Os números são do período inteiro e vêm do backend: somar as vinte
+       * vendas da página dava um total que mudava ao carregar em "Seguinte".
+       */}
       <div className="resumos">
         <div className="resumo">
           <span className="resumo__titulo">Vendas</span>
-          <strong className="resumo__valor">{data?.total ?? 0}</strong>
-          <span className="resumo__nota">no período escolhido</span>
+          <strong className="resumo__valor">{resumo.data?.vendas ?? '—'}</strong>
+          <span className="resumo__nota">ativas no período</span>
         </div>
         <div className="resumo resumo--destaque">
           <span className="resumo__titulo">Recebido</span>
-          <strong className="resumo__valor">{formatMT(recebido)}</strong>
-          <span className="resumo__nota">nesta página, só vendas ativas</span>
+          <strong className="resumo__valor">
+            {resumo.data ? formatMT(resumo.data.recebido) : '—'}
+          </strong>
+          <span className="resumo__nota">no período, só vendas ativas</span>
         </div>
         <div className="resumo">
           <span className="resumo__titulo">Venda média</span>
-          <strong className="resumo__valor">{formatMT(ticketMedio)}</strong>
+          <strong className="resumo__valor">
+            {resumo.data ? formatMT(resumo.data.vendaMedia) : '—'}
+          </strong>
           <span className="resumo__nota">por venda ativa</span>
         </div>
         <div className="resumo">
           <span className="resumo__titulo">Canceladas</span>
-          <strong className="resumo__valor">{canceladas}</strong>
+          <strong className="resumo__valor">{resumo.data?.canceladas ?? '—'}</strong>
           <span className="resumo__nota">stock já reposto</span>
         </div>
       </div>

@@ -9,6 +9,7 @@ import com.bottlestore.product.Produto;
 import com.bottlestore.product.ProdutoRepository;
 import com.bottlestore.sale.dto.ItemPedido;
 import com.bottlestore.sale.dto.VendaPedido;
+import com.bottlestore.sale.dto.ResumoDeVendas;
 import com.bottlestore.sale.dto.VendaResposta;
 import com.bottlestore.stock.StockService;
 import java.math.BigDecimal;
@@ -53,6 +54,24 @@ public class VendaService {
     }
 
     // ------------------------------------------------------------------ leitura
+
+    /**
+     * Os numeros do periodo inteiro: quantas vendas, quanto entrou, a
+     * media por venda e quantas foram canceladas.
+     */
+    @Transactional(readOnly = true)
+    public ResumoDeVendas resumo(OffsetDateTime de, OffsetDateTime ate) {
+        var ativas = vendas.resumo(de, ate, EstadoVenda.ATIVA);
+        var canceladas = vendas.resumo(de, ate, EstadoVenda.CANCELADA);
+
+        long quantas = ativas.getQuantas();
+        BigDecimal recebido = ativas.getTotal();
+        BigDecimal media = quantas == 0
+                ? BigDecimal.ZERO
+                : recebido.divide(BigDecimal.valueOf(quantas), 2, RoundingMode.HALF_UP);
+
+        return new ResumoDeVendas(quantas, recebido, media, canceladas.getQuantas());
+    }
 
     @Transactional(readOnly = true)
     public VendaResposta porId(UUID id) {
