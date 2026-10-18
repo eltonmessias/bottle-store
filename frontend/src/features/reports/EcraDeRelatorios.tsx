@@ -41,11 +41,26 @@ function diaCurto(dia: string): string {
 }
 
 /** Relatórios: receita, lucro, mais vendidos, valor do stock e CSV. */
+type Assunto = 'movimento' | 'produtos' | 'stock';
+
+const ASSUNTOS: { valor: Assunto; nome: string }[] = [
+  { valor: 'movimento', nome: 'O movimento' },
+  { valor: 'produtos', nome: 'Produtos' },
+  { valor: 'stock', nome: 'Valor do stock' },
+];
+
 export function EcraDeRelatorios() {
   const [periodo, setPeriodo] = useState<Periodo>('hoje');
   const [intervalo, setIntervalo] = useState<Intervalo>({ de: hoje(), ate: hoje() });
   const [erroDoCsv, setErroDoCsv] = useState<string | null>(null);
   const [aExportar, setAExportar] = useState(false);
+
+  /*
+   * Um assunto de cada vez. Os três viviam no mesmo ecrã com o mesmo peso,
+   * e o dono que abre isto de manhã para ver o que falta tinha de o
+   * procurar no meio do resto.
+   */
+  const [assunto, setAssunto] = useState<Assunto>('movimento');
 
   const diario = useRelatorioDiario(intervalo);
   const maisVendidos = useMaisVendidos(intervalo);
@@ -169,91 +184,93 @@ export function EcraDeRelatorios() {
         </div>
       </div>
 
-      {/* ---------------------------------------------------------- gráfico */}
+      <Segmentado etiqueta="Assunto" valor={assunto} opcoes={ASSUNTOS} aoMudar={setAssunto} />
 
-      <div className="painel seccao">
-        <div className="painel__cabecalho">
-          <div>
-            <h2 className="painel__titulo">Receita e lucro por dia</h2>
-            <p className="painel__legenda">
-              Os dois já sem descontos. Os números estão na tabela abaixo.
-            </p>
-          </div>
-        </div>
+      {assunto === 'movimento' && (
+        <>
+          <div className="painel seccao">
+            <div className="painel__cabecalho">
+              <div>
+                <h2 className="painel__titulo">Receita e lucro por dia</h2>
+                <p className="painel__legenda">
+                  Os dois já sem descontos. Os números estão na tabela abaixo.
+                </p>
+              </div>
+            </div>
 
-        <div className="painel__corpo">
-          {diario.isPending && <Carregando texto="A calcular…" />}
-          {!diario.isPending && pontos.length === 0 && (
-            <Vazio
-              titulo="Sem vendas neste período"
-              texto="Escolha outro intervalo ou registe uma venda no balcão."
-            />
-          )}
-          {pontos.length > 0 && (
-            <GraficoDeBarras
-              pontos={pontos}
-              nomePrimeiro="Receita"
-              nomeSegundo="Lucro"
-              titulo="Receita e lucro por dia"
-            />
-          )}
-        </div>
+            <div className="painel__corpo">
+              {diario.isPending && <Carregando texto="A calcular…" />}
+              {!diario.isPending && pontos.length === 0 && (
+                <Vazio
+                  titulo="Sem vendas neste período"
+                  texto="Escolha outro intervalo ou registe uma venda no balcão."
+                />
+              )}
+              {pontos.length > 0 && (
+                <GraficoDeBarras
+                  pontos={pontos}
+                  nomePrimeiro="Receita"
+                  nomeSegundo="Lucro"
+                  titulo="Receita e lucro por dia"
+                />
+              )}
+            </div>
 
-        {(diario.data?.dias.length ?? 0) > 0 && (
-          <div className="tabela-envolvente">
-            <table className="tabela tabela--numerica tabela--adaptavel">
-              <caption className="so-leitor">Receita e lucro, dia a dia</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Dia</th>
-                  <th scope="col">Vendas</th>
-                  <th scope="col">Receita</th>
-                  <th scope="col">Desconto</th>
-                  <th scope="col">Lucro</th>
-                </tr>
-              </thead>
-              <tbody>
-                {diario.data?.dias.map((dia) => (
-                  <tr key={dia.dia}>
-                    <th scope="row">{formatarDia(dia.dia)}</th>
-                    <td data-etiqueta="Vendas">{dia.vendas}</td>
-                    <td data-etiqueta="Receita">{formatMT(dia.receita)}</td>
-                    <td data-etiqueta="Desconto">{formatMT(dia.desconto)}</td>
-                    <td data-etiqueta="Lucro">{formatMT(dia.lucro)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* -------------------------------------- pagamentos e mais vendidos */}
-
-      <div className="grelha-dupla">
-        <div className="painel">
-          <div className="painel__cabecalho">
-            <h2 className="painel__titulo">Formas de pagamento</h2>
-          </div>
-          <div className="painel__corpo">
-            {receitaPorForma.length === 0 ? (
-              <Vazio titulo="Sem pagamentos no período" />
-            ) : (
-              <div className="proporcoes">
-                {receitaPorForma.map((forma) => (
-                  <BarraDeProporcao
-                    key={forma.formaPagamento}
-                    nome={forma.nome}
-                    valor={forma.receita}
-                    total={totalPorForma}
-                    nota={`${forma.vendas} venda${forma.vendas === 1 ? '' : 's'}`}
-                  />
-                ))}
+            {(diario.data?.dias.length ?? 0) > 0 && (
+              <div className="tabela-envolvente">
+                <table className="tabela tabela--numerica tabela--adaptavel">
+                  <caption className="so-leitor">Receita e lucro, dia a dia</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Dia</th>
+                      <th scope="col">Vendas</th>
+                      <th scope="col">Receita</th>
+                      <th scope="col">Desconto</th>
+                      <th scope="col">Lucro</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {diario.data?.dias.map((dia) => (
+                      <tr key={dia.dia}>
+                        <th scope="row">{formatarDia(dia.dia)}</th>
+                        <td data-etiqueta="Vendas">{dia.vendas}</td>
+                        <td data-etiqueta="Receita">{formatMT(dia.receita)}</td>
+                        <td data-etiqueta="Desconto">{formatMT(dia.desconto)}</td>
+                        <td data-etiqueta="Lucro">{formatMT(dia.lucro)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>
-        </div>
 
+          <div className="painel">
+            <div className="painel__cabecalho">
+              <h2 className="painel__titulo">Formas de pagamento</h2>
+            </div>
+            <div className="painel__corpo">
+              {receitaPorForma.length === 0 ? (
+                <Vazio titulo="Sem pagamentos no período" />
+              ) : (
+                <div className="proporcoes">
+                  {receitaPorForma.map((forma) => (
+                    <BarraDeProporcao
+                      key={forma.formaPagamento}
+                      nome={forma.nome}
+                      valor={forma.receita}
+                      total={totalPorForma}
+                      nota={`${forma.vendas} venda${forma.vendas === 1 ? '' : 's'}`}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+
+      {assunto === 'produtos' && (
         <div className="painel">
           <div className="painel__cabecalho">
             <div>
@@ -301,71 +318,71 @@ export function EcraDeRelatorios() {
             </div>
           )}
         </div>
-      </div>
+      )}
 
-      {/* ---------------------------------------------------- valor do stock */}
-
-      <div className="painel seccao">
-        <div className="painel__cabecalho">
-          <div>
-            <h2 className="painel__titulo">Valor do stock</h2>
-            <p className="painel__legenda">
-              Custo pelo nível de compra, venda ao preço de balcão. Não depende do período.
-            </p>
+      {assunto === 'stock' && (
+        <div className="painel seccao">
+          <div className="painel__cabecalho">
+            <div>
+              <h2 className="painel__titulo">Valor do stock</h2>
+              <p className="painel__legenda">
+                Custo pelo nível de compra, venda ao preço de balcão. Não depende do período.
+              </p>
+            </div>
+            {valorDoStock.data && (
+              <div className="painel__numeros">
+                <span>
+                  <span className="painel__legenda">Ao custo</span>
+                  <strong>{formatMT(valorDoStock.data.totalDeCusto)}</strong>
+                </span>
+                <span>
+                  <span className="painel__legenda">A preço de venda</span>
+                  <strong>{formatMT(valorDoStock.data.totalDeVenda)}</strong>
+                </span>
+              </div>
+            )}
           </div>
-          {valorDoStock.data && (
-            <div className="painel__numeros">
-              <span>
-                <span className="painel__legenda">Ao custo</span>
-                <strong>{formatMT(valorDoStock.data.totalDeCusto)}</strong>
-              </span>
-              <span>
-                <span className="painel__legenda">A preço de venda</span>
-                <strong>{formatMT(valorDoStock.data.totalDeVenda)}</strong>
-              </span>
+
+          {valorDoStock.isPending && <Carregando texto="A calcular…" />}
+          {valorDoStock.error && (
+            <div className="painel__corpo">
+              <Aviso tipo="erro">{mensagemDoErro(valorDoStock.error)}</Aviso>
+            </div>
+          )}
+          {valorDoStock.data?.produtos.conteudo.length === 0 && (
+            <Vazio titulo="Não há produtos com stock." />
+          )}
+
+          {(valorDoStock.data?.produtos.conteudo.length ?? 0) > 0 && (
+            <div className="tabela-envolvente">
+              <table className="tabela tabela--numerica tabela--adaptavel">
+                <caption className="so-leitor">Valor do stock por produto</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Produto</th>
+                    <th scope="col">Stock</th>
+                    <th scope="col">Ao custo</th>
+                    <th scope="col">A preço de venda</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {valorDoStock.data?.produtos.conteudo.map((produto) => (
+                    <tr key={produto.produtoId}>
+                      <th scope="row">{produto.nome}</th>
+                      <td data-etiqueta="Stock">
+                        {formatarQuantidade(produto.stock)}{' '}
+                        {plural(produto.unidadeBase, produto.stock)}
+                      </td>
+                      <td data-etiqueta="Ao custo">{formatMT(produto.valorDeCusto)}</td>
+                      <td data-etiqueta="A preço de venda">{formatMT(produto.valorDeVenda)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
-
-        {valorDoStock.isPending && <Carregando texto="A calcular…" />}
-        {valorDoStock.error && (
-          <div className="painel__corpo">
-            <Aviso tipo="erro">{mensagemDoErro(valorDoStock.error)}</Aviso>
-          </div>
-        )}
-        {valorDoStock.data?.produtos.conteudo.length === 0 && (
-          <Vazio titulo="Não há produtos com stock." />
-        )}
-
-        {(valorDoStock.data?.produtos.conteudo.length ?? 0) > 0 && (
-          <div className="tabela-envolvente">
-            <table className="tabela tabela--numerica tabela--adaptavel">
-              <caption className="so-leitor">Valor do stock por produto</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Produto</th>
-                  <th scope="col">Stock</th>
-                  <th scope="col">Ao custo</th>
-                  <th scope="col">A preço de venda</th>
-                </tr>
-              </thead>
-              <tbody>
-                {valorDoStock.data?.produtos.conteudo.map((produto) => (
-                  <tr key={produto.produtoId}>
-                    <th scope="row">{produto.nome}</th>
-                    <td data-etiqueta="Stock">
-                      {formatarQuantidade(produto.stock)}{' '}
-                      {plural(produto.unidadeBase, produto.stock)}
-                    </td>
-                    <td data-etiqueta="Ao custo">{formatMT(produto.valorDeCusto)}</td>
-                    <td data-etiqueta="A preço de venda">{formatMT(produto.valorDeVenda)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      )}
     </section>
   );
 }

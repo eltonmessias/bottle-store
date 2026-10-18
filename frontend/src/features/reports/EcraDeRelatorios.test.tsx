@@ -98,6 +98,14 @@ function tabela(legenda: string | RegExp): HTMLElement {
   return screen.getByText(legenda).closest('table') as HTMLElement;
 }
 
+/** Os relatórios mostram um assunto de cada vez; escolhe-se em cima. */
+async function verAssunto(
+  utilizador: ReturnType<typeof userEvent.setup>,
+  nome: 'O movimento' | 'Produtos' | 'Valor do stock',
+) {
+  await utilizador.click(screen.getByRole('button', { name: nome }));
+}
+
 describe('Ecrã de relatórios', () => {
   beforeEach(() => {
     pedir.mockReset();
@@ -143,7 +151,9 @@ describe('Ecrã de relatórios', () => {
   });
 
   it('mostra os produtos mais vendidos em unidades base', async () => {
+    const utilizador = userEvent.setup();
     mostrar();
+    await verAssunto(utilizador, 'Produtos');
     await screen.findByText(/Produtos mais vendidos, por quantidade/);
 
     const linha = within(tabela(/Produtos mais vendidos, por quantidade/)).getAllByRole('row')[1];
@@ -154,11 +164,13 @@ describe('Ecrã de relatórios', () => {
   });
 
   it('mostra o valor do stock ao custo e a preço de venda', async () => {
+    const utilizador = userEvent.setup();
     mostrar();
+    await verAssunto(utilizador, 'Valor do stock');
 
     await screen.findAllByText('28 000,00 MT');
     const cabecalho = screen
-      .getByText('Valor do stock')
+      .getByText('Valor do stock', { selector: '.painel__titulo' })
       .closest('.painel__cabecalho') as HTMLElement;
 
     expect(within(cabecalho).getByText('28 000,00 MT')).toBeInTheDocument();
@@ -168,15 +180,15 @@ describe('Ecrã de relatórios', () => {
   it('avisa quando não há vendas no período', async () => {
     mostrar(true);
 
-    // Uma no painel do gráfico, outra nos mais vendidos.
-    expect(await screen.findAllByText('Sem vendas neste período')).toHaveLength(2);
+    // O movimento é o assunto com que o ecrã abre.
+    expect(await screen.findByText('Sem vendas neste período')).toBeInTheDocument();
     expect(screen.getByText('Sem pagamentos no período')).toBeInTheDocument();
   });
 
   it('exporta o CSV do período escolhido', async () => {
     const utilizador = userEvent.setup();
     mostrar();
-    await screen.findByText(/Produtos mais vendidos, por quantidade/);
+    await screen.findByText('Receita e lucro por dia');
 
     await utilizador.click(screen.getByRole('button', { name: 'Exportar CSV' }));
 
@@ -195,7 +207,7 @@ describe('Ecrã de relatórios', () => {
     const utilizador = userEvent.setup();
     descarregar.mockRejectedValue(new Error('Sem ligação ao servidor.'));
     mostrar();
-    await screen.findByText(/Produtos mais vendidos, por quantidade/);
+    await screen.findByText('Receita e lucro por dia');
 
     await utilizador.click(screen.getByRole('button', { name: 'Exportar CSV' }));
 
@@ -205,12 +217,30 @@ describe('Ecrã de relatórios', () => {
   it('o período escolhido muda o intervalo pedido', async () => {
     const utilizador = userEvent.setup();
     mostrar();
-    await screen.findByText(/Produtos mais vendidos, por quantidade/);
+    await screen.findByText('Receita e lucro por dia');
 
     await utilizador.click(screen.getByRole('button', { name: '7 dias' }));
 
     const de = screen.getByLabelText('De') as HTMLInputElement;
     const ate = screen.getByLabelText('Até') as HTMLInputElement;
     expect(de.value < ate.value).toBe(true);
+  });
+
+  it('mostra um assunto de cada vez', async () => {
+    const utilizador = userEvent.setup();
+    mostrar();
+    await screen.findByText('Receita e lucro por dia');
+
+    // O movimento é o que abre; o resto está fora do caminho.
+    expect(
+      screen.queryByText(/Produtos mais vendidos/, { selector: '.painel__titulo' }),
+    ).toBeNull();
+    expect(screen.queryByText('Valor do stock', { selector: '.painel__titulo' })).toBeNull();
+
+    await verAssunto(utilizador, 'Produtos');
+    expect(
+      await screen.findByText(/Produtos mais vendidos/, { selector: '.painel__titulo' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Receita e lucro por dia')).not.toBeInTheDocument();
   });
 });
