@@ -246,4 +246,24 @@ describe('FormularioDeProduto', () => {
 
     expect(screen.getByLabelText('Escreva o nome do nível 1')).toHaveValue('Balde');
   });
+
+  it('avisa quando a caixa vale menos do que a unidade, mas deixa gravar', async () => {
+    const utilizador = userEvent.setup();
+    const { aoGravar } = mostrar();
+
+    await escrever(utilizador, 'Nome do produto', 'Brutal Fruit');
+    await escolherNivel(utilizador, 'Caixa');
+    await escrever(utilizador, 'Vale (unidades base)', '1');
+    await utilizador.click(screen.getByRole('button', { name: 'Juntar nível' }));
+    await escolherNivel(utilizador, 'Unidade', 1);
+    const fatores = screen.getAllByLabelText('Vale (unidades base)');
+    await utilizador.clear(fatores[1] as HTMLElement);
+    await utilizador.type(fatores[1] as HTMLElement, '4');
+
+    expect(await screen.findByText(/Caixa vale menos do que Unidade/)).toBeInTheDocument();
+
+    // É um aviso, não uma recusa: a loja é que sabe o que vende.
+    await utilizador.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(aoGravar).toHaveBeenCalled();
+  });
 });

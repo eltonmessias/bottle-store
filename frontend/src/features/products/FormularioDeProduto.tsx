@@ -1,11 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Controller, useFieldArray, useForm } from 'react-hook-form';
+import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { Aviso } from '../../components/Aviso';
 import { CampoDeEscolha } from '../../components/CampoDeEscolha';
 import { CampoDeUnidade } from '../../components/CampoDeUnidade';
 import { mensagemDoErro } from '../../lib/api';
-import { NOMES_DE_NIVEL } from '../../lib/unidades';
+import { NOMES_DE_NIVEL, niveisQueNaoBatemCerto } from '../../lib/unidades';
 import type { Produto, ProdutoParaGravar } from '../../types/dominio';
 import { useCategorias } from './useCategorias';
 
@@ -107,6 +107,19 @@ export function FormularioDeProduto({
   });
 
   const { fields, append, remove } = useFieldArray({ control, name: 'niveis' });
+
+  /*
+   * Aviso, não recusa: a loja é que sabe o que vende. Mas uma Caixa que
+   * vale menos do que uma Unidade entrou com as contas ao contrário, e
+   * isso faz o stock contar para o lado errado sem ninguém dar por ela.
+   */
+  const niveis = useWatch({ control, name: 'niveis' });
+  const avisos = niveisQueNaoBatemCerto(
+    (niveis ?? []).map((nivel) => ({
+      nome: String(nivel?.nome ?? ''),
+      fatorBase: Number(nivel?.fatorBase ?? 0),
+    })),
+  );
 
   function submeter(campos: Campos) {
     const valores = esquema.parse(campos);
@@ -281,6 +294,14 @@ export function FormularioDeProduto({
           </button>
         )}
       </fieldset>
+
+      {avisos.length > 0 && (
+        <Aviso tipo="alerta">
+          {avisos.map((aviso) => (
+            <span key={aviso}>{aviso}</span>
+          ))}
+        </Aviso>
+      )}
 
       {erro ? <Aviso tipo="erro">{mensagemDoErro(erro)}</Aviso> : null}
 

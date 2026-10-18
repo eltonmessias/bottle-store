@@ -13,6 +13,17 @@ export interface Unidade {
 }
 
 /**
+ * O tamanho que a palavra costuma ter: 1 é a peça solta, 2 é a embalagem que
+ * leva peças, 3 é o volume que leva embalagens.
+ *
+ * Não é uma regra do negócio — uma loja pode vender o que quiser como quiser.
+ * Serve só para reparar em contas trocadas: uma Caixa que vale menos do que
+ * uma Unidade entrou com os valores ao contrário, e isso faz o stock contar
+ * para o lado errado sem ninguém dar por ela.
+ */
+export type Grandeza = 1 | 2 | 3;
+
+/**
  * Uma só lista para as duas pontas.
  *
  * Havia aqui duas listas separadas, como se "caixa" fosse sempre uma forma de
@@ -25,23 +36,23 @@ export interface Unidade {
  * A ordem é a do balcão: primeiro o que mais vezes é a peça solta, depois o
  * que mais vezes é a embalagem grande.
  */
-const VOCABULARIO: { nome: string; explicacao?: string }[] = [
-  { nome: 'Unidade', explicacao: 'uma peça solta' },
-  { nome: 'Garrafa' },
-  { nome: 'Lata' },
-  { nome: 'Embalagem', explicacao: 'o pack' },
-  { nome: 'Pack' },
-  { nome: 'Maço' },
-  { nome: 'Pacote' },
-  { nome: 'Saco' },
-  { nome: 'Caixa' },
-  { nome: 'Grade' },
-  { nome: 'Fardo' },
-  { nome: 'Cartão' },
-  { nome: 'Barril' },
-  { nome: 'Copo' },
-  { nome: 'Dose' },
-  { nome: 'Litro' },
+const VOCABULARIO: { nome: string; explicacao?: string; grandeza: Grandeza }[] = [
+  { nome: 'Unidade', explicacao: 'uma peça solta', grandeza: 1 },
+  { nome: 'Garrafa', grandeza: 1 },
+  { nome: 'Lata', grandeza: 1 },
+  { nome: 'Copo', grandeza: 1 },
+  { nome: 'Dose', grandeza: 1 },
+  { nome: 'Litro', grandeza: 1 },
+  { nome: 'Maço', grandeza: 1 },
+  { nome: 'Embalagem', explicacao: 'o pack', grandeza: 2 },
+  { nome: 'Pack', grandeza: 2 },
+  { nome: 'Pacote', grandeza: 2 },
+  { nome: 'Saco', grandeza: 2 },
+  { nome: 'Caixa', grandeza: 3 },
+  { nome: 'Grade', grandeza: 3 },
+  { nome: 'Fardo', grandeza: 3 },
+  { nome: 'Cartão', grandeza: 3 },
+  { nome: 'Barril', grandeza: 3 },
 ];
 
 /**
@@ -64,3 +75,35 @@ export const NOMES_DE_NIVEL: Unidade[] = VOCABULARIO.map(({ nome }) => ({
   valor: nome,
   nome,
 }));
+
+/** O tamanho habitual desta palavra, ou `null` se não for do vocabulário. */
+export function grandezaDe(nome: string): Grandeza | null {
+  const procurado = nome.trim().toLowerCase();
+  return VOCABULARIO.find((entrada) => entrada.nome.toLowerCase() === procurado)?.grandeza ?? null;
+}
+
+/**
+ * Níveis em que o nome e a conta se contradizem.
+ *
+ * Devolve as frases a mostrar; vazio quando está tudo de pé. Nunca impede de
+ * gravar: a loja é que sabe o que vende.
+ */
+export function niveisQueNaoBatemCerto(niveis: { nome: string; fatorBase: number }[]): string[] {
+  const avisos: string[] = [];
+
+  for (const maior of niveis) {
+    for (const menor of niveis) {
+      const grandeMaior = grandezaDe(maior.nome);
+      const grandeMenor = grandezaDe(menor.nome);
+      if (grandeMaior === null || grandeMenor === null || grandeMaior <= grandeMenor) {
+        continue;
+      }
+      if (maior.fatorBase > 0 && menor.fatorBase > 0 && maior.fatorBase < menor.fatorBase) {
+        avisos.push(
+          `${maior.nome} vale menos do que ${menor.nome}. Costuma ser ao contrário — confirme as contas.`,
+        );
+      }
+    }
+  }
+  return avisos;
+}
