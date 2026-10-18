@@ -33,6 +33,7 @@ server:
   port: ${SERVER_PORT:8080}
   error:
     include-message: never
+  address: 0.0.0.0
 
 management:
   endpoints:
@@ -41,8 +42,14 @@ management:
         include: health,info
 
 app:
+  # O nome da loja aparece no CSV exportado e no que se imprime: um
+  # ficheiro de vendas sem nome nao diz de quem e, e ao fim de uns meses
+  # e so mais um vendas-2026-10-18.csv na pasta das transferencias.
+  loja:
+    nome: ${LOJA_NOME:Big Brother}
+
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://10.30.229.67:5173}
 
   auth:
     # Supabase Auth: o token e validado contra a chave publica do projeto.

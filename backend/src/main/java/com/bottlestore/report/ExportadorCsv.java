@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,6 +19,13 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class ExportadorCsv {
+
+    private final String nomeDaLoja;
+
+    public ExportadorCsv(@Value("${app.loja.nome}") String nomeDaLoja) {
+        this.nomeDaLoja = nomeDaLoja;
+    }
+
 
     private static final char SEPARADOR = ';';
     private static final String FIM_DE_LINHA = "\r\n";
@@ -35,6 +43,12 @@ public class ExportadorCsv {
 
     public byte[] exportar(List<LinhaDeExport> linhas) {
         StringBuilder csv = new StringBuilder();
+
+        // Primeira linha: de quem sao estas vendas. Sem isto, o ficheiro
+        // perde-se entre outros iguais na pasta das transferencias.
+        juntar(csv, nomeDaLoja);
+        csv.append(FIM_DE_LINHA);
+
         csv.append(String.join(String.valueOf(SEPARADOR), CABECALHO)).append(FIM_DE_LINHA);
 
         for (LinhaDeExport linha : linhas) {

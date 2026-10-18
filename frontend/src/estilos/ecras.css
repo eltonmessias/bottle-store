@@ -692,7 +692,19 @@
 
 /* --------------------------------------------------------------- impressão */
 
+/* Só no papel: ver .marca-impressa no @media print lá em baixo. */
+.marca-impressa {
+  display: none;
+}
+
 @media print {
+  .marca-impressa {
+    display: block;
+    margin-bottom: var(--e-4);
+    padding-bottom: var(--e-3);
+    border-bottom: 1px solid var(--borda-forte);
+  }
+
   .lado,
   .topo,
   .navegacao-inferior,

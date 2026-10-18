@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("ExportadorCsv")
 class ExportadorCsvTest {
 
-    private final ExportadorCsv exportador = new ExportadorCsv();
+    private final ExportadorCsv exportador = new ExportadorCsv("Big Brother");
 
     /** Implementacao simples da projecao, para testar sem base de dados. */
     private record Linha(
@@ -135,8 +135,12 @@ class ExportadorCsvTest {
     void cabecalhoEmPortugues() {
         String csv = texto(exportador.exportar(List.of()));
 
-        // A primeira linha comeca pelo BOM, que o Excel precisa.
-        assertThat(csv.lines().findFirst().orElseThrow().replace("﻿", "")).isEqualTo(
+        // A primeira linha comeca pelo BOM, que o Excel precisa, e diz de quem
+        // sao estas vendas.
+        assertThat(csv.lines().findFirst().orElseThrow().replace("﻿", ""))
+                .isEqualTo("Big Brother");
+
+        assertThat(csv.lines().skip(2).findFirst().orElseThrow()).isEqualTo(
                 "Venda;Data;Estado;Forma de pagamento;Produto;Nível;Fator base;Quantidade;"
                         + "Unidades base;Preço de venda;Preço de compra;Total da linha;"
                         + "Lucro da linha;Desconto da venda;Total da venda");
@@ -146,7 +150,7 @@ class ExportadorCsvTest {
     @DisplayName("os números saem com vírgula decimal")
     void numerosComVirgula() {
         String csv = texto(exportador.exportar(List.of(linha("Cigarros SM", "Caixa"))));
-        String linhaDeDados = csv.lines().skip(1).findFirst().orElseThrow();
+        String linhaDeDados = csv.lines().skip(3).findFirst().orElseThrow();
 
         assertThat(linhaDeDados)
                 .contains(";8000,00;7000,00;8000,00;1000,00;100,00;7900,00")
@@ -183,6 +187,7 @@ class ExportadorCsvTest {
         String csv = texto(exportador.exportar(List.of(linha("Cigarros SM", "Caixa"))));
 
         assertThat(csv).endsWith("\r\n");
-        assertThat(csv.split("\r\n")).hasSize(2);
+        // Nome da loja, linha em branco, cabeçalho e a venda.
+        assertThat(csv.split("\r\n")).hasSize(4);
     }
 }

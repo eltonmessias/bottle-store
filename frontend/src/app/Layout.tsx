@@ -133,6 +133,14 @@ export function Layout() {
       </header>
 
       <main className="conteudo">
+        {/*
+         * Só aparece no papel. Uma folha de vendas impressa sem o nome da
+         * loja não diz de quem é, e ao fim de uns meses não se sabe.
+         */}
+        <div className="marca-impressa" aria-hidden="true">
+          <LogotipoCompleto tamanho="pequeno" />
+        </div>
+
         <EstadoDaLigacao />
 
         {/* Um ecrã que falhe não leva a app toda atrás. */}
