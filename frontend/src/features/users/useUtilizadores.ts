@@ -42,3 +42,32 @@ export function useMudarPapel() {
     },
   });
 }
+
+/**
+ * Retira a entrada na loja.
+ *
+ * O perfil não se apaga: é dele que vem o nome de quem registou cada venda.
+ * O backend recusa deixar a loja sem nenhum dono que entre.
+ */
+export function useRetirarAcesso() {
+  const cache = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => pedir<Perfil>(`/profiles/${id}`, { metodo: 'DELETE' }),
+    onSuccess: () => {
+      void cache.invalidateQueries({ queryKey: CHAVE });
+    },
+  });
+}
+
+/** Devolve a entrada a quem a tinha perdido. */
+export function useDevolverAcesso() {
+  const cache = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => pedir<Perfil>(`/profiles/${id}/reactivate`, { metodo: 'POST' }),
+    onSuccess: () => {
+      void cache.invalidateQueries({ queryKey: CHAVE });
+    },
+  });
+}

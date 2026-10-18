@@ -40,6 +40,9 @@ public class Perfil implements Persistable<UUID> {
     @Column(name = "papel", nullable = false)
     private PapelUtilizador papel = PapelUtilizador.CAIXA;
 
+    @Column(name = "ativo", nullable = false)
+    private boolean ativo = true;
+
     @Column(name = "criado_em", nullable = false, updatable = false)
     private OffsetDateTime criadoEm;
 
@@ -50,6 +53,14 @@ public class Perfil implements Persistable<UUID> {
         this.id = id;
         this.nome = nome;
         this.papel = papel;
+    }
+
+    public boolean isAtivo() {
+        return ativo;
+    }
+
+    public void setAtivo(boolean ativo) {
+        this.ativo = ativo;
     }
 
     public boolean eDono() {

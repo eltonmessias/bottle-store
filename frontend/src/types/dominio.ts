@@ -34,6 +34,8 @@ export interface Perfil {
   nome: string;
   papel: Papel;
   dono: boolean;
+  /** Falso quando o dono lhe retirou a entrada na loja. */
+  ativo: boolean;
   criadoEm: string;
 }
 

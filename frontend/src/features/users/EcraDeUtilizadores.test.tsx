@@ -16,12 +16,20 @@ vi.mock('../auth/useSessao', () => ({
 }));
 
 const PERFIS: Perfil[] = [
-  { id: 'dona', nome: 'Dona Maria', papel: 'dono', dono: true, criadoEm: '2026-10-01T08:00:00Z' },
+  {
+    id: 'dona',
+    nome: 'Dona Maria',
+    papel: 'dono',
+    dono: true,
+    ativo: true,
+    criadoEm: '2026-10-01T08:00:00Z',
+  },
   {
     id: 'joao',
     nome: 'João',
     papel: 'gerente',
     dono: false,
+    ativo: true,
     criadoEm: '2026-10-02T08:00:00Z',
   },
 ];
@@ -30,10 +38,13 @@ function pagina(perfis: Perfil[]): Pagina<Perfil> {
   return { conteudo: perfis, pagina: 0, tamanho: 100, total: perfis.length, totalPaginas: 1 };
 }
 
-function mostrar() {
+function mostrar(perfis: Perfil[] = PERFIS) {
   pedir.mockImplementation((caminho: string, opcoes?: { metodo?: string }) => {
     if (caminho === '/profiles' && !opcoes?.metodo) {
-      return Promise.resolve(pagina(PERFIS));
+      return Promise.resolve(pagina(perfis));
+    }
+    if (caminho.includes('/reactivate') || opcoes?.metodo === 'DELETE') {
+      return Promise.resolve(PERFIS[1]);
     }
     if (caminho === '/profiles' && opcoes?.metodo === 'POST') {
       return Promise.resolve(PERFIS[1]);
@@ -149,5 +160,32 @@ describe('Ecrã de utilizadores', () => {
     await utilizador.selectOptions(within(linha).getByLabelText('Papel de Dona Maria'), 'caixa');
 
     expect(await screen.findByText(/Esta é a única conta de dono/)).toBeInTheDocument();
+  });
+
+  it('retira o acesso sem apagar quem registou as vendas', async () => {
+    const utilizador = userEvent.setup();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    mostrar();
+    const linha = (await screen.findByText('João')).closest('tr') as HTMLElement;
+
+    await utilizador.click(within(linha).getByRole('button', { name: 'Retirar acesso' }));
+
+    await waitFor(() => expect(pedir).toHaveBeenCalledWith('/profiles/joao', { metodo: 'DELETE' }));
+  });
+
+  it('quem está sem acesso mostra-o, e pode tê-lo de volta', async () => {
+    const utilizador = userEvent.setup();
+    mostrar([{ ...PERFIS[1]!, ativo: false }]);
+    const linha = (await screen.findByText('João')).closest('tr') as HTMLElement;
+
+    expect(within(linha).getByText('sem acesso')).toBeInTheDocument();
+    // Enquanto não entrar, não se lhe muda o papel.
+    expect(within(linha).getByLabelText('Papel de João')).toBeDisabled();
+
+    await utilizador.click(within(linha).getByRole('button', { name: 'Devolver acesso' }));
+
+    await waitFor(() =>
+      expect(pedir).toHaveBeenCalledWith('/profiles/joao/reactivate', { metodo: 'POST' }),
+    );
   });
 });

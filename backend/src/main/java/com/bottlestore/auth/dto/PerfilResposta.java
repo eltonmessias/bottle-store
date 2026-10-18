@@ -16,6 +16,8 @@ public record PerfilResposta(
         String nome,
         PapelUtilizador papel,
         boolean dono,
+        /** Falso quando o dono lhe retirou a entrada na loja. */
+        boolean ativo,
         OffsetDateTime criadoEm) {
 
     public static PerfilResposta de(Perfil perfil) {
@@ -24,6 +26,7 @@ public record PerfilResposta(
                 perfil.getNome(),
                 perfil.getPapel(),
                 perfil.eDono(),
+                perfil.isAtivo(),
                 perfil.getCriadoEm());
     }
 }

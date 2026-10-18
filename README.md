@@ -165,6 +165,16 @@ Supabase mas sem perfil recebe 401 `PERFIL_NAO_REGISTADO`. Duas exceções contr
 Para dar acesso a alguém: o dono cria o utilizador em *Authentication → Users* no
 Supabase, copia o `id` e faz `POST /api/profiles` com `{ id, nome, papel }`.
 
+**Para retirar o acesso:** no ecrã de Utilizadores, *Retirar acesso*
+(`DELETE /api/profiles/{id}`). O perfil não se apaga — `sales.criado_por` aponta para ele
+e é dele que vem o nome de quem registou cada venda —, fica marcado como sem acesso e
+deixa de entrar. *Devolver acesso* (`POST /api/profiles/{id}/reactivate`) abre a porta
+outra vez, e a loja nunca fica sem um dono que entre.
+
+Apagar a conta em *Authentication → Users* é outra coisa: tira a forma de iniciar sessão,
+mas não mexe no perfil, porque são duas bases diferentes e não há chave estrangeira entre
+elas. Convém fazer as duas: retirar o acesso aqui e apagar a conta lá.
+
 ### Offline e sincronização
 
 A app é uma PWA: depois da primeira visita, o service worker guarda os ficheiros e ela

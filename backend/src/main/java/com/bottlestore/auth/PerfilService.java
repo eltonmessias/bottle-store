@@ -44,8 +44,16 @@ public class PerfilService {
     @Transactional
     public Perfil doToken(Jwt token) {
         UUID id = idDoToken(token);
-        return perfis.findById(id)
+        Perfil perfil = perfis.findById(id)
                 .orElseGet(() -> registarAutomaticamente(id, token));
+
+        // Acesso retirado pelo dono: o perfil fica, para o historico manter o
+        // nome de quem registou cada venda, mas a porta esta fechada.
+        if (!perfil.isAtivo()) {
+            log.warn("Utilizador {} autenticou-se mas tem o acesso retirado.", id);
+            throw new PerfilNaoRegistadoException();
+        }
+        return perfil;
     }
 
     private Perfil registarAutomaticamente(UUID id, Jwt token) {
@@ -86,7 +94,35 @@ public class PerfilService {
                 .orElseGet(() -> new Perfil(pedido.id(), pedido.nome().trim(), pedido.papel()));
         perfil.setNome(pedido.nome().trim());
         perfil.setPapel(pedido.papel());
+        // Registar outra vez alguem a quem se tinha retirado o acesso devolve-o.
+        perfil.setAtivo(true);
         return perfis.save(perfil);
+    }
+
+    /**
+     * Retira a entrada na loja, sem apagar a pessoa.
+     *
+     * <p>Apagar o perfil nao e opcao: {@code sales.criado_por} aponta para ele
+     * e e o nome de quem registou cada venda. Depois disto a pessoa deixa de
+     * entrar, mesmo que a conta no Supabase Auth continue a existir.
+     */
+    @Transactional
+    public Perfil retirarAcesso(UUID id) {
+        Perfil perfil = porId(id);
+        if (perfil.eDono() && contarDonos() <= 1) {
+            throw new RegraNegocioException("ULTIMO_DONO",
+                    "Esta é a única conta de dono. Cria outro dono antes de retirar esta.");
+        }
+        perfil.setAtivo(false);
+        return perfil;
+    }
+
+    /** Devolve a entrada a quem a tinha perdido. */
+    @Transactional
+    public Perfil devolverAcesso(UUID id) {
+        Perfil perfil = porId(id);
+        perfil.setAtivo(true);
+        return perfil;
     }
 
     /** Impede a loja de ficar sem nenhum dono. */
@@ -101,8 +137,10 @@ public class PerfilService {
         return perfil;
     }
 
+    /** Donos que ainda entram: um dono sem acesso nao serve de nada a loja. */
     private long contarDonos() {
-        return perfis.findAll().stream().filter(Perfil::eDono).count();
+        return perfis.findAll().stream().filter(perfil -> perfil.eDono() && perfil.isAtivo())
+                .count();
     }
 
     /** O id do utilizador vem no {@code sub} do token. */

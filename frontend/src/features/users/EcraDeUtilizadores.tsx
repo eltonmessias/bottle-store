@@ -8,7 +8,13 @@ import { mensagemDoErro } from '../../lib/api';
 import { PAPEIS, nomeDoPapel } from '../auth/permissoes';
 import type { Papel } from '../../types/dominio';
 import { useSessao } from '../auth/useSessao';
-import { useMudarPapel, useRegistarUtilizador, useUtilizadores } from './useUtilizadores';
+import {
+  useDevolverAcesso,
+  useMudarPapel,
+  useRegistarUtilizador,
+  useRetirarAcesso,
+  useUtilizadores,
+} from './useUtilizadores';
 
 /**
  * Quem usa a loja.
@@ -22,6 +28,8 @@ export function EcraDeUtilizadores() {
   const { data, isPending, error } = useUtilizadores();
   const registar = useRegistarUtilizador();
   const mudarPapel = useMudarPapel();
+  const retirar = useRetirarAcesso();
+  const devolver = useDevolverAcesso();
 
   const utilizadores = data?.conteudo ?? [];
 
@@ -44,12 +52,16 @@ export function EcraDeUtilizadores() {
 
       <Aviso>
         A conta (email e password) cria-se no Supabase, em Authentication → Users. Aqui dá-se acesso
-        a esta loja, com o id que o Supabase mostra para essa conta.
+        a esta loja, com o id que o Supabase mostra para essa conta. Apagar a conta no Supabase
+        tira-lhe a forma de entrar, mas não a tira desta lista: é aqui que se retira o acesso, e o
+        nome fica, porque é dele que vêm as vendas que a pessoa registou.
       </Aviso>
 
       {isPending && <Carregando texto="A carregar os utilizadores…" />}
       {error && <Aviso tipo="erro">{mensagemDoErro(error)}</Aviso>}
       {mudarPapel.error ? <Aviso tipo="erro">{mensagemDoErro(mudarPapel.error)}</Aviso> : null}
+      {retirar.error ? <Aviso tipo="erro">{mensagemDoErro(retirar.error)}</Aviso> : null}
+      {devolver.error ? <Aviso tipo="erro">{mensagemDoErro(devolver.error)}</Aviso> : null}
 
       {utilizadores.length > 0 && (
         <div className="painel tabela-envolvente">
@@ -63,10 +75,13 @@ export function EcraDeUtilizadores() {
             </thead>
             <tbody>
               {utilizadores.map((utilizador) => (
-                <tr key={utilizador.id}>
+                <tr key={utilizador.id} className={utilizador.ativo ? undefined : 'linha--apagada'}>
                   <th scope="row">
                     {utilizador.nome}
                     {utilizador.id === perfil?.id && <span className="etiqueta"> · é você</span>}
+                    {!utilizador.ativo && (
+                      <span className="etiqueta etiqueta--alerta">sem acesso</span>
+                    )}
                   </th>
                   <td data-etiqueta="Papel">{nomeDoPapel(utilizador.papel)}</td>
                   <td className="tabela__acoes">
@@ -79,7 +94,7 @@ export function EcraDeUtilizadores() {
                       <span className="so-leitor">Papel de {utilizador.nome}</span>
                       <select
                         value={utilizador.papel}
-                        disabled={mudarPapel.isPending}
+                        disabled={mudarPapel.isPending || !utilizador.ativo}
                         onChange={(evento) =>
                           mudarPapel.mutate({
                             id: utilizador.id,
@@ -94,6 +109,35 @@ export function EcraDeUtilizadores() {
                         ))}
                       </select>
                     </label>
+
+                    {utilizador.ativo ? (
+                      <button
+                        type="button"
+                        className="botao botao--discreto botao--pequeno"
+                        disabled={retirar.isPending}
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              `Retirar o acesso a ${utilizador.nome}? Deixa de entrar na loja. ` +
+                                'As vendas que registou mantêm-se, com o nome dele.',
+                            )
+                          ) {
+                            retirar.mutate(utilizador.id);
+                          }
+                        }}
+                      >
+                        Retirar acesso
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="botao botao--pequeno"
+                        disabled={devolver.isPending}
+                        onClick={() => devolver.mutate(utilizador.id)}
+                      >
+                        Devolver acesso
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

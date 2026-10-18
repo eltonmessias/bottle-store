@@ -440,6 +440,83 @@ class SegurancaApiTest extends TesteIntegracaoBase {
         }
 
         @Test
+        @DisplayName("retirar o acesso fecha a porta, sem apagar quem registou as vendas")
+        void retirarAcesso() throws Exception {
+            comOsTresPapeis();
+
+            mvc.perform(como(delete("/api/profiles/" + ID_CAIXA), ID_DONO))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.ativo").value(false))
+                    .andExpect(jsonPath("$.nome").value("Ana"));
+
+            // Já não entra, mesmo com um token válido do Supabase.
+            mvc.perform(como(get("/api/products"), ID_CAIXA))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.codigo").value("PERFIL_NAO_REGISTADO"));
+
+            // Mas continua na lista, porque é dele o nome nas vendas que fez.
+            mvc.perform(como(get("/api/profiles"), ID_DONO))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.total").value(3));
+        }
+
+        @Test
+        @DisplayName("devolver o acesso deixa entrar outra vez")
+        void devolverAcesso() throws Exception {
+            comOsTresPapeis();
+
+            mvc.perform(como(delete("/api/profiles/" + ID_GERENTE), ID_DONO))
+                    .andExpect(status().isOk());
+            mvc.perform(como(get("/api/stock"), ID_GERENTE))
+                    .andExpect(status().isUnauthorized());
+
+            mvc.perform(como(post("/api/profiles/" + ID_GERENTE + "/reactivate"), ID_DONO))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.ativo").value(true));
+
+            mvc.perform(como(get("/api/stock"), ID_GERENTE))
+                    .andExpect(status().isOk());
+        }
+
+        @Test
+        @DisplayName("a loja não fica sem nenhum dono que entre")
+        void naoFicaSemDonoQueEntre() throws Exception {
+            comOsTresPapeis();
+
+            mvc.perform(como(delete("/api/profiles/" + ID_DONO), ID_DONO))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.codigo").value("ULTIMO_DONO"));
+        }
+
+        @Test
+        @DisplayName("registar de novo quem perdeu o acesso devolve-lho")
+        void registarDeNovoDevolveAcesso() throws Exception {
+            comOsTresPapeis();
+            mvc.perform(como(delete("/api/profiles/" + ID_CAIXA), ID_DONO))
+                    .andExpect(status().isOk());
+
+            mvc.perform(como(post("/api/profiles"), ID_DONO)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"id": "%s", "nome": "Ana", "papel": "caixa"}
+                                    """.formatted(ID_CAIXA)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.ativo").value(true));
+
+            mvc.perform(como(get("/api/products"), ID_CAIXA))
+                    .andExpect(status().isOk());
+        }
+
+        @Test
+        @DisplayName("quem não é dono não retira o acesso a ninguém")
+        void soODonoRetiraAcesso() throws Exception {
+            comOsTresPapeis();
+
+            mvc.perform(como(delete("/api/profiles/" + ID_CAIXA), ID_GERENTE))
+                    .andExpect(status().isForbidden());
+        }
+
+        @Test
         @DisplayName("lista os utilizadores da loja")
         void listarUtilizadores() throws Exception {
             comOsTresPapeis();
