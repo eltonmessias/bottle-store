@@ -587,6 +587,44 @@
   }
 }
 
+/* Lista de ligações numa folha: os ecrãs que não cabem na barra de baixo. */
+.lista-de-ligacoes {
+  display: grid;
+  gap: var(--e-1);
+}
+
+.lista-de-ligacoes__ligacao {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  min-height: var(--altura-campo-grande);
+  padding: 0 var(--e-3);
+  border-radius: var(--r-md);
+  color: var(--texto);
+  font-weight: var(--peso-medio);
+  text-decoration: none;
+}
+
+.lista-de-ligacoes__ligacao svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--texto-suave);
+}
+
+.lista-de-ligacoes__ligacao:hover {
+  background: var(--superficie-alt);
+  text-decoration: none;
+}
+
+.lista-de-ligacoes__ligacao.active {
+  background: var(--primaria-suave);
+  color: var(--primaria);
+}
+
+.lista-de-ligacoes__ligacao.active svg {
+  color: var(--primaria);
+}
+
 /* ------------------------------------------------------------- esqueletos */
 
 /*

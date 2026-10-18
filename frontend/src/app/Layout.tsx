@@ -1,15 +1,18 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { EstadoDaLigacao } from '../components/EstadoDaLigacao';
 import {
   IconeBalcao,
   IconeCaixa,
   IconeRecibo,
+  IconeMais,
   IconeRelatorio,
   IconeSair,
   IconeStock,
   IconeUtilizadores,
 } from '../components/Icone';
 import { LimiteDeErro } from '../components/LimiteDeErro';
+import { Modal } from '../components/Modal';
 import { Logotipo, LogotipoCompleto } from '../components/Logotipo';
 import { pode, nomeDoPapel, type Permissao } from '../features/auth/permissoes';
 import { useSessao } from '../features/auth/useSessao';
@@ -67,8 +70,16 @@ function iniciais(nome: string): string {
 /** Moldura da aplicação: navegação, quem está a usar, e sair. */
 export function Layout() {
   const { perfil, sair } = useSessao();
+  const [maisAberto, setMaisAberto] = useState(false);
+  const local = useLocation();
   const entradas = NAVEGACAO.filter((entrada) => pode(perfil?.papel, entrada.permissao));
   const daOperacao = entradas.filter((entrada) => entrada.noTelemovel);
+
+  /* Quatro na barra e o resto em "Mais": cinco alvos de 44px não cabem
+     num ecrã de 320px sem ficarem a tocar-se. */
+  const naBarra = entradas.slice(0, 4);
+  const escondidas = entradas.slice(4);
+  const estouNasEscondidas = escondidas.some((entrada) => entrada.para === local.pathname);
   const doEscritorio = entradas.filter((entrada) => !entrada.noTelemovel);
 
   return (
@@ -162,14 +173,53 @@ export function Layout() {
         </footer>
       </main>
 
+      {/*
+       * Na barra de baixo cabem quatro, e a loja tem mais ecrãs do que isso.
+       * O que não cabe vai para "Mais" — antes era simplesmente cortado, e
+       * quem usasse o telemóvel não tinha como lá chegar.
+       */}
       <nav className="navegacao-inferior" aria-label="Navegação">
-        {entradas.slice(0, 5).map(({ para, nome, Icone, fim }) => (
+        {naBarra.map(({ para, nome, Icone, fim }) => (
           <NavLink key={para} to={para} end={fim} className="navegacao-inferior__ligacao">
             <Icone />
             {nome}
           </NavLink>
         ))}
+
+        {escondidas.length > 0 && (
+          <button
+            type="button"
+            className={
+              estouNasEscondidas
+                ? 'navegacao-inferior__ligacao active'
+                : 'navegacao-inferior__ligacao'
+            }
+            aria-haspopup="dialog"
+            onClick={() => setMaisAberto(true)}
+          >
+            <IconeMais />
+            Mais
+          </button>
+        )}
       </nav>
+
+      {maisAberto && (
+        <Modal titulo="Ir para" variante="folha" aoFechar={() => setMaisAberto(false)}>
+          <nav className="lista-de-ligacoes" aria-label="Mais ecrãs">
+            {escondidas.map(({ para, nome, Icone }) => (
+              <NavLink
+                key={para}
+                to={para}
+                className="lista-de-ligacoes__ligacao"
+                onClick={() => setMaisAberto(false)}
+              >
+                <Icone />
+                {nome}
+              </NavLink>
+            ))}
+          </nav>
+        </Modal>
+      )}
     </div>
   );
 }
