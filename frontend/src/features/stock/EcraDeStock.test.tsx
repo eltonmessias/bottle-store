@@ -94,6 +94,11 @@ function mostrar(linhas: LinhaDeStock[] = LINHAS) {
     },
   );
 
+  montar();
+}
+
+/** Monta o ecrã sem tocar no simulador da API. */
+function montar() {
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -188,5 +193,25 @@ describe('Ecrã de stock', () => {
         }),
       ),
     );
+  });
+
+  it('um erro pode tentar-se outra vez, sem recarregar a página', async () => {
+    const utilizador = userEvent.setup();
+    // A primeira ida ao servidor falha; a seguinte traz o stock.
+    let tentativas = 0;
+    pedir.mockImplementation((caminho: string) => {
+      if (caminho !== '/stock') {
+        return Promise.resolve(pagina([]));
+      }
+      tentativas += 1;
+      return tentativas === 1
+        ? Promise.reject(new Error('A rede falhou'))
+        : Promise.resolve(pagina(LINHAS));
+    });
+    montar();
+
+    await utilizador.click(await screen.findByRole('button', { name: 'Tentar outra vez' }));
+
+    expect(await screen.findByText('Cigarros SM')).toBeInTheDocument();
   });
 });

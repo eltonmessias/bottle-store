@@ -190,10 +190,23 @@ describe('Ecrã de vendas', () => {
     expect(within(linha).getByText('cancelada')).toBeInTheDocument();
   });
 
-  it('avisa quando não há vendas', async () => {
+  it('sem vendas nenhumas, diz que ainda não há — e não que o filtro falhou', async () => {
     mostrar([]);
 
-    expect(await screen.findByText('Não há vendas neste intervalo.')).toBeInTheDocument();
+    expect(await screen.findByText('Ainda não há vendas registadas.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ver hoje/ })).not.toBeInTheDocument();
+  });
+
+  it('com um filtro posto, diz que é o filtro e oferece limpá-lo', async () => {
+    const utilizador = userEvent.setup();
+    mostrar([]);
+    await screen.findByText('Ainda não há vendas registadas.');
+
+    await utilizador.click(screen.getByRole('button', { name: 'Canceladas' }));
+
+    expect(await screen.findByText('Nada corresponde a este filtro.')).toBeInTheDocument();
+    await utilizador.click(screen.getByRole('button', { name: 'Ver hoje, todas' }));
+    expect(await screen.findByText('Ainda não há vendas registadas.')).toBeInTheDocument();
   });
 
   it('o filtro de estado vai no pedido', async () => {

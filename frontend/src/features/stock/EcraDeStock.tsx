@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { Aviso } from '../../components/Aviso';
+import { AvisoDeErro } from '../../components/AvisoDeErro';
 import { CabecalhoDePagina } from '../../components/CabecalhoDePagina';
 import { Carregando } from '../../components/Carregando';
 import { IconeProcurar } from '../../components/Icone';
 import { Vazio } from '../../components/Vazio';
 import { Modal } from '../../components/Modal';
-import { mensagemDoErro } from '../../lib/api';
 import { formatarQuantidade } from '../../lib/moeda';
 import { formatarPorNiveis, plural } from '../../lib/niveis';
 import type { LinhaDeStock } from '../../types/dominio';
@@ -31,7 +30,10 @@ export function EcraDeStock() {
   const [soEmAlerta, setSoEmAlerta] = useState(false);
   const [janela, setJanela] = useState<Janela>({ tipo: 'fechada' });
 
-  const { data, isPending, error } = useStock({ procura, abaixoDoMinimo: soEmAlerta });
+  const { data, isPending, error, refetch, isFetching } = useStock({
+    procura,
+    abaixoDoMinimo: soEmAlerta,
+  });
   // O formulário de entrada precisa dos níveis, que vêm do catálogo.
   const { data: catalogo } = useProdutos({ tamanho: 200 });
   const movimento = useRegistarMovimento();
@@ -89,7 +91,7 @@ export function EcraDeStock() {
         </label>
       </div>
 
-      {error && <Aviso tipo="erro">{mensagemDoErro(error)}</Aviso>}
+      <AvisoDeErro erro={error} aoTentar={() => void refetch()} aTentar={isFetching} />
 
       <div className="painel">
         {isPending && <Carregando texto="A carregar o stock…" />}

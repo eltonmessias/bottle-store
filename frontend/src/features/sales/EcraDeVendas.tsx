@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { Aviso } from '../../components/Aviso';
+import { AvisoDeErro } from '../../components/AvisoDeErro';
 import { CabecalhoDePagina } from '../../components/CabecalhoDePagina';
 import { Carregando } from '../../components/Carregando';
 import { Paginacao } from '../../components/Paginacao';
 import { Segmentado } from '../../components/Segmentado';
 import { Vazio } from '../../components/Vazio';
-import { mensagemDoErro } from '../../lib/api';
 import { formatarDataHora, haDias, hoje } from '../../lib/datas';
 import { formatMT } from '../../lib/moeda';
 import type { EstadoVenda, Venda } from '../../types/dominio';
@@ -31,7 +30,7 @@ export function EcraDeVendas() {
   const [aberta, setAberta] = useState<Venda | null>(null);
 
   const podeCancelar = usePode('cancelarVenda');
-  const { data, isPending, error } = useVendas({
+  const { data, isPending, error, refetch, isFetching } = useVendas({
     de,
     ate,
     estado: estado === 'todas' ? null : estado,
@@ -42,6 +41,8 @@ export function EcraDeVendas() {
   const resumo = useResumoDeVendas({ de, ate });
 
   const vendas = data?.conteudo ?? [];
+  // Um filtro que não devolve nada não é o mesmo que uma loja sem vendas.
+  const filtrado = estado !== 'todas' || de !== hoje() || ate !== hoje();
 
   /** Qualquer mudança de filtro volta à primeira página. */
   function mudarFiltro(aplicar: () => void) {
@@ -160,8 +161,8 @@ export function EcraDeVendas() {
         </div>
       </div>
 
-      {error && <Aviso tipo="erro">{mensagemDoErro(error)}</Aviso>}
-      {cancelar.error ? <Aviso tipo="erro">{mensagemDoErro(cancelar.error)}</Aviso> : null}
+      <AvisoDeErro erro={error} aoTentar={() => void refetch()} aTentar={isFetching} />
+      <AvisoDeErro erro={cancelar.error} />
 
       <div className="painel">
         <div className="painel__cabecalho">
@@ -179,8 +180,31 @@ export function EcraDeVendas() {
 
         {!isPending && !error && vendas.length === 0 && (
           <Vazio
-            titulo="Não há vendas neste intervalo."
-            texto="Escolha outras datas ou registe uma venda no balcão."
+            titulo={
+              filtrado ? 'Nada corresponde a este filtro.' : 'Ainda não há vendas registadas.'
+            }
+            texto={
+              filtrado
+                ? 'O intervalo de datas ou o estado escolhido não devolvem nenhuma venda.'
+                : 'Assim que registar a primeira venda no balcão, ela aparece aqui.'
+            }
+            acao={
+              filtrado && (
+                <button
+                  type="button"
+                  className="botao"
+                  onClick={() =>
+                    mudarFiltro(() => {
+                      setDe(hoje());
+                      setAte(hoje());
+                      setEstado('todas');
+                    })
+                  }
+                >
+                  Ver hoje, todas
+                </button>
+              )
+            }
           />
         )}
 

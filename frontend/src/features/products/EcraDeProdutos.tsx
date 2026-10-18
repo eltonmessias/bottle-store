@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { Aviso } from '../../components/Aviso';
+import { AvisoDeErro } from '../../components/AvisoDeErro';
 import { CabecalhoDePagina } from '../../components/CabecalhoDePagina';
 import { Carregando } from '../../components/Carregando';
 import { IconeMais, IconeProcurar } from '../../components/Icone';
 import { Vazio } from '../../components/Vazio';
 import { Modal } from '../../components/Modal';
-import { mensagemDoErro } from '../../lib/api';
 import { formatMT, formatarQuantidade } from '../../lib/moeda';
 import { formatarPorNiveis, plural } from '../../lib/niveis';
 import type { Produto } from '../../types/dominio';
@@ -38,7 +37,7 @@ export function EcraDeProdutos() {
   const [janela, setJanela] = useState<Janela>({ tipo: 'fechada' });
 
   const podeGerir = usePode('catalogo');
-  const { data, isPending, error } = useProdutos({
+  const { data, isPending, error, refetch, isFetching } = useProdutos({
     procura,
     categoriaId: categoriaId || null,
     ativos: !verDesativados,
@@ -117,9 +116,9 @@ export function EcraDeProdutos() {
       </div>
 
       {isPending && <Carregando texto="A carregar os produtos…" />}
-      {error && <Aviso tipo="erro">{mensagemDoErro(error)}</Aviso>}
-      {desativar.error ? <Aviso tipo="erro">{mensagemDoErro(desativar.error)}</Aviso> : null}
-      {reativar.error ? <Aviso tipo="erro">{mensagemDoErro(reativar.error)}</Aviso> : null}
+      <AvisoDeErro erro={error} aoTentar={() => void refetch()} aTentar={isFetching} />
+      <AvisoDeErro erro={desativar.error} />
+      <AvisoDeErro erro={reativar.error} />
 
       {!isPending && !error && produtos.length === 0 && (
         <div className="painel">

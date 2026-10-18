@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Aviso } from '../../components/Aviso';
+import { AvisoDeErro } from '../../components/AvisoDeErro';
+import { Vazio } from '../../components/Vazio';
 import { CabecalhoDePagina } from '../../components/CabecalhoDePagina';
 import { Carregando } from '../../components/Carregando';
 import { IconeMais } from '../../components/Icone';
@@ -25,7 +27,7 @@ import {
 export function EcraDeUtilizadores() {
   const [aRegistar, setARegistar] = useState(false);
   const { perfil } = useSessao();
-  const { data, isPending, error } = useUtilizadores();
+  const { data, isPending, error, refetch, isFetching } = useUtilizadores();
   const registar = useRegistarUtilizador();
   const mudarPapel = useMudarPapel();
   const retirar = useRetirarAcesso();
@@ -58,10 +60,19 @@ export function EcraDeUtilizadores() {
       </Aviso>
 
       {isPending && <Carregando texto="A carregar os utilizadores…" />}
-      {error && <Aviso tipo="erro">{mensagemDoErro(error)}</Aviso>}
-      {mudarPapel.error ? <Aviso tipo="erro">{mensagemDoErro(mudarPapel.error)}</Aviso> : null}
-      {retirar.error ? <Aviso tipo="erro">{mensagemDoErro(retirar.error)}</Aviso> : null}
-      {devolver.error ? <Aviso tipo="erro">{mensagemDoErro(devolver.error)}</Aviso> : null}
+      <AvisoDeErro erro={error} aoTentar={() => void refetch()} aTentar={isFetching} />
+      <AvisoDeErro erro={mudarPapel.error} />
+      <AvisoDeErro erro={retirar.error} />
+      <AvisoDeErro erro={devolver.error} />
+
+      {!isPending && !error && utilizadores.length === 0 && (
+        <div className="painel">
+          <Vazio
+            titulo="Ainda não há ninguém com acesso"
+            texto="Crie a conta no Supabase e dê-lhe acesso aqui, com o id que o Supabase mostra."
+          />
+        </div>
+      )}
 
       {utilizadores.length > 0 && (
         <div className="painel tabela-envolvente">
