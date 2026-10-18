@@ -55,12 +55,15 @@ class VendaServiceTest {
     @Mock
     private StockService stock;
 
+    @Mock
+    private com.bottlestore.customer.ClienteRepository clientes;
+
     private VendaService servico;
     private Produto produto;
 
     @BeforeEach
     void preparar() {
-        servico = new VendaService(vendas, produtos, stock);
+        servico = new VendaService(vendas, produtos, stock, clientes);
 
         produto = new Produto();
         produto.setId(ID_PRODUTO);
@@ -115,7 +118,8 @@ class VendaServiceTest {
                 itens,
                 desconto == null ? null : new BigDecimal(desconto),
                 forma,
-                recebido == null ? null : new BigDecimal(recebido));
+                recebido == null ? null : new BigDecimal(recebido),
+                null);
     }
 
     private static ItemPedido item(UUID nivelId, String quantidade) {
@@ -364,7 +368,7 @@ class VendaServiceTest {
             when(vendas.findWithItensById(id)).thenReturn(Optional.of(jaExistente));
 
             VendaResposta resultado = servico.criar(new VendaPedido(
-                    id, List.of(item(ID_CAIXA, "1")), null, FormaPagamento.MPESA, null), null);
+                    id, List.of(item(ID_CAIXA, "1")), null, FormaPagamento.MPESA, null, null), null);
 
             assertThat(resultado.id()).isEqualTo(id);
             verify(vendas, never()).saveAndFlush(any());

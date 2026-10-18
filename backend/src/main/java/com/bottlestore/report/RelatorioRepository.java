@@ -28,12 +28,18 @@ import org.springframework.data.repository.query.Param;
 public interface RelatorioRepository extends Repository<Venda, UUID> {
 
     /**
-     * Receita e lucro por dia.
+     * Receita e lucro por dia, pelo dia em que o dinheiro entrou.
      *
      * <p>O lucro e calculado por venda (soma das linhas menos o desconto da
      * venda) antes de somar por dia — o desconto e da venda, nao da linha, e
-     * somar os itens e o desconto em separado contaria o desconto a mais quando
-     * uma venda tem varias linhas.
+     * somar os itens e o desconto em separado contaria o desconto a mais
+     * quando uma venda tem varias linhas.
+     *
+     * <p>A venda fiada nao conta no dia em que se vendeu: conta a medida que
+     * o cliente paga, e no dia em que pagou. Um pagamento parcial conta a
+     * parte proporcional -- metade paga, metade da receita e metade do
+     * lucro. E o que faz a caixa bater certo com o relatorio, e e por isso
+     * que a mercadoria pode sair num mes e o lucro aparecer noutro.
      */
     @Query(value = """
             select por_venda.dia              as dia,
@@ -42,6 +48,7 @@ public interface RelatorioRepository extends Repository<Venda, UUID> {
                    coalesce(sum(por_venda.desconto), 0) as desconto,
                    coalesce(sum(por_venda.lucro), 0)    as lucro
             from (
+                -- Vendas pagas na altura: contam no dia em que se venderam.
                 select (v.criado_em at time zone :fuso)::date as dia,
                        v.id,
                        v.total,
@@ -51,9 +58,33 @@ public interface RelatorioRepository extends Repository<Venda, UUID> {
                 from sales v
                 left join sale_items i on i.venda_id = v.id
                 where v.estado = 'ativa'
+                  and v.forma_pagamento <> 'fiado'
                   and v.criado_em >= :de
                   and v.criado_em < :ate
                 group by dia, v.id, v.total, v.desconto
+
+                union all
+
+                -- Fiado: conta no dia em que o cliente pagou, e so a parte que
+                -- pagou. A proporcao e sobre o total da venda.
+                select (r.criado_em at time zone :fuso)::date as dia,
+                       r.id,
+                       r.valor as total,
+                       round(v.desconto * (r.valor / nullif(v.total, 0)), 2) as desconto,
+                       round(
+                           (coalesce(linhas.lucro, 0) - v.desconto)
+                               * (r.valor / nullif(v.total, 0)), 2) as lucro
+                from credit_payments r
+                join sales v on v.id = r.venda_id
+                left join (
+                    select i.venda_id,
+                           sum(round((i.preco_venda - i.preco_compra) * i.quantidade, 2)) as lucro
+                    from sale_items i
+                    group by i.venda_id
+                ) linhas on linhas.venda_id = v.id
+                where v.estado = 'ativa'
+                  and r.criado_em >= :de
+                  and r.criado_em < :ate
             ) por_venda
             group by por_venda.dia
             order by por_venda.dia
@@ -63,16 +94,35 @@ public interface RelatorioRepository extends Repository<Venda, UUID> {
             @Param("ate") OffsetDateTime ate,
             @Param("fuso") String fuso);
 
-    /** Receita por forma de pagamento no intervalo. */
+    /**
+     * Dinheiro que entrou, por forma de pagamento.
+     *
+     * <p>Conta o que entrou mesmo: as vendas pagas na altura e os
+     * recebimentos de fiado, pela forma com que o cliente pagou. A venda
+     * fiada por saldar nao aparece aqui -- esse dinheiro ainda nao entrou.
+     */
     @Query(value = """
-            select v.forma_pagamento as formaPagamento,
-                   count(*)          as vendas,
-                   coalesce(sum(v.total), 0) as receita
-            from sales v
-            where v.estado = 'ativa'
-              and v.criado_em >= :de
-              and v.criado_em < :ate
-            group by v.forma_pagamento
+            select entradas.forma_pagamento as formaPagamento,
+                   count(*)                 as vendas,
+                   coalesce(sum(entradas.valor), 0) as receita
+            from (
+                select v.forma_pagamento, v.total as valor
+                from sales v
+                where v.estado = 'ativa'
+                  and v.forma_pagamento <> 'fiado'
+                  and v.criado_em >= :de
+                  and v.criado_em < :ate
+
+                union all
+
+                select r.forma_pagamento, r.valor
+                from credit_payments r
+                join sales v on v.id = r.venda_id
+                where v.estado = 'ativa'
+                  and r.criado_em >= :de
+                  and r.criado_em < :ate
+            ) entradas
+            group by entradas.forma_pagamento
             order by receita desc
             """, nativeQuery = true)
     List<LinhaDeFormaPagamento> porFormaDePagamento(

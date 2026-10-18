@@ -6,6 +6,8 @@ import com.bottlestore.common.RegraNegocioException;
 import com.bottlestore.common.StockInsuficienteException;
 import com.bottlestore.product.NivelProduto;
 import com.bottlestore.product.Produto;
+import com.bottlestore.customer.Cliente;
+import com.bottlestore.customer.ClienteRepository;
 import com.bottlestore.product.ProdutoRepository;
 import com.bottlestore.sale.dto.ItemPedido;
 import com.bottlestore.sale.dto.VendaPedido;
@@ -46,11 +48,14 @@ public class VendaService {
     private final VendaRepository vendas;
     private final ProdutoRepository produtos;
     private final StockService stock;
+    private final ClienteRepository clientes;
 
-    public VendaService(VendaRepository vendas, ProdutoRepository produtos, StockService stock) {
+    public VendaService(VendaRepository vendas, ProdutoRepository produtos, StockService stock,
+            ClienteRepository clientes) {
         this.vendas = vendas;
         this.produtos = produtos;
         this.stock = stock;
+        this.clientes = clientes;
     }
 
     // ------------------------------------------------------------------ leitura
@@ -116,6 +121,7 @@ public class VendaService {
 
         Venda venda = new Venda(id);
         venda.setFormaPagamento(pedido.formaPagamento());
+        venda.setClienteId(clienteDaVenda(pedido));
         venda.setCriadoPor(criadoPor);
         venda.setEstado(EstadoVenda.ATIVA);
 
@@ -196,6 +202,31 @@ public class VendaService {
             bloqueados.put(produtoId, produto);
         }
         return bloqueados;
+    }
+
+    /**
+     * Quem fica a dever.
+     *
+     * <p>Fiar sem dizer a quem nao e divida de ninguem: e mercadoria que
+     * saiu e nunca mais aparece. Nas vendas a pronto o cliente e opcional.
+     */
+    private UUID clienteDaVenda(VendaPedido pedido) {
+        if (!pedido.eFiado()) {
+            return pedido.clienteId();
+        }
+        if (pedido.clienteId() == null) {
+            throw new RegraNegocioException("FIADO_SEM_CLIENTE",
+                    "Uma venda fiada tem de ficar em nome de um cliente.");
+        }
+        Cliente cliente = clientes.findById(pedido.clienteId())
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Cliente não encontrado: " + pedido.clienteId()));
+        if (!cliente.isAtivo()) {
+            throw new RegraNegocioException("CLIENTE_DESATIVADO",
+                    "%s está desativado e não pode levar fiado."
+                            .formatted(cliente.getNome()));
+        }
+        return cliente.getId();
     }
 
     private NivelProduto nivelDe(Produto produto, UUID nivelId) {

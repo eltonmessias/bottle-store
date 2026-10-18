@@ -21,6 +21,8 @@ import java.util.UUID;
  * @param desconto       valor em MT a descontar do total
  * @param valorRecebido  dinheiro entregue pelo cliente; obrigatorio no
  *                       pagamento em dinheiro, ignorado nas outras formas
+ * @param clienteId      quem leva a mercadoria; obrigatorio no fiado, que
+ *                       sem dono nao e divida de ninguem
  */
 public record VendaPedido(
         UUID id,
@@ -40,9 +42,15 @@ public record VendaPedido(
         @PositiveOrZero(message = "O valor recebido não pode ser negativo.")
         @Digits(integer = 10, fraction = 2,
                 message = "O valor recebido admite no máximo 2 casas decimais.")
-        BigDecimal valorRecebido) {
+        BigDecimal valorRecebido,
+
+        UUID clienteId) {
 
     public BigDecimal descontoOuZero() {
         return desconto == null ? BigDecimal.ZERO : desconto;
+    }
+
+    public boolean eFiado() {
+        return formaPagamento == FormaPagamento.FIADO;
     }
 }

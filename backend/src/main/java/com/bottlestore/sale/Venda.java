@@ -62,6 +62,10 @@ public class Venda implements Persistable<UUID> {
     @Column(name = "estado", nullable = false)
     private EstadoVenda estado = EstadoVenda.ATIVA;
 
+    /** So vem preenchido quando a venda e fiada: e quem ficou a dever. */
+    @Column(name = "cliente_id")
+    private UUID clienteId;
+
     @Column(name = "criado_por")
     private UUID criadoPor;
 

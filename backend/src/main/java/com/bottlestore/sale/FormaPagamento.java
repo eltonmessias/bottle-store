@@ -13,7 +13,16 @@ public enum FormaPagamento {
     DINHEIRO("dinheiro", "Dinheiro"),
     MPESA("mpesa", "M-Pesa"),
     EMOLA("emola", "e-Mola"),
-    CARTAO("cartao", "Cartão");
+    CARTAO("cartao", "Cartão"),
+
+    /**
+     * Levou agora, paga depois.
+     *
+     * <p>A venda fica registada e o stock sai na mesma -- a mercadoria
+     * saiu de facto. O que fica por entrar e o dinheiro, e e isso que a
+     * divida conta.
+     */
+    FIADO("fiado", "Fiado");
 
     private final String valorBd;
     private final String etiqueta;
@@ -36,6 +45,11 @@ public enum FormaPagamento {
     /** So o pagamento em dinheiro tem troco. */
     public boolean temTroco() {
         return this == DINHEIRO;
+    }
+
+    /** O dinheiro desta venda entra agora, ou fica a dever? */
+    public boolean eAPronto() {
+        return this != FIADO;
     }
 
     @JsonCreator

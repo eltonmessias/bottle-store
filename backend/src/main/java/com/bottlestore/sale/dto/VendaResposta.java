@@ -29,11 +29,19 @@ public record VendaResposta(
         BigDecimal troco,
         EstadoVenda estado,
         BigDecimal lucro,
+        /** Quem ficou a dever; so vem preenchido no fiado. */
+        UUID clienteId,
+        String clienteNome,
         UUID criadoPor,
         OffsetDateTime criadoEm,
         List<ItemResposta> itens) {
 
     public static VendaResposta de(Venda venda) {
+        return de(venda, null);
+    }
+
+    /** Com o nome do cliente, para o ecra nao ter de o ir buscar. */
+    public static VendaResposta de(Venda venda, String clienteNome) {
         return new VendaResposta(
                 venda.getId(),
                 venda.subtotal(),
@@ -45,6 +53,8 @@ public record VendaResposta(
                 venda.getTroco(),
                 venda.getEstado(),
                 venda.lucro(),
+                venda.getClienteId(),
+                clienteNome,
                 venda.getCriadoPor(),
                 venda.getCriadoEm(),
                 venda.getItens().stream().map(ItemResposta::de).toList());
