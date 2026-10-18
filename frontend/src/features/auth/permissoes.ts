@@ -17,6 +17,8 @@ export type Permissao =
   | 'catalogo'
   /** O stock e as entradas de mercadoria. */
   | 'stock'
+  /** Quem compra na loja. */
+  | 'clientes'
   /** Receita, lucro e exportações. */
   | 'relatorios'
   /** Quem tem acesso à loja e com que papel. */
@@ -24,7 +26,14 @@ export type Permissao =
   /** Anular uma venda já registada. */
   | 'cancelarVenda';
 
-const DO_BALCAO: Permissao[] = ['balcao', 'vendas', 'catalogo', 'stock', 'cancelarVenda'];
+const DO_BALCAO: Permissao[] = [
+  'balcao',
+  'vendas',
+  'catalogo',
+  'stock',
+  'clientes',
+  'cancelarVenda',
+];
 
 const PERMISSOES: Record<Papel, Permissao[]> = {
   dono: [...DO_BALCAO, 'relatorios', 'utilizadores'],

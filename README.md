@@ -144,6 +144,8 @@ São três papéis:
 | Ver o catálogo (é com ele que se vende) | ✓ | ✓ | ✓ |
 | Registar vendas | ✓ | ✓ | ✓ |
 | Ver stock e histórico de vendas | ✓ | ✓ | ✗ |
+| Ver clientes | ✓ | ✓ | ✓ |
+| Criar e editar clientes | ✓ | ✓ | ✗ |
 | Registar entradas e ajustes de stock | ✓ | ✓ | ✗ |
 | Criar, editar e desativar produtos; criar categorias | ✓ | ✓ | ✗ |
 | Cancelar vendas | ✓ | ✓ | ✗ |
@@ -287,6 +289,7 @@ manter a coerência quando se acrescentam ecrãs. A rota não existe na build de
 | Vendas | Dono, Gerente | Histórico por data, recibo e cancelamento (repõe o stock) |
 | Produtos | Dono, Gerente | Catálogo, níveis e preços; criar, editar, desativar, reativar e dar entrada |
 | Stock | Dono, Gerente | Stock com alerta de mínimo, entrada e o ledger de cada produto |
+| Clientes | Dono, Gerente | Quem compra na loja; o caixa lê a lista, não a muda |
 | Relatórios | Dono | Receita, lucro, mais vendidos, valor do stock, export CSV |
 | Utilizadores | Dono | Dar acesso pelo id do Supabase e mudar papéis |
 | Por enviar | Todos | O que ficou no dispositivo; enviar agora e descartar recusadas |

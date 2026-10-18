@@ -227,3 +227,19 @@ export interface ResumoDeVendas {
   vendaMedia: number;
   canceladas: number;
 }
+
+/** Quem compra na loja. Nunca se apaga: as vendas dele continuam de pé. */
+export interface Cliente {
+  id: string;
+  nome: string;
+  telefone: string | null;
+  nota: string | null;
+  ativo: boolean;
+  criadoEm: string;
+}
+
+export interface ClienteParaGravar {
+  nome: string;
+  telefone?: string;
+  nota?: string;
+}
