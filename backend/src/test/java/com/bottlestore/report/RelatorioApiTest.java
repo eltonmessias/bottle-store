@@ -326,7 +326,9 @@ class RelatorioApiTest extends TesteApiBase {
                     StandardCharsets.UTF_8);
 
             // Cabeçalho + 2 linhas de dados.
-            org.assertj.core.api.Assertions.assertThat(csv.split("\r\n")).hasSize(3);
+            org.assertj.core.api.Assertions.assertThat(csv.split("\r\n")).hasSize(5);
+            org.assertj.core.api.Assertions.assertThat(csv)
+                    .startsWith("\ufeffBig Brother");
             org.assertj.core.api.Assertions.assertThat(csv)
                     .contains("Preço de venda")
                     .contains("Cigarros SM;Caixa")
@@ -352,7 +354,7 @@ class RelatorioApiTest extends TesteApiBase {
         }
 
         @Test
-        @DisplayName("sem vendas, devolve só o cabeçalho")
+        @DisplayName("sem vendas, devolve o nome da loja e o cabeçalho")
         void semVendasSoCabecalho() throws Exception {
             MvcResult resultado = mvc.perform(get("/api/reports/export.csv")
                             .param("de", "2020-01-01"))
@@ -361,7 +363,7 @@ class RelatorioApiTest extends TesteApiBase {
 
             String csv = new String(resultado.getResponse().getContentAsByteArray(),
                     StandardCharsets.UTF_8);
-            org.assertj.core.api.Assertions.assertThat(csv.split("\r\n")).hasSize(1);
+            org.assertj.core.api.Assertions.assertThat(csv.split("\r\n")).hasSize(3);
         }
     }
 }
