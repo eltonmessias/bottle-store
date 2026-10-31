@@ -5,11 +5,14 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.BatchSize;
+import org.hibernate.annotations.TenantId;
+import org.hibernate.annotations.UpdateTimestamp;
 
 @Entity
 @Table(name = "categories")
@@ -24,7 +27,23 @@ public class Categoria {
     @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
 
-    @Column(name = "nome", nullable = false, unique = true)
+    @UpdateTimestamp
+    @Column(name = "updated_at", nullable = false)
+    private OffsetDateTime atualizadoEm;
+
+    /**
+     * A loja a que isto pertence.
+     *
+     * <p>O Hibernate preenche-a ao gravar e mete {@code tenant_id = ?} em cada
+     * consulta, a partir do {@code ResolvedorDeTenant}. Nenhum servico lhe
+     * mexe: e precisamente por nao se poder esquecer que esta aqui e nao num
+     * {@code where} escrito a mao.
+     */
+    @TenantId
+    @Column(name = "tenant_id", nullable = false, updatable = false)
+    private UUID tenantId;
+
+    @Column(name = "name", nullable = false, unique = true)
     private String nome;
 
     public Categoria(String nome) {

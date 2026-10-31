@@ -11,6 +11,7 @@ import com.bottlestore.report.dto.RelatorioDiario.ReceitaPorForma;
 import com.bottlestore.report.dto.RelatorioDiario.Totais;
 import com.bottlestore.report.dto.ValorDoStock;
 import com.bottlestore.report.dto.ValorDoStock.ProdutoEmStock;
+import com.bottlestore.tenant.ContextoDoTenant;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
@@ -35,13 +36,15 @@ public class RelatorioService {
         Intervalo intervalo = Intervalo.de(de, ate);
 
         List<DiaDeVendas> dias = relatorios
-                .porDia(intervalo.inicio(), intervalo.fim(), Datas.FUSO_SQL)
+                .porDia(ContextoDoTenant.exigir(), intervalo.inicio(), intervalo.fim(),
+                        Datas.FUSO_SQL)
                 .stream()
                 .map(DiaDeVendas::de)
                 .toList();
 
         List<ReceitaPorForma> porForma = relatorios
-                .porFormaDePagamento(intervalo.inicio(), intervalo.fim())
+                .porFormaDePagamento(ContextoDoTenant.exigir(), intervalo.inicio(),
+                        intervalo.fim())
                 .stream()
                 .map(ReceitaPorForma::de)
                 .toList();
@@ -53,15 +56,17 @@ public class RelatorioService {
     @Transactional(readOnly = true)
     public List<ProdutoMaisVendido> maisVendidos(LocalDate de, LocalDate ate, int limite) {
         Intervalo intervalo = Intervalo.de(de, ate);
-        return relatorios.maisVendidos(intervalo.inicio(), intervalo.fim(), limite).stream()
+        return relatorios.maisVendidos(ContextoDoTenant.exigir(), intervalo.inicio(),
+                        intervalo.fim(), limite).stream()
                 .map(ProdutoMaisVendido::de)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public ValorDoStock valorDoStock(boolean apenasAtivos, Pageable paginacao) {
-        var totais = relatorios.totaisDoStock(apenasAtivos);
-        var pagina = relatorios.valorDoStock(apenasAtivos, paginacao);
+        var loja = ContextoDoTenant.exigir();
+        var totais = relatorios.totaisDoStock(loja, apenasAtivos);
+        var pagina = relatorios.valorDoStock(loja, apenasAtivos, paginacao);
 
         return new ValorDoStock(
                 totais.getTotalDeCusto(),
@@ -72,7 +77,8 @@ public class RelatorioService {
     @Transactional(readOnly = true)
     public List<LinhaDeExport> linhasParaExport(LocalDate de, LocalDate ate) {
         Intervalo intervalo = Intervalo.de(de, ate);
-        return relatorios.linhasParaExport(intervalo.inicio(), intervalo.fim());
+        return relatorios.linhasParaExport(ContextoDoTenant.exigir(), intervalo.inicio(),
+                intervalo.fim());
     }
 
     /**

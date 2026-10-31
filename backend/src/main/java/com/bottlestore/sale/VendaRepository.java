@@ -17,16 +17,16 @@ public interface VendaRepository extends JpaRepository<Venda, UUID> {
     Optional<Venda> findWithItensById(UUID id);
 
     /**
-     * Vendas num intervalo de datas, opcionalmente filtradas por estado.
+     * Vendas num intervalo de datas, pela data do balcao ({@code sold_at}), opcionalmente filtradas por estado.
      * Os itens sao carregados em lote ({@code @BatchSize}), nao em fetch, para
      * a paginacao continuar a ser feita em SQL.
      */
     @Query("""
             select v from Venda v
-            where v.criadoEm >= :de
-              and v.criadoEm < :ate
+            where v.vendidoEm >= :de
+              and v.vendidoEm < :ate
               and (:estado is null or v.estado = :estado)
-            order by v.criadoEm desc
+            order by v.vendidoEm desc
             """)
     Page<Venda> listar(
             @Param("de") OffsetDateTime de,
@@ -43,8 +43,8 @@ public interface VendaRepository extends JpaRepository<Venda, UUID> {
     @Query("""
             select count(v) as quantas, coalesce(sum(v.total), 0) as total
             from Venda v
-            where v.criadoEm >= :de
-              and v.criadoEm < :ate
+            where v.vendidoEm >= :de
+              and v.vendidoEm < :ate
               and v.estado = :estado
             """)
     ResumoCru resumo(

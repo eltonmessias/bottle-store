@@ -22,12 +22,15 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.BatchSize;
+import org.hibernate.annotations.TenantId;
+import org.hibernate.annotations.UpdateTimestamp;
 
 /**
  * Produto vendido na loja.
  *
- * <p>{@code stockInicial} e o stock de arranque na unidade base; o stock atual
- * NAO vive aqui — e sempre calculado a partir do ledger de movimentos.
+ * <p>O stock NAO vive aqui, nem como stock de arranque: a partir da V6 o
+ * arranque e um movimento {@code opening} do ledger, como qualquer outra
+ * entrada. O stock e sempre a soma do ledger, sem excepcoes.
  */
 @Entity
 @Table(name = "products")
@@ -41,28 +44,41 @@ public class Produto {
     @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
 
-    @Column(name = "nome", nullable = false)
+    @UpdateTimestamp
+    @Column(name = "updated_at", nullable = false)
+    private OffsetDateTime atualizadoEm;
+
+    /**
+     * A loja a que isto pertence.
+     *
+     * <p>O Hibernate preenche-a ao gravar e mete {@code tenant_id = ?} em cada
+     * consulta, a partir do {@code ResolvedorDeTenant}. Nenhum servico lhe
+     * mexe: e precisamente por nao se poder esquecer que esta aqui e nao num
+     * {@code where} escrito a mao.
+     */
+    @TenantId
+    @Column(name = "tenant_id", nullable = false, updatable = false)
+    private UUID tenantId;
+
+    @Column(name = "name", nullable = false)
     private String nome;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "categoria_id")
+    @JoinColumn(name = "category_id")
     private Categoria categoria;
 
     /** Nome da menor unidade vendida (ex.: "unidade", "maço"). */
-    @Column(name = "unidade_base", nullable = false)
+    @Column(name = "base_unit", nullable = false)
     private String unidadeBase = "unidade";
 
-    @Column(name = "stock_inicial", nullable = false)
-    private BigDecimal stockInicial = BigDecimal.ZERO;
-
     /** Limite para o alerta de stock baixo, na unidade base. */
-    @Column(name = "stock_minimo", nullable = false)
+    @Column(name = "low_stock", nullable = false)
     private BigDecimal stockMinimo = BigDecimal.ZERO;
 
-    @Column(name = "ativo", nullable = false)
+    @Column(name = "active", nullable = false)
     private boolean ativo = true;
 
-    @Column(name = "criado_em", nullable = false, updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime criadoEm;
 
     @OneToMany(mappedBy = "produto", cascade = CascadeType.ALL, orphanRemoval = true,

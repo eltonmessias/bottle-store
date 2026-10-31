@@ -7,6 +7,7 @@ import com.bottlestore.common.RegraNegocioException;
 import com.bottlestore.product.dto.NivelPedido;
 import com.bottlestore.product.dto.ProdutoPedido;
 import com.bottlestore.product.dto.ProdutoResposta;
+import com.bottlestore.auth.UtilizadorAtual;
 import com.bottlestore.stock.StockService;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -30,12 +31,14 @@ public class ProdutoService {
     private final ProdutoRepository produtos;
     private final CategoriaRepository categorias;
     private final StockService stock;
+    private final UtilizadorAtual utilizador;
 
     public ProdutoService(ProdutoRepository produtos, CategoriaRepository categorias,
-            StockService stock) {
+            StockService stock, UtilizadorAtual utilizador) {
         this.produtos = produtos;
         this.categorias = categorias;
         this.stock = stock;
+        this.utilizador = utilizador;
     }
 
     // ------------------------------------------------------------------ leitura
@@ -47,17 +50,22 @@ public class ProdutoService {
         Page<Produto> pagina = produtos.findAll(
                 FiltrosDeProduto.de(apenasAtivos, categoriaId, procura), paginacao);
 
-        Map<UUID, BigDecimal> stockPorProduto = stock.stockDe(
-                pagina.getContent().stream().map(Produto::getId).toList());
+        List<UUID> ids = pagina.getContent().stream().map(Produto::getId).toList();
+        Map<UUID, BigDecimal> stockPorProduto = stock.stockDe(ids);
+        // Duas consultas agregadas por pagina, nao duas por produto: o stock
+        // de arranque deixou de ser coluna, mas nao vai custar um N+1.
+        Map<UUID, BigDecimal> aberturaPorProduto = stock.aberturaDe(ids);
 
         return pagina.map(produto -> ProdutoResposta.de(
-                produto, stockPorProduto.getOrDefault(produto.getId(), BigDecimal.ZERO)));
+                produto,
+                stockPorProduto.getOrDefault(produto.getId(), BigDecimal.ZERO),
+                aberturaPorProduto.getOrDefault(produto.getId(), BigDecimal.ZERO)));
     }
 
     @Transactional(readOnly = true)
     public ProdutoResposta porId(UUID id) {
         Produto produto = carregar(id);
-        return ProdutoResposta.de(produto, stock.stockDe(id));
+        return ProdutoResposta.de(produto, stock.stockDe(id), stock.aberturaDe(id));
     }
 
     // ------------------------------------------------------------------ escrita
@@ -69,15 +77,22 @@ public class ProdutoService {
         Produto produto = new Produto();
         produto.setNome(pedido.nome().trim());
         produto.setUnidadeBase(pedido.unidadeBase().trim());
-        produto.setStockInicial(ouZero(pedido.stockInicial()));
         produto.setStockMinimo(ouZero(pedido.stockMinimo()));
         produto.setCategoria(categoriaDe(pedido.categoriaId()));
         produto.setAtivo(true);
 
         pedido.niveis().forEach(nivel -> produto.adicionarNivel(novoNivel(nivel)));
 
-        Produto gravado = produtos.save(produto);
-        return ProdutoResposta.de(gravado, stock.stockDe(gravado.getId()));
+        Produto gravado = produtos.saveAndFlush(produto);
+
+        // O stock de arranque e o primeiro movimento do ledger, nao uma coluna.
+        // Tem de estar gravado antes de se ler o stock, porque isso e uma
+        // consulta nativa sobre a vista e nao ve o que ainda esta na sessao.
+        stock.definirAbertura(gravado, pedido.stockInicial(), utilizador.idOuNulo());
+        produtos.flush();
+
+        return ProdutoResposta.de(gravado, stock.stockDe(gravado.getId()),
+                stock.aberturaDe(gravado.getId()));
     }
 
     /**
@@ -85,7 +100,7 @@ public class ProdutoService {
      *
      * <p>Os niveis que vierem com {@code id} sao atualizados, os que vierem sem
      * {@code id} sao criados e os que faltarem no pedido sao removidos. O
-     * {@code stock_inicial} so muda se vier preenchido — mexer nele move o
+     * O stock de arranque so muda se vier preenchido — mexer nele move o
      * stock de todo o historico, por isso nao se altera por omissao.
      */
     @Transactional
@@ -98,7 +113,7 @@ public class ProdutoService {
         produto.setStockMinimo(ouZero(pedido.stockMinimo()));
         produto.setCategoria(categoriaDe(pedido.categoriaId()));
         if (pedido.stockInicial() != null) {
-            produto.setStockInicial(pedido.stockInicial());
+            stock.definirAbertura(produto, pedido.stockInicial(), utilizador.idOuNulo());
         }
 
         aplicarNiveis(produto, pedido.niveis());
@@ -107,12 +122,12 @@ public class ProdutoService {
             produtos.flush();
         } catch (DataIntegrityViolationException excecao) {
             // Acontece ao remover um nivel que ja foi usado numa venda:
-            // sale_items.nivel_id aponta para ele.
+            // sale_items.sale_unit_id aponta para ele.
             throw new RegraNegocioException("NIVEL_EM_USO",
                     "Não é possível remover um nível de venda que já foi usado em vendas. "
                             + "Altere os preços desse nível em vez de o apagar.");
         }
-        return ProdutoResposta.de(produto, stock.stockDe(id));
+        return ProdutoResposta.de(produto, stock.stockDe(id), stock.aberturaDe(id));
     }
 
     /** Desativa o produto. Nunca se apaga: o historico de vendas depende dele. */
@@ -133,7 +148,7 @@ public class ProdutoService {
     public ProdutoResposta reativar(UUID id) {
         Produto produto = carregar(id);
         produto.setAtivo(true);
-        return ProdutoResposta.de(produto, stock.stockDe(id));
+        return ProdutoResposta.de(produto, stock.stockDe(id), stock.aberturaDe(id));
     }
 
     // ------------------------------------------------------------------ auxilio

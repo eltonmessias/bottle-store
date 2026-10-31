@@ -16,6 +16,7 @@ import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.TenantId;
 import org.springframework.data.domain.Persistable;
 
 /**
@@ -38,27 +39,50 @@ public class MovimentoStock implements Persistable<UUID> {
     @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
 
+    /**
+     * A loja a que isto pertence.
+     *
+     * <p>O Hibernate preenche-a ao gravar e mete {@code tenant_id = ?} em cada
+     * consulta, a partir do {@code ResolvedorDeTenant}. Nenhum servico lhe
+     * mexe: e precisamente por nao se poder esquecer que esta aqui e nao num
+     * {@code where} escrito a mao.
+     */
+    @TenantId
+    @Column(name = "tenant_id", nullable = false, updatable = false)
+    private UUID tenantId;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "produto_id", nullable = false)
+    @JoinColumn(name = "product_id", nullable = false)
     private Produto produto;
 
-    @Column(name = "tipo", nullable = false)
+    @Column(name = "kind", nullable = false)
     private TipoMovimento tipo;
 
-    @Column(name = "qtd_base", nullable = false)
+    @Column(name = "base_quantity", nullable = false)
     private BigDecimal qtdBase;
 
     /** Venda que originou o movimento, quando aplicavel. */
-    @Column(name = "venda_id")
+    @Column(name = "sale_id")
     private UUID vendaId;
 
-    @Column(name = "nota")
+    @Column(name = "note")
     private String nota;
 
-    @Column(name = "criado_por")
+    @Column(name = "created_by")
     private UUID criadoPor;
 
-    @Column(name = "criado_em", nullable = false, updatable = false)
+    /**
+     * Quando o movimento aconteceu de facto.
+     *
+     * <p>Diferente de {@code criadoEm}, que e quando a linha chegou a base. Um
+     * ajuste feito offline, ou uma entrada de mercadoria que se registou no
+     * dia seguinte, aconteceram no dia em que aconteceram -- e e por essa data
+     * que o stock de uma data passada tem de ser contado.
+     */
+    @Column(name = "occurred_at", nullable = false)
+    private OffsetDateTime ocorridoEm;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime criadoEm;
 
     /**
@@ -95,6 +119,9 @@ public class MovimentoStock implements Persistable<UUID> {
     void preencherCriadoEm() {
         if (criadoEm == null) {
             criadoEm = java.time.OffsetDateTime.now();
+        }
+        if (ocorridoEm == null) {
+            ocorridoEm = criadoEm;
         }
     }
 }

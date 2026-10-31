@@ -1,6 +1,8 @@
 package com.bottlestore;
 
 import com.bottlestore.suporte.ChaveJwtDeTeste;
+import com.bottlestore.tenant.ContextoDoTenant;
+import java.util.UUID;
 import com.bottlestore.suporte.SegurancaDeTeste;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -25,6 +27,16 @@ import org.testcontainers.containers.PostgreSQLContainer;
 @Import(SegurancaDeTeste.class)
 public abstract class TesteIntegracaoBase {
 
+    /**
+     * A loja que a migracao V6 deixa criada.
+     *
+     * <p>Nao e um valor inventado para os testes: e o id que a migracao
+     * escreve, e e nela que fica todo o historico de quem ja usava isto antes
+     * de haver lojas. Os testes usam-na pela mesma razao que a aplicacao usa.
+     */
+    public static final UUID LOJA_DE_TESTE =
+            UUID.fromString("00000000-0000-0000-0000-000000000001");
+
     private static final PostgreSQLContainer<?> POSTGRES =
             new PostgreSQLContainer<>("postgres:16-alpine")
                     .withDatabaseName("bottlestore")
@@ -33,6 +45,20 @@ public abstract class TesteIntegracaoBase {
 
     static {
         POSTGRES.start();
+
+        // A loja fica pousada antes de qualquer teste correr, e nao por teste.
+        //
+        // O Hibernate le a loja UMA vez, quando abre a sessao, e fixa-a para o
+        // resto dela. Nestes testes a transacao -- e com ela a sessao -- abre
+        // antes do @BeforeEach e antes do pedido que autentica, por isso pousar
+        // a loja mais tarde nao chegava a tempo: a sessao ja estava aberta com
+        // a loja nenhuma e as insercoes rebentavam na chave estrangeira.
+        //
+        // Na aplicacao a serio isto nao acontece: quem autentica pousa a loja e
+        // fecha a sua transacao, e a transacao do controlador abre uma sessao
+        // nova, ja com a loja certa. E tambem o que torna impossivel uma sessao
+        // ver duas lojas -- ver ContextoDoTenant.
+        ContextoDoTenant.definir(LOJA_DE_TESTE);
     }
 
     @DynamicPropertySource

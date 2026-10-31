@@ -21,7 +21,7 @@ class ExportadorCsvTest {
 
     /** Implementacao simples da projecao, para testar sem base de dados. */
     private record Linha(
-            UUID vendaId, Instant criadoEm, String estado, String formaPagamento,
+            UUID vendaId, Long numero, Instant criadoEm, String estado, String formaPagamento,
             BigDecimal descontoDaVenda, BigDecimal totalDaVenda, String produto, String nivel,
             BigDecimal fatorBase, BigDecimal quantidade, BigDecimal unidadesBase,
             BigDecimal precoVenda, BigDecimal precoCompra, BigDecimal totalDaLinha,
@@ -30,6 +30,11 @@ class ExportadorCsvTest {
         @Override
         public UUID getVendaId() {
             return vendaId;
+        }
+
+        @Override
+        public Long getNumero() {
+            return numero;
         }
 
         @Override
@@ -106,6 +111,7 @@ class ExportadorCsvTest {
     private static Linha linha(String produto, String nivel) {
         return new Linha(
                 UUID.fromString("11111111-1111-1111-1111-111111111111"),
+                7L,
                 // 10:30 em UTC = 12:30 em Maputo (UTC+2)
                 OffsetDateTime.of(2026, 10, 16, 10, 30, 0, 0, ZoneOffset.UTC).toInstant(),
                 "ativa", "mpesa",

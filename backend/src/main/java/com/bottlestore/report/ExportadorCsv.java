@@ -2,6 +2,7 @@ package com.bottlestore.report;
 
 import com.bottlestore.common.Datas;
 import com.bottlestore.report.RelatorioRepository.LinhaDeExport;
+import com.bottlestore.sale.EstadoVenda;
 import com.bottlestore.sale.FormaPagamento;
 import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
@@ -57,7 +58,11 @@ public class ExportadorCsv {
                     linha.getCriadoEm()
                             .atZone(Datas.FUSO_DO_NEGOCIO)
                             .format(DATA_E_HORA),
-                    linha.getEstado(),
+                    // A base guarda 'completed'/'cancelled'; o ficheiro e para o
+                    // dono ler, e ele le portugues. A traducao e a mesma que a
+                    // API faz, por isso passa pela enumeracao e nao por um
+                    // switch escrito aqui.
+                    EstadoVenda.de(linha.getEstado()).getValorApi(),
                     FormaPagamento.de(linha.getFormaPagamento()).getEtiqueta(),
                     linha.getProduto(),
                     linha.getNivel(),

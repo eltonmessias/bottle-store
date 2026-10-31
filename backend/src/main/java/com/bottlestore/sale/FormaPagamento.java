@@ -5,36 +5,45 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import java.util.Arrays;
 
 /**
- * Formas de pagamento aceites no balcao. Os valores guardados na base de dados
- * sao em minusculas, como no {@code check} da migracao V1.
+ * Formas de pagamento aceites no balcao.
+ *
+ * <p>Tres nomes por forma: o da base de dados (ingles, como o esquema), o da
+ * API (portugues, que e o que o telemovel ja tem guardado) e a etiqueta que se
+ * mostra a quem esta ao balcao.
  */
 public enum FormaPagamento {
 
-    DINHEIRO("dinheiro", "Dinheiro"),
-    MPESA("mpesa", "M-Pesa"),
-    EMOLA("emola", "e-Mola"),
-    CARTAO("cartao", "Cartão"),
+    DINHEIRO("cash", "dinheiro", "Dinheiro"),
+    MPESA("mpesa", "mpesa", "M-Pesa"),
+    EMOLA("emola", "emola", "e-Mola"),
+    CARTAO("card", "cartao", "Cartão"),
 
     /**
      * Levou agora, paga depois.
      *
-     * <p>A venda fica registada e o stock sai na mesma -- a mercadoria
-     * saiu de facto. O que fica por entrar e o dinheiro, e e isso que a
-     * divida conta.
+     * <p>A venda fica registada e o stock sai na mesma -- a mercadoria saiu de
+     * facto. O que fica por entrar e o dinheiro, e e isso que a divida conta.
      */
-    FIADO("fiado", "Fiado");
+    FIADO("credit", "fiado", "Fiado");
 
     private final String valorBd;
+    private final String valorApi;
     private final String etiqueta;
 
-    FormaPagamento(String valorBd, String etiqueta) {
+    FormaPagamento(String valorBd, String valorApi, String etiqueta) {
         this.valorBd = valorBd;
+        this.valorApi = valorApi;
         this.etiqueta = etiqueta;
     }
 
-    @JsonValue
+    /** Como se guarda na coluna {@code payment_method}. */
     public String getValorBd() {
         return valorBd;
+    }
+
+    @JsonValue
+    public String getValorApi() {
+        return valorApi;
     }
 
     /** Nome a mostrar ao utilizador (ex.: "M-Pesa"). */
@@ -55,7 +64,8 @@ public enum FormaPagamento {
     @JsonCreator
     public static FormaPagamento de(String valor) {
         return Arrays.stream(values())
-                .filter(forma -> forma.valorBd.equalsIgnoreCase(valor))
+                .filter(forma -> forma.valorBd.equalsIgnoreCase(valor)
+                        || forma.valorApi.equalsIgnoreCase(valor))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Forma de pagamento desconhecida: " + valor));

@@ -11,3 +11,10 @@ Thumbs.db
 .idea/
 .vscode/
 *.iml
+
+# copias de seguranca da base de dados (dados reais da loja, nunca no git)
+backups/
+
+# despejos de erro da JVM
+hs_err_pid*.log
+replay_pid*.log

@@ -6,6 +6,7 @@ import com.bottlestore.common.StockInsuficienteException;
 import com.bottlestore.product.NivelProduto;
 import com.bottlestore.product.Produto;
 import com.bottlestore.product.ProdutoRepository;
+import com.bottlestore.tenant.ContextoDoTenant;
 import com.bottlestore.stock.StockConsultaRepository.LinhaDeStock;
 import com.bottlestore.stock.dto.MovimentoPedido;
 import com.bottlestore.stock.dto.MovimentoResposta;
@@ -24,8 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>Duas regras governam esta classe:
  * <ul>
- *   <li>o stock e sempre calculado ({@code stock_inicial + soma(qtd_base)}),
- *       nunca guardado num contador;</li>
+ *   <li>o stock e sempre calculado -- e a soma do ledger e mais nada, nem
+ *       mesmo um stock de arranque somado por fora;</li>
  *   <li>nenhum movimento pode deixar o stock negativo — e verificado depois de
  *       bloquear a linha do produto, para duas operacoes simultaneas nao
  *       passarem as duas.</li>
@@ -50,7 +51,7 @@ public class StockService {
     /** Stock atual de um produto, em unidades base. */
     @Transactional(readOnly = true)
     public BigDecimal stockDe(UUID produtoId) {
-        BigDecimal stock = movimentos.stockDoProduto(produtoId);
+        BigDecimal stock = movimentos.stockDoProduto(produtoId, ContextoDoTenant.exigir());
         if (stock == null) {
             throw RecursoNaoEncontradoException.produto(produtoId);
         }
@@ -64,7 +65,7 @@ public class StockService {
             return Map.of();
         }
         Map<UUID, BigDecimal> porProduto = new HashMap<>();
-        movimentos.stockDosProdutos(produtoIds).forEach(linha ->
+        movimentos.stockDosProdutos(produtoIds, ContextoDoTenant.exigir()).forEach(linha ->
                 porProduto.put(linha.getProdutoId(), linha.getStock()));
         return porProduto;
     }
@@ -72,7 +73,8 @@ public class StockService {
     @Transactional(readOnly = true)
     public Page<LinhaDeStock> listar(boolean apenasAtivos, boolean apenasAbaixoDoMinimo,
             String procura, Pageable paginacao) {
-        return consulta.listar(apenasAtivos, apenasAbaixoDoMinimo, textoOuNulo(procura), paginacao);
+        return consulta.listar(ContextoDoTenant.exigir(), apenasAtivos, apenasAbaixoDoMinimo,
+                textoOuNulo(procura), paginacao);
     }
 
     /**
@@ -87,11 +89,70 @@ public class StockService {
         if (!produtos.existsById(produtoId)) {
             throw RecursoNaoEncontradoException.produto(produtoId);
         }
-        return movimentos.findByProdutoIdOrderByCriadoEmDesc(produtoId, paginacao)
+        return movimentos.findByProdutoIdOrderByOcorridoEmDesc(produtoId, paginacao)
                 .map(movimento -> MovimentoResposta.de(movimento, null));
     }
 
+    /**
+     * Stock de arranque de um produto: a quantidade do movimento de abertura.
+     *
+     * <p>Era a coluna {@code products.stock_inicial}. Continua a ser mostrada
+     * na ficha do produto, mas agora vem do ledger como tudo o resto.
+     */
+    @Transactional(readOnly = true)
+    public BigDecimal aberturaDe(UUID produtoId) {
+        return movimentos.findByProdutoIdAndTipo(produtoId, TipoMovimento.ABERTURA)
+                .map(MovimentoStock::getQtdBase)
+                .orElse(BigDecimal.ZERO);
+    }
+
+    /** Stock de arranque de varios produtos numa so consulta. */
+    @Transactional(readOnly = true)
+    public Map<UUID, BigDecimal> aberturaDe(Collection<UUID> produtoIds) {
+        if (produtoIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, BigDecimal> porProduto = new HashMap<>();
+        movimentos.aberturasDosProdutos(produtoIds).forEach(linha ->
+                porProduto.put(linha.getProdutoId(), linha.getStock()));
+        return porProduto;
+    }
+
     // ------------------------------------------------------------------ escrita
+
+    /**
+     * Poe, ou corrige, o stock de arranque de um produto.
+     *
+     * <p>Ha no maximo um movimento de abertura por produto -- um indice unico
+     * garante-o. Corrigi-lo altera a quantidade desse movimento em vez de
+     * acrescentar outro: duas aberturas seriam o stock inicial a dobrar.
+     *
+     * <p>Zero nao e um movimento: a abertura a zero nao cria linha nenhuma, e
+     * corrigir para zero apaga a que havia. E o unico sitio do ledger onde uma
+     * linha se apaga, e so porque ela representa um estado anterior ao ledger,
+     * nao um acontecimento.
+     */
+    @Transactional
+    public void definirAbertura(Produto produto, BigDecimal quantidade, UUID criadoPor) {
+        var existente = movimentos.findByProdutoIdAndTipo(produto.getId(),
+                TipoMovimento.ABERTURA);
+
+        if (quantidade == null || quantidade.signum() == 0) {
+            existente.ifPresent(movimentos::delete);
+            return;
+        }
+
+        if (existente.isPresent()) {
+            existente.get().setQtdBase(quantidade);
+            return;
+        }
+
+        MovimentoStock abertura = new MovimentoStock(
+                UUID.randomUUID(), produto, TipoMovimento.ABERTURA, quantidade);
+        abertura.setNota("Stock de arranque.");
+        abertura.setCriadoPor(criadoPor);
+        movimentos.save(abertura);
+    }
 
     /**
      * Registra uma entrada de mercadoria ou um ajuste.

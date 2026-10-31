@@ -42,6 +42,9 @@ import org.mockito.quality.Strictness;
 @DisplayName("VendaService")
 class VendaServiceTest {
 
+    /** A loja destes testes; a mesma que a migracao V6 deixa criada. */
+    private static final UUID LOJA =
+            UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final UUID ID_PRODUTO = UUID.randomUUID();
     private static final UUID ID_CAIXA = UUID.randomUUID();
     private static final UUID ID_UNIDADE = UUID.randomUUID();
@@ -58,12 +61,21 @@ class VendaServiceTest {
     @Mock
     private com.bottlestore.customer.ClienteRepository clientes;
 
+    @Mock
+    private com.bottlestore.tenant.TenantRepository lojas;
+
     private VendaService servico;
     private Produto produto;
 
     @BeforeEach
     void preparar() {
-        servico = new VendaService(vendas, produtos, stock, clientes);
+        servico = new VendaService(vendas, produtos, stock, clientes, lojas);
+
+        // Sem pedido HTTP nao ha quem pouse a loja: estes testes correm o
+        // servico a seco, por isso pousam-na eles.
+        com.bottlestore.tenant.ContextoDoTenant.definir(LOJA);
+        org.mockito.Mockito.lenient()
+                .when(lojas.proximoNumeroDeVenda(LOJA)).thenReturn(1L);
 
         produto = new Produto();
         produto.setId(ID_PRODUTO);
@@ -406,5 +418,10 @@ class VendaServiceTest {
 
             verify(stock, never()).registarDevolucaoDeVenda(any(), any(), any(), any(), any());
         }
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void levantarALoja() {
+        com.bottlestore.tenant.ContextoDoTenant.limpar();
     }
 }

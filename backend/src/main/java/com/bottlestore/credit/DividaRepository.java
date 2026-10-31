@@ -24,13 +24,13 @@ import org.springframework.data.repository.query.Param;
 public interface DividaRepository extends Repository<Venda, UUID> {
 
     @Query("""
-            select v.id, v.clienteId, v.criadoEm, v.total,
+            select v.id, v.clienteId, v.vendidoEm, v.total,
                    coalesce((select sum(r.valor) from Recebimento r where r.vendaId = v.id), 0)
             from Venda v
             where v.formaPagamento = :fiado
               and v.estado = :ativa
               and (:clienteId is null or v.clienteId = :clienteId)
-            order by v.criadoEm asc
+            order by v.vendidoEm asc
             """)
     List<Object[]> fiadasAtivas(
             @Param("fiado") FormaPagamento fiado,

@@ -16,6 +16,7 @@ import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.TenantId;
 
 /**
  * Uma linha de venda, no nivel em que foi vendida.
@@ -40,32 +41,65 @@ public class ItemVenda {
     @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
 
+    /**
+     * A loja a que isto pertence.
+     *
+     * <p>O Hibernate preenche-a ao gravar e mete {@code tenant_id = ?} em cada
+     * consulta, a partir do {@code ResolvedorDeTenant}. Nenhum servico lhe
+     * mexe: e precisamente por nao se poder esquecer que esta aqui e nao num
+     * {@code where} escrito a mao.
+     */
+    @TenantId
+    @Column(name = "tenant_id", nullable = false, updatable = false)
+    private UUID tenantId;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "venda_id", nullable = false)
+    @JoinColumn(name = "sale_id", nullable = false)
     private Venda venda;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "produto_id", nullable = false)
+    @JoinColumn(name = "product_id", nullable = false)
     private Produto produto;
 
+    /**
+     * O nome do produto no momento da venda.
+     *
+     * <p>Copia, como o preco e o fator. Renomear "Castle Lite" amanha nao deve
+     * reescrever a factura de hoje, e um recibo reimpresso daqui a um ano tem
+     * de sair igual ao que saiu no dia.
+     */
+    @Column(name = "product_name", nullable = false)
+    private String produtoNome;
+
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "nivel_id")
+    @JoinColumn(name = "sale_unit_id")
     private NivelProduto nivel;
 
-    @Column(name = "nivel_nome", nullable = false)
+    @Column(name = "unit_name", nullable = false)
     private String nivelNome;
 
-    @Column(name = "fator_base", nullable = false)
+    @Column(name = "factor", nullable = false)
     private BigDecimal fatorBase;
 
-    @Column(name = "quantidade", nullable = false)
+    @Column(name = "quantity", nullable = false)
     private BigDecimal quantidade;
 
-    @Column(name = "preco_venda", nullable = false)
+    @Column(name = "unit_price", nullable = false)
     private BigDecimal precoVenda;
 
-    @Column(name = "preco_compra", nullable = false)
+    @Column(name = "unit_cost", nullable = false)
     private BigDecimal precoCompra = BigDecimal.ZERO;
+
+    /**
+     * O total da linha, guardado.
+     *
+     * <p>E {@code preco x quantidade}, que {@link #totalDaLinha()} sabe fazer.
+     * Fica guardado para que uma soma de vendas nao tenha de multiplicar linha
+     * a linha, e e preenchido ao gravar -- nao ha caminho por onde divirja do
+     * preco e da quantidade que estao ao lado.
+     */
+    @Column(name = "line_total", nullable = false)
+    private BigDecimal totalDeLinha;
 
     /** Unidades base que esta linha move no stock (sempre positivo). */
     public BigDecimal unidadesBase() {
@@ -79,6 +113,22 @@ public class ItemVenda {
     /** Lucro da linha: (preco de venda - preco de compra) x quantidade. */
     public BigDecimal lucroDaLinha() {
         return arredondar(precoVenda.subtract(precoCompra).multiply(quantidade));
+    }
+
+    /**
+     * Fecha as copias antes de gravar: o nome do produto e o total da linha.
+     *
+     * <p>Sao os dois valores que a base exige e que os servicos nao tem de se
+     * lembrar de preencher. Esquecer-se deles aqui e um erro que rebenta logo;
+     * esquecer-se deles em cada sitio que cria um item e um erro que so se ve
+     * meses depois, num recibo que mudou.
+     */
+    @jakarta.persistence.PrePersist
+    void fecharAsCopias() {
+        if (produtoNome == null && produto != null) {
+            produtoNome = produto.getNome();
+        }
+        totalDeLinha = totalDaLinha();
     }
 
     private static BigDecimal arredondar(BigDecimal valor) {

@@ -121,7 +121,7 @@ public class CreditoService {
                         linha.total(),
                         linha.recebido(),
                         linha.emDivida(),
-                        recebimentos.findByVendaIdOrderByCriadoEmDesc(linha.vendaId()).stream()
+                        recebimentos.findByVendaIdOrderByRecebidoEmDesc(linha.vendaId()).stream()
                                 .map(RecebimentoResposta::de)
                                 .toList()))
                 .toList();

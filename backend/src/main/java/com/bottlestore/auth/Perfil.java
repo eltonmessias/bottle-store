@@ -15,6 +15,7 @@ import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.UpdateTimestamp;
 import org.springframework.data.domain.Persistable;
 
 /**
@@ -22,9 +23,16 @@ import org.springframework.data.domain.Persistable;
  *
  * <p>O {@code id} e o mesmo do {@code auth.users.id} do Supabase — vem no
  * {@code sub} do token, por isso nunca e gerado aqui.
+ *
+ * <p>Esta e a unica entidade que NAO leva {@code @TenantId}, e a razao e uma
+ * pescadinha de rabo na boca: a loja de um pedido descobre-se lendo esta
+ * tabela, por isso a consulta que a le nao pode ja estar filtrada por loja.
+ * O {@code tenantId} aqui e uma coluna normal, e quem a usa tem de a filtrar
+ * a mao — e por isso que {@link PerfilRepository} nao tem um {@code findAll}
+ * sem loja.
  */
 @Entity
-@Table(name = "profiles")
+@Table(name = "users")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -34,23 +42,54 @@ public class Perfil implements Persistable<UUID> {
     @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
 
-    @Column(name = "nome", nullable = false)
+    /** A loja desta pessoa. Uma pessoa pertence a uma loja e so a uma. */
+    @Column(name = "tenant_id", nullable = false, updatable = false)
+    private UUID tenantId;
+
+    /**
+     * O {@code sub} do token do Supabase.
+     *
+     * <p>Hoje e igual ao {@code id}, porque era assim que a tabela nascera.
+     * Fica como coluna propria para que a autenticacao local possa criar
+     * utilizadores sem identidade externa (e com {@code passwordHash} em vez
+     * dela) sem mexer nas chaves estrangeiras de quem registou cada venda.
+     */
+    @Column(name = "auth_id")
+    private UUID authId;
+
+    /**
+     * O email, que passa a ser o login quando a autenticacao for local.
+     *
+     * <p>Nulavel enquanto e o Supabase a guardar o email do seu lado. E unico
+     * em TODAS as lojas, nao dentro de uma: quem escreve o email no ecra de
+     * entrada ainda nao disse a que loja pertence.
+     */
+    @Column(name = "email")
+    private String email;
+
+    @UpdateTimestamp
+    @Column(name = "updated_at", nullable = false)
+    private OffsetDateTime atualizadoEm;
+
+    @Column(name = "name", nullable = false)
     private String nome;
 
-    @Column(name = "papel", nullable = false)
+    @Column(name = "role", nullable = false)
     private PapelUtilizador papel = PapelUtilizador.CAIXA;
 
-    @Column(name = "ativo", nullable = false)
+    @Column(name = "active", nullable = false)
     private boolean ativo = true;
 
-    @Column(name = "criado_em", nullable = false, updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime criadoEm;
 
     @Transient
     private boolean novo = true;
 
-    public Perfil(UUID id, String nome, PapelUtilizador papel) {
+    public Perfil(UUID id, UUID tenantId, String nome, PapelUtilizador papel) {
         this.id = id;
+        this.tenantId = tenantId;
+        this.authId = id;
         this.nome = nome;
         this.papel = papel;
     }

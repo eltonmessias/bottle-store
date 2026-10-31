@@ -20,6 +20,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.BatchSize;
+import org.hibernate.annotations.TenantId;
 import org.springframework.data.domain.Persistable;
 
 /**
@@ -43,34 +44,89 @@ public class Venda implements Persistable<UUID> {
     @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
 
+    /**
+     * A loja a que isto pertence.
+     *
+     * <p>O Hibernate preenche-a ao gravar e mete {@code tenant_id = ?} em cada
+     * consulta, a partir do {@code ResolvedorDeTenant}. Nenhum servico lhe
+     * mexe: e precisamente por nao se poder esquecer que esta aqui e nao num
+     * {@code where} escrito a mao.
+     */
+    @TenantId
+    @Column(name = "tenant_id", nullable = false, updatable = false)
+    private UUID tenantId;
+
+    /**
+     * O numero humano da venda, sequencial dentro da loja.
+     *
+     * <p>Nao e o {@code id}: o id e um uuid gerado no telemovel, que serve as
+     * maquinas e nao se diz a ninguem. Este e o numero que se escreve no
+     * recibo e pelo qual o dono procura uma venda. E atribuido no servico, a
+     * partir do contador da loja.
+     */
+    @Column(name = "number", nullable = false, updatable = false)
+    private Long numero;
+
     @Column(name = "total", nullable = false)
     private BigDecimal total;
 
-    @Column(name = "desconto", nullable = false)
+    /**
+     * A soma das linhas antes do desconto, guardada.
+     *
+     * <p>Sabe-se derivar -- e o que {@link #subtotal()} faz -- e fica guardada
+     * mesmo assim, porque um relatorio que precise dela nao devia ter de abrir
+     * os itens de cada venda para a somar. E preenchida ao gravar, a partir
+     * dos itens, por isso nao pode divergir deles.
+     */
+    @Column(name = "subtotal", nullable = false)
+    private BigDecimal subtotal;
+
+    @Column(name = "discount", nullable = false)
     private BigDecimal desconto = BigDecimal.ZERO;
 
-    @Column(name = "forma_pagamento", nullable = false)
+    @Column(name = "payment_method", nullable = false)
     private FormaPagamento formaPagamento;
 
     /** Dinheiro entregue pelo cliente; so faz sentido no pagamento em dinheiro. */
-    @Column(name = "valor_recebido")
+    @Column(name = "amount_received")
     private BigDecimal valorRecebido;
 
-    @Column(name = "troco", nullable = false)
+    @Column(name = "change_due", nullable = false)
     private BigDecimal troco = BigDecimal.ZERO;
 
-    @Column(name = "estado", nullable = false)
+    @Column(name = "status", nullable = false)
     private EstadoVenda estado = EstadoVenda.ATIVA;
 
     /** So vem preenchido quando a venda e fiada: e quem ficou a dever. */
-    @Column(name = "cliente_id")
+    @Column(name = "customer_id")
     private UUID clienteId;
 
-    @Column(name = "criado_por")
+    @Column(name = "created_by")
     private UUID criadoPor;
 
-    @Column(name = "criado_em", nullable = false, updatable = false)
+    /**
+     * A hora do balcao.
+     *
+     * <p>Diferente de {@code criadoEm}, que e a hora em que a linha chegou a
+     * base. Numa venda feita offline e sincronizada no dia seguinte sao dias
+     * diferentes, e o relatorio do dia tem de contar pelo balcao -- senao a
+     * caixa de ontem nunca bate.
+     */
+    @Column(name = "sold_at", nullable = false)
+    private OffsetDateTime vendidoEm;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime criadoEm;
+
+    /** Quem cancelou a venda, e porque. Nulos enquanto a venda esta de pe. */
+    @Column(name = "cancelled_by")
+    private UUID canceladoPor;
+
+    @Column(name = "cancelled_at")
+    private OffsetDateTime canceladoEm;
+
+    @Column(name = "cancel_reason")
+    private String motivoDoCancelamento;
 
     @OneToMany(mappedBy = "venda", cascade = CascadeType.ALL, orphanRemoval = true,
             fetch = FetchType.LAZY)
@@ -135,5 +191,11 @@ public class Venda implements Persistable<UUID> {
         if (criadoEm == null) {
             criadoEm = java.time.OffsetDateTime.now();
         }
+        // Sem hora de balcao vinda do dispositivo, vale a de agora: a venda
+        // esta a acontecer neste momento.
+        if (vendidoEm == null) {
+            vendidoEm = criadoEm;
+        }
+        subtotal = subtotal();
     }
 }

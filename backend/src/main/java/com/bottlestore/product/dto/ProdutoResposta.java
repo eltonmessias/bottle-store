@@ -25,7 +25,12 @@ public record ProdutoResposta(
         boolean abaixoDoMinimo,
         List<NivelResposta> niveis) {
 
-    public static ProdutoResposta de(Produto produto, BigDecimal stockAtual) {
+    /**
+     * @param stockInicial a quantidade do movimento de abertura; desde a V6
+     *                     nao e um campo do produto, vem do ledger
+     */
+    public static ProdutoResposta de(Produto produto, BigDecimal stockAtual,
+            BigDecimal stockInicial) {
         List<NivelResposta> niveis = produto.getNiveis().stream()
                 .sorted(Comparator.comparingInt(nivel -> -nivel.getOrdem()))
                 .map(NivelResposta::de)
@@ -37,7 +42,7 @@ public record ProdutoResposta(
                 produto.getCategoria() == null ? null : produto.getCategoria().getId(),
                 produto.getCategoria() == null ? null : produto.getCategoria().getNome(),
                 produto.getUnidadeBase(),
-                produto.getStockInicial(),
+                stockInicial,
                 produto.getStockMinimo(),
                 produto.isAtivo(),
                 stockAtual,

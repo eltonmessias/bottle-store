@@ -84,19 +84,26 @@ completa de variáveis:
 
 ## Regras de negócio que o código respeita
 
-1. Um produto tem 1 a 3 níveis de venda (ex.: Caixa, Maço, Unidade); cada nível tem o seu
-   `fator_base`, `preco_compra` e `preco_venda`.
-2. O stock é **sempre** calculado a partir do ledger de movimentos:
-   `stock = stock_inicial + soma(qtd_base)`. Nunca existe um campo de quantidade editável.
-3. Vender `q` de um nível cria um movimento de `−(q × fator_base)` unidades base; o backend
+0. Tudo pertence a uma loja (`tenants`). Nenhuma tabela de negócio existe sem `tenant_id`,
+   e nenhuma consulta o pode esquecer — ver *Multi-loja*, abaixo.
+1. Um produto tem 1 a 3 níveis de venda (`sale_units`, ex.: Caixa, Maço, Unidade); cada nível
+   tem o seu `factor`, `cost_price` e `sale_price`.
+2. O stock é **sempre** calculado a partir do ledger de movimentos: `stock = soma(base_quantity)`,
+   sem excepções. Nunca existe um campo de quantidade editável — nem o stock de arranque, que
+   é o movimento `opening`.
+3. Vender `q` de um nível cria um movimento de `−(q × factor)` unidades base; o backend
    recalcula e rejeita (HTTP 409) se o stock ficasse negativo.
-4. `sale_items` guarda a cópia de `preco_venda`, `preco_compra` e `fator_base` do momento da
-   venda, para os relatórios históricos não mudarem quando os preços mudam.
-5. Lucro de uma linha = `(preco_venda − preco_compra) × quantidade`. Vendas canceladas não contam.
-6. Cancelar uma venda põe o estado em `cancelada` e cria movimentos de `devolucao` que repõem
-   o stock. Nunca se apaga uma venda.
+4. `sale_items` guarda a cópia de `product_name`, `unit_price`, `unit_cost` e `factor` do
+   momento da venda, para os relatórios históricos não mudarem quando os preços mudam.
+5. Lucro de uma linha = `(unit_price − unit_cost) × quantidade`. Vendas canceladas não contam.
+6. Cancelar uma venda põe o estado em `cancelled`, guarda quem cancelou e cria movimentos de
+   `return` que repõem o stock. Nunca se apaga uma venda.
 7. O `id` de `sales` e `stock_movements` é gerado no cliente (uuid) e o backend faz upsert,
-   para o reenvio offline nunca duplicar.
+   para o reenvio offline nunca duplicar. O número que o dono lê (`sales.number`) é outra
+   coisa: sequencial dentro da loja, atribuído pelo contador em `tenant_counters`.
+8. As datas do negócio são separadas das de gravação: `sold_at`, `occurred_at` e `received_at`
+   dizem quando a coisa aconteceu, `created_at` quando a linha chegou à base. Uma venda feita
+   offline no sábado conta no sábado, mesmo que só sincronize na segunda.
 
 ### Acesso direto à base de dados (Supabase)
 
@@ -107,8 +114,10 @@ contornando as regras de stock, os preços e os papéis.
 
 A migração `V1_1__seguranca.sql` fecha isso: liga RLS em todas as tabelas, sem criar
 nenhuma política, por isso nenhum papel que não seja o dono tem acesso. O backend liga-se
-como dono e não é afetado. A vista `stock_atual` leva `security_invoker = on`, senão
+como dono e não é afetado. A vista `current_stock` leva `security_invoker = on`, senão
 correria com as permissões de quem a criou e passaria por cima do RLS das tabelas.
+
+A `V6__multi_tenant.sql` acrescenta-lhe políticas por loja — ver *Multi-loja*.
 
 > **Um passo manual, só no Supabase.** A tabela `flyway_schema_history` não pode ser
 > fechada por uma migração: o `ALTER` precisa de um lock que o próprio Flyway segura
@@ -129,8 +138,9 @@ O login acontece no frontend, com o Supabase Auth. A API valida o JWT contra a c
 pública do projeto (JWKS, ES256) e **não guarda nenhum segredo de autenticação** — só a
 password da base de dados.
 
-O papel vive na tabela `profiles`, não no token: o dono muda um papel na base de dados e
-passa a valer logo, sem esperar que o token dessa pessoa expire.
+O papel vive na tabela `users`, não no token: o dono muda um papel na base de dados e
+passa a valer logo, sem esperar que o token dessa pessoa expire. É também dessa tabela que
+sai a loja do pedido.
 
 São três papéis:
 
@@ -155,7 +165,7 @@ São três papéis:
 | Relatórios e export CSV | ✓ | ✗ | ✗ |
 | Registar utilizadores e mudar papéis | ✓ | ✗ | ✗ |
 
-**Quem entra:** só quem tem perfil na tabela `profiles`. Um utilizador autenticado no
+**Quem entra:** só quem tem perfil na tabela `users`. Um utilizador autenticado no
 Supabase mas sem perfil recebe 401 `PERFIL_NAO_REGISTADO`. Duas exceções controladas:
 
 - **Arranque de uma loja nova:** se ainda não existe nenhum perfil, o primeiro a entrar
@@ -171,7 +181,7 @@ Para dar acesso a alguém: o dono cria o utilizador em *Authentication → Users
 Supabase, copia o `id` e faz `POST /api/profiles` com `{ id, nome, papel }`.
 
 **Para retirar o acesso:** no ecrã de Utilizadores, *Retirar acesso*
-(`DELETE /api/profiles/{id}`). O perfil não se apaga — `sales.criado_por` aponta para ele
+(`DELETE /api/profiles/{id}`). O perfil não se apaga — `sales.created_by` aponta para ele
 e é dele que vem o nome de quem registou cada venda —, fica marcado como sem acesso e
 deixa de entrar. *Devolver acesso* (`POST /api/profiles/{id}/reactivate`) abre a porta
 outra vez, e a loja nunca fica sem um dono que entre.
@@ -252,10 +262,52 @@ mostra as duas leituras lado a lado: a repartida e a conta em unidades base.
 - O **CSV** tem uma linha por item vendido, separador `;`, decimais com vírgula e BOM UTF-8,
   para abrir direto no Excel em Português. Inclui as vendas canceladas, com o estado na linha.
 
+## Multi-loja
+
+A partir da `V6__multi_tenant.sql` a loja deixou de ser implícita — deixou de ser *a base de
+dados inteira* — e passou a ser uma linha em `tenants`. Todas as tabelas de negócio levam
+`tenant_id`.
+
+**Como a loja do pedido é descoberta.** O token traz o `sub`; a linha de `users` com esse
+`auth_id` diz a que loja pertence. É a única consulta que procura em todas as lojas, e é
+feita uma vez por pedido, na autenticação. O valor fica em `ContextoDoTenant`, e o
+`FiltroDeTenant` garante que não sobrevive ao pedido — as threads são reaproveitadas, e a
+loja de uma pessoa não pode ficar à espera do pedido seguinte.
+
+**Como o filtro é imposto.** Duas camadas, por ordem de importância:
+
+1. **`@TenantId` do Hibernate**, em todas as entidades menos `Perfil`. O Hibernate mete
+   `tenant_id = ?` em cada consulta e preenche a coluna em cada inserção. Nenhum serviço
+   escreve esse `where` — é isso que o torna impossível de esquecer.
+2. **Políticas de RLS** por loja, que leem `app.tenant_id` da sessão. Quem pousa esse valor
+   é a `FonteDeDadosComTenant`, em cada ligação entregue pelo pool.
+
+Hoje quem garante o isolamento é a camada 1, porque o backend liga-se como **dono** das
+tabelas e o dono ignora o RLS. A camada 2 passa a primeira no dia em que a aplicação tiver
+um papel próprio na base com `force row level security` — que é o passo seguinte, e está por
+fazer. Não se forçou agora de propósito: forçado, qualquer transação que se esqueça de pousar
+o `app.tenant_id` (o Flyway, um job, um `psql` de madrugada) vê zero linhas em vez de dar
+erro, que é a pior forma de falhar.
+
+**O que uma sessão não pode fazer.** O Hibernate lê a loja **uma vez**, ao abrir a sessão, e
+fixa-a. Uma sessão nunca vê duas lojas. O reverso é que código que corra fora de um pedido
+autenticado tem de pousar a loja antes de abrir transação — é o que `TesteIntegracaoBase` faz,
+e porquê.
+
+**Consultas nativas.** Os relatórios e o stock são SQL escrito à mão, onde o `@TenantId` não
+chega: aí o `tenant_id` vai a mão, por `ContextoDoTenant.exigir()`. É a parte frágil, e é a
+que `IsolamentoEntreLojasTest` cobre — uma venda numa loja não pode aparecer no relatório da
+outra.
+
+**Nomes.** O esquema está em inglês; o código Java e a API continuam em português. O
+mapeamento vive nos `@Column`/`@Table` e nas enumerações, que guardam dois valores: um para a
+base (`owner`, `cash`, `completed`) e um para o JSON (`dono`, `dinheiro`, `ativa`). Foi assim
+que o esquema mudou inteiro sem o frontend se mexer.
+
 ## Estado do desenvolvimento (Parte 1 — MVP)
 
 - [x] **Fase 0** — esqueleto do monorepo, Postgres local, README
-- [x] **Fase 1** — migração Flyway `V1__schema.sql` e vista `stock_atual`
+- [x] **Fase 1** — migração Flyway `V1__schema.sql` e vista do stock
 - [x] **Fase 2** — backend: produtos, categorias e stock
 - [x] **Fase 3** — backend: vendas, validação de stock e cancelamento
 - [x] **Fase 4** — backend: relatórios e export CSV

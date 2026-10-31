@@ -62,9 +62,9 @@ class SegurancaApiTest extends TesteIntegracaoBase {
 
     /** Cria um perfil de cada papel, como se o dono os tivesse registado. */
     private void comOsTresPapeis() {
-        perfis.save(new Perfil(ID_DONO, "Dona Maria", PapelUtilizador.DONO));
-        perfis.save(new Perfil(ID_GERENTE, "João", PapelUtilizador.GERENTE));
-        perfis.save(new Perfil(ID_CAIXA, "Ana", PapelUtilizador.CAIXA));
+        perfis.save(new Perfil(ID_DONO, LOJA_DE_TESTE, "Dona Maria", PapelUtilizador.DONO));
+        perfis.save(new Perfil(ID_GERENTE, LOJA_DE_TESTE, "João", PapelUtilizador.GERENTE));
+        perfis.save(new Perfil(ID_CAIXA, LOJA_DE_TESTE, "Ana", PapelUtilizador.CAIXA));
     }
 
     private String criarProdutoComoDono() throws Exception {
@@ -431,7 +431,8 @@ class SegurancaApiTest extends TesteIntegracaoBase {
         @Test
         @DisplayName("a loja não pode ficar sem nenhum dono")
         void naoFicaSemDono() throws Exception {
-            perfis.save(new Perfil(ID_DONO, "Dona Maria", PapelUtilizador.DONO));
+            perfis.save(new Perfil(ID_DONO, LOJA_DE_TESTE, "Dona Maria",
+                    PapelUtilizador.DONO));
 
             mvc.perform(como(put("/api/profiles/" + ID_DONO + "/papel"), ID_DONO)
                             .param("papel", "gerente"))

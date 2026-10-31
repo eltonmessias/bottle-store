@@ -49,13 +49,15 @@ public class VendaService {
     private final ProdutoRepository produtos;
     private final StockService stock;
     private final ClienteRepository clientes;
+    private final com.bottlestore.tenant.TenantRepository lojas;
 
     public VendaService(VendaRepository vendas, ProdutoRepository produtos, StockService stock,
-            ClienteRepository clientes) {
+            ClienteRepository clientes, com.bottlestore.tenant.TenantRepository lojas) {
         this.vendas = vendas;
         this.produtos = produtos;
         this.stock = stock;
         this.clientes = clientes;
+        this.lojas = lojas;
     }
 
     // ------------------------------------------------------------------ leitura
@@ -120,6 +122,7 @@ public class VendaService {
         Map<UUID, Produto> bloqueados = bloquearProdutos(pedido.itens());
 
         Venda venda = new Venda(id);
+        venda.setNumero(proximoNumero());
         venda.setFormaPagamento(pedido.formaPagamento());
         venda.setClienteId(clienteDaVenda(pedido));
         venda.setCriadoPor(criadoPor);
@@ -142,6 +145,7 @@ public class VendaService {
             item.setProduto(produto);
             item.setNivel(nivel);
             // Copias do momento da venda: o historico nao muda se os precos mudarem.
+            item.setProdutoNome(produto.getNome());
             item.setNivelNome(nivel.getNome());
             item.setFatorBase(nivel.getFatorBase());
             item.setPrecoVenda(nivel.getPrecoVenda());
@@ -179,6 +183,11 @@ public class VendaService {
         }
 
         venda.setEstado(EstadoVenda.CANCELADA);
+        // Quem cancelou e quando: ate aqui so o movimento de devolucao o
+        // sabia, e so pela nota. Uma venda cancelada sem autor e uma pergunta
+        // que o dono faz e a que ninguem responde.
+        venda.setCanceladoPor(canceladaPor);
+        venda.setCanceladoEm(java.time.OffsetDateTime.now());
         for (ItemVenda item : venda.getItens()) {
             stock.registarDevolucaoDeVenda(item.getProduto(), item.unidadesBase(),
                     venda.getId(), canceladaPor, "Cancelamento da venda");
@@ -187,6 +196,25 @@ public class VendaService {
     }
 
     // ------------------------------------------------------------------ auxilio
+
+    /**
+     * Consome o proximo numero de venda da loja.
+     *
+     * <p>Bloqueia a linha do contador e avanca-a na mesma transacao. E o unico
+     * sitio que atribui numeros: duas vendas simultaneas serializam-se aqui.
+     */
+    private long proximoNumero() {
+        UUID loja = com.bottlestore.tenant.ContextoDoTenant.exigir();
+        Long numero = lojas.proximoNumeroDeVenda(loja);
+        if (numero == null) {
+            // Loja sem contador: so acontece a uma loja criada por fora das
+            // migracoes. Cria-se e tenta-se outra vez, em vez de rebentar.
+            lojas.criarContador(loja);
+            numero = lojas.proximoNumeroDeVenda(loja);
+        }
+        lojas.avancarNumeroDeVenda(loja);
+        return numero;
+    }
 
     private Map<UUID, Produto> bloquearProdutos(List<ItemPedido> itens) {
         List<UUID> ids = itens.stream()

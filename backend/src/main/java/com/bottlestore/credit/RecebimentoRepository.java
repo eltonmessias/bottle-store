@@ -10,7 +10,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface RecebimentoRepository extends JpaRepository<Recebimento, UUID> {
 
-    List<Recebimento> findByVendaIdOrderByCriadoEmDesc(UUID vendaId);
+    List<Recebimento> findByVendaIdOrderByRecebidoEmDesc(UUID vendaId);
 
     @Query("select coalesce(sum(r.valor), 0) from Recebimento r where r.vendaId = :vendaId")
     BigDecimal recebidoDa(@Param("vendaId") UUID vendaId);
@@ -23,8 +23,8 @@ public interface RecebimentoRepository extends JpaRepository<Recebimento, UUID> 
      */
     @Query("""
             select r from Recebimento r
-            where r.criadoEm >= :de and r.criadoEm < :ate
-            order by r.criadoEm asc
+            where r.recebidoEm >= :de and r.recebidoEm < :ate
+            order by r.recebidoEm asc
             """)
     List<Recebimento> noIntervalo(
             @Param("de") OffsetDateTime de,

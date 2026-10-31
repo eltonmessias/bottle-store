@@ -53,8 +53,8 @@ class VendaForaDeTransacaoTest extends TesteIntegracaoBase {
     /** Sem rollback, esta classe limpa o que grava — antes e depois. */
     private void limparBase() {
         jdbc.execute("""
-                truncate table sale_items, sales, stock_movements, product_levels,
-                               products, categories, profiles restart identity cascade
+                truncate table sale_items, sales, stock_movements, sale_units,
+                               products, categories, users restart identity cascade
                 """);
     }
 

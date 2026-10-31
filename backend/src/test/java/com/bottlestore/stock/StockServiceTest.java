@@ -36,6 +36,9 @@ import org.mockito.quality.Strictness;
 @DisplayName("StockService")
 class StockServiceTest {
 
+    /** A loja destes testes; a mesma que a migracao V6 deixa criada. */
+    private static final UUID LOJA =
+            UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final UUID ID_PRODUTO = UUID.randomUUID();
     private static final UUID ID_CAIXA = UUID.randomUUID();
     private static final UUID ID_UNIDADE = UUID.randomUUID();
@@ -56,11 +59,13 @@ class StockServiceTest {
     void preparar() {
         servico = new StockService(produtos, movimentos, consulta);
 
+        // Sem pedido HTTP nao ha quem pouse a loja.
+        com.bottlestore.tenant.ContextoDoTenant.definir(LOJA);
+
         produto = new Produto();
         produto.setId(ID_PRODUTO);
         produto.setNome("Cigarros SM");
         produto.setUnidadeBase("unidade");
-        produto.setStockInicial(BigDecimal.ZERO);
 
         produto.adicionarNivel(nivel(ID_CAIXA, "Caixa", "200"));
         produto.adicionarNivel(nivel(ID_UNIDADE, "Unidade", "1"));
@@ -85,7 +90,7 @@ class StockServiceTest {
     }
 
     private void comStockDe(String stock) {
-        when(movimentos.stockDoProduto(ID_PRODUTO)).thenReturn(new BigDecimal(stock));
+        when(movimentos.stockDoProduto(ID_PRODUTO, LOJA)).thenReturn(new BigDecimal(stock));
     }
 
     private void comProdutoBloqueavel() {
@@ -272,5 +277,10 @@ class StockServiceTest {
             verify(movimentos, never()).saveAndFlush(any());
             verify(produtos, never()).bloquearPorId(any());
         }
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void levantarALoja() {
+        com.bottlestore.tenant.ContextoDoTenant.limpar();
     }
 }

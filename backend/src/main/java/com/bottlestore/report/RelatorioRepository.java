@@ -18,12 +18,21 @@ import org.springframework.data.repository.query.Param;
  * <p>Tudo em SQL: sao somas sobre muitas linhas e nao faz sentido trazer as
  * entidades para memoria. Regras que todas as consultas respeitam:
  * <ul>
- *   <li>so contam vendas no estado {@code ativa} — as canceladas nao entram;</li>
+ *   <li>so contam vendas no estado {@code completed} — as canceladas nao
+ *       entram;</li>
  *   <li>os precos vem de {@code sale_items}, que guarda a copia do momento da
  *       venda, por isso um relatorio de ontem nao muda se os precos mudarem;</li>
  *   <li>o lucro de cada linha e arredondado a 2 casas antes de somar, para dar
- *       exatamente o mesmo valor que o recibo mostrou.</li>
+ *       exatamente o mesmo valor que o recibo mostrou;</li>
+ *   <li>as datas sao as do negocio ({@code sold_at}, {@code received_at}), nao
+ *       as de gravacao: uma venda feita offline no sabado conta no sabado,
+ *       mesmo que so chegue a base na segunda.</li>
  * </ul>
+ *
+ * <p>Sendo tudo SQL nativo, o {@code tenant_id} vai a mao em cada consulta. O
+ * {@code @TenantId} do Hibernate nao alcanca o que esta escrito assim, e aqui
+ * um filtro em falta nao daria erro -- dava os numeros de outra loja
+ * misturados com os desta. E por isso que cada tabela de fora leva o seu.
  */
 public interface RelatorioRepository extends Repository<Venda, UUID> {
 
@@ -49,47 +58,51 @@ public interface RelatorioRepository extends Repository<Venda, UUID> {
                    coalesce(sum(por_venda.lucro), 0)    as lucro
             from (
                 -- Vendas pagas na altura: contam no dia em que se venderam.
-                select (v.criado_em at time zone :fuso)::date as dia,
+                select (v.sold_at at time zone :fuso)::date as dia,
                        v.id,
                        v.total,
-                       v.desconto,
-                       coalesce(sum(round((i.preco_venda - i.preco_compra) * i.quantidade, 2)), 0)
-                           - v.desconto as lucro
+                       v.discount as desconto,
+                       coalesce(sum(round((i.unit_price - i.unit_cost) * i.quantity, 2)), 0)
+                           - v.discount as lucro
                 from sales v
-                left join sale_items i on i.venda_id = v.id
-                where v.estado = 'ativa'
-                  and v.forma_pagamento <> 'fiado'
-                  and v.criado_em >= :de
-                  and v.criado_em < :ate
-                group by dia, v.id, v.total, v.desconto
+                left join sale_items i on i.sale_id = v.id
+                where v.tenant_id = :tenantId
+                  and v.status = 'completed'
+                  and v.payment_method <> 'credit'
+                  and v.sold_at >= :de
+                  and v.sold_at < :ate
+                group by dia, v.id, v.total, v.discount
 
                 union all
 
                 -- Fiado: conta no dia em que o cliente pagou, e so a parte que
                 -- pagou. A proporcao e sobre o total da venda.
-                select (r.criado_em at time zone :fuso)::date as dia,
+                select (r.received_at at time zone :fuso)::date as dia,
                        r.id,
-                       r.valor as total,
-                       round(v.desconto * (r.valor / nullif(v.total, 0)), 2) as desconto,
+                       r.amount as total,
+                       round(v.discount * (r.amount / nullif(v.total, 0)), 2) as desconto,
                        round(
-                           (coalesce(linhas.lucro, 0) - v.desconto)
-                               * (r.valor / nullif(v.total, 0)), 2) as lucro
+                           (coalesce(linhas.lucro, 0) - v.discount)
+                               * (r.amount / nullif(v.total, 0)), 2) as lucro
                 from credit_payments r
-                join sales v on v.id = r.venda_id
+                join sales v on v.id = r.sale_id
                 left join (
-                    select i.venda_id,
-                           sum(round((i.preco_venda - i.preco_compra) * i.quantidade, 2)) as lucro
+                    select i.sale_id,
+                           sum(round((i.unit_price - i.unit_cost) * i.quantity, 2)) as lucro
                     from sale_items i
-                    group by i.venda_id
-                ) linhas on linhas.venda_id = v.id
-                where v.estado = 'ativa'
-                  and r.criado_em >= :de
-                  and r.criado_em < :ate
+                    where i.tenant_id = :tenantId
+                    group by i.sale_id
+                ) linhas on linhas.sale_id = v.id
+                where r.tenant_id = :tenantId
+                  and v.status = 'completed'
+                  and r.received_at >= :de
+                  and r.received_at < :ate
             ) por_venda
             group by por_venda.dia
             order by por_venda.dia
             """, nativeQuery = true)
     List<LinhaDoDia> porDia(
+            @Param("tenantId") UUID tenantId,
             @Param("de") OffsetDateTime de,
             @Param("ate") OffsetDateTime ate,
             @Param("fuso") String fuso);
@@ -102,30 +115,33 @@ public interface RelatorioRepository extends Repository<Venda, UUID> {
      * fiada por saldar nao aparece aqui -- esse dinheiro ainda nao entrou.
      */
     @Query(value = """
-            select entradas.forma_pagamento as formaPagamento,
-                   count(*)                 as vendas,
+            select entradas.payment_method as formaPagamento,
+                   count(*)                as vendas,
                    coalesce(sum(entradas.valor), 0) as receita
             from (
-                select v.forma_pagamento, v.total as valor
+                select v.payment_method, v.total as valor
                 from sales v
-                where v.estado = 'ativa'
-                  and v.forma_pagamento <> 'fiado'
-                  and v.criado_em >= :de
-                  and v.criado_em < :ate
+                where v.tenant_id = :tenantId
+                  and v.status = 'completed'
+                  and v.payment_method <> 'credit'
+                  and v.sold_at >= :de
+                  and v.sold_at < :ate
 
                 union all
 
-                select r.forma_pagamento, r.valor
+                select r.payment_method, r.amount
                 from credit_payments r
-                join sales v on v.id = r.venda_id
-                where v.estado = 'ativa'
-                  and r.criado_em >= :de
-                  and r.criado_em < :ate
+                join sales v on v.id = r.sale_id
+                where r.tenant_id = :tenantId
+                  and v.status = 'completed'
+                  and r.received_at >= :de
+                  and r.received_at < :ate
             ) entradas
-            group by entradas.forma_pagamento
+            group by entradas.payment_method
             order by receita desc
             """, nativeQuery = true)
     List<LinhaDeFormaPagamento> porFormaDePagamento(
+            @Param("tenantId") UUID tenantId,
             @Param("de") OffsetDateTime de,
             @Param("ate") OffsetDateTime ate);
 
@@ -137,25 +153,27 @@ public interface RelatorioRepository extends Repository<Venda, UUID> {
      * distribuido pelos produtos, porque nao ha forma justa de o repartir.
      */
     @Query(value = """
-            select p.id           as produtoId,
-                   p.nome         as nome,
-                   p.unidade_base as unidadeBase,
-                   coalesce(sum(i.quantidade * i.fator_base), 0) as unidadesBase,
-                   coalesce(sum(round(i.preco_venda * i.quantidade, 2)), 0) as receita,
-                   coalesce(sum(round((i.preco_venda - i.preco_compra) * i.quantidade, 2)), 0)
+            select p.id         as produtoId,
+                   p.name       as nome,
+                   p.base_unit  as unidadeBase,
+                   coalesce(sum(i.quantity * i.factor), 0) as unidadesBase,
+                   coalesce(sum(i.line_total), 0) as receita,
+                   coalesce(sum(round((i.unit_price - i.unit_cost) * i.quantity, 2)), 0)
                        as lucro,
                    count(distinct v.id) as vendas
             from sale_items i
-            join sales v    on v.id = i.venda_id
-            join products p on p.id = i.produto_id
-            where v.estado = 'ativa'
-              and v.criado_em >= :de
-              and v.criado_em < :ate
-            group by p.id, p.nome, p.unidade_base
+            join sales v    on v.id = i.sale_id
+            join products p on p.id = i.product_id
+            where i.tenant_id = :tenantId
+              and v.status = 'completed'
+              and v.sold_at >= :de
+              and v.sold_at < :ate
+            group by p.id, p.name, p.base_unit
             order by unidadesBase desc, receita desc
             limit :limite
             """, nativeQuery = true)
     List<LinhaDeProdutoVendido> maisVendidos(
+            @Param("tenantId") UUID tenantId,
             @Param("de") OffsetDateTime de,
             @Param("ate") OffsetDateTime ate,
             @Param("limite") int limite);
@@ -163,96 +181,110 @@ public interface RelatorioRepository extends Repository<Venda, UUID> {
     /**
      * Valor do stock por produto.
      *
-     * <p>O custo por unidade base vem do nivel de maior {@code fator_base} — e
-     * por ai que a mercadoria entra (compra-se a caixa). O valor de venda vem do
-     * nivel de menor {@code fator_base}, que e como se vende ao balcao.
+     * <p>O custo por unidade base vem do nivel de maior {@code factor} — e por
+     * ai que a mercadoria entra (compra-se a caixa). O valor de venda vem do
+     * nivel de menor {@code factor}, que e como se vende ao balcao.
      */
     @Query(value = """
             select p.id            as produtoId,
-                   p.nome          as nome,
-                   p.unidade_base  as unidadeBase,
-                   s.stock         as stock,
+                   p.name          as nome,
+                   p.base_unit     as unidadeBase,
+                   s.quantity      as stock,
                    coalesce(c.custo_unitario, 0) as custoUnitario,
                    coalesce(c.venda_unitaria, 0) as vendaUnitaria,
-                   round(s.stock * coalesce(c.custo_unitario, 0), 2) as valorDeCusto,
-                   round(s.stock * coalesce(c.venda_unitaria, 0), 2) as valorDeVenda
+                   round(s.quantity * coalesce(c.custo_unitario, 0), 2) as valorDeCusto,
+                   round(s.quantity * coalesce(c.venda_unitaria, 0), 2) as valorDeVenda
             from products p
-            join stock_atual s on s.produto_id = p.id
+            join current_stock s on s.product_id = p.id
             left join (
-                select pl.produto_id,
-                       (array_agg(pl.preco_compra order by pl.fator_base desc))[1]
-                           / (array_agg(pl.fator_base order by pl.fator_base desc))[1]
+                select su.product_id,
+                       (array_agg(su.cost_price order by su.factor desc))[1]
+                           / (array_agg(su.factor order by su.factor desc))[1]
                            as custo_unitario,
-                       (array_agg(pl.preco_venda order by pl.fator_base asc))[1]
-                           / (array_agg(pl.fator_base order by pl.fator_base asc))[1]
+                       (array_agg(su.sale_price order by su.factor asc))[1]
+                           / (array_agg(su.factor order by su.factor asc))[1]
                            as venda_unitaria
-                from product_levels pl
-                group by pl.produto_id
-            ) c on c.produto_id = p.id
-            where (:apenasAtivos = false or p.ativo = true)
-            order by valorDeCusto desc, p.nome
+                from sale_units su
+                where su.tenant_id = :tenantId
+                group by su.product_id
+            ) c on c.product_id = p.id
+            where p.tenant_id = :tenantId
+              and (:apenasAtivos = false or p.active = true)
+            order by valorDeCusto desc, p.name
             """,
             countQuery = """
                     select count(*) from products p
-                    join stock_atual s on s.produto_id = p.id
-                    where (:apenasAtivos = false or p.ativo = true)
+                    join current_stock s on s.product_id = p.id
+                    where p.tenant_id = :tenantId
+                      and (:apenasAtivos = false or p.active = true)
                     """,
             nativeQuery = true)
     Page<LinhaDeValorDeStock> valorDoStock(
+            @Param("tenantId") UUID tenantId,
             @Param("apenasAtivos") boolean apenasAtivos, Pageable paginacao);
 
     /** Totais do valor do stock, sobre todos os produtos (nao so a pagina). */
     @Query(value = """
-            select coalesce(sum(round(s.stock * coalesce(c.custo_unitario, 0), 2)), 0)
+            select coalesce(sum(round(s.quantity * coalesce(c.custo_unitario, 0), 2)), 0)
                        as totalDeCusto,
-                   coalesce(sum(round(s.stock * coalesce(c.venda_unitaria, 0), 2)), 0)
+                   coalesce(sum(round(s.quantity * coalesce(c.venda_unitaria, 0), 2)), 0)
                        as totalDeVenda
             from products p
-            join stock_atual s on s.produto_id = p.id
+            join current_stock s on s.product_id = p.id
             left join (
-                select pl.produto_id,
-                       (array_agg(pl.preco_compra order by pl.fator_base desc))[1]
-                           / (array_agg(pl.fator_base order by pl.fator_base desc))[1]
+                select su.product_id,
+                       (array_agg(su.cost_price order by su.factor desc))[1]
+                           / (array_agg(su.factor order by su.factor desc))[1]
                            as custo_unitario,
-                       (array_agg(pl.preco_venda order by pl.fator_base asc))[1]
-                           / (array_agg(pl.fator_base order by pl.fator_base asc))[1]
+                       (array_agg(su.sale_price order by su.factor asc))[1]
+                           / (array_agg(su.factor order by su.factor asc))[1]
                            as venda_unitaria
-                from product_levels pl
-                group by pl.produto_id
-            ) c on c.produto_id = p.id
-            where (:apenasAtivos = false or p.ativo = true)
+                from sale_units su
+                where su.tenant_id = :tenantId
+                group by su.product_id
+            ) c on c.product_id = p.id
+            where p.tenant_id = :tenantId
+              and (:apenasAtivos = false or p.active = true)
             """, nativeQuery = true)
-    TotaisDeStock totaisDoStock(@Param("apenasAtivos") boolean apenasAtivos);
+    TotaisDeStock totaisDoStock(
+            @Param("tenantId") UUID tenantId,
+            @Param("apenasAtivos") boolean apenasAtivos);
 
     /**
      * Linhas para o export CSV: uma linha por item vendido, com os dados da
      * venda repetidos. Inclui as vendas canceladas, com o estado na linha, para
      * o ficheiro servir de historico completo.
+     *
+     * <p>O nome do produto vem de {@code sale_items}, nao de {@code products}:
+     * e a copia do momento da venda, e um produto renomeado desde entao nao
+     * deve mudar o que o ficheiro diz que se vendeu.
      */
     @Query(value = """
-            select v.id              as vendaId,
-                   v.criado_em       as criadoEm,
-                   v.estado          as estado,
-                   v.forma_pagamento as formaPagamento,
-                   v.desconto        as descontoDaVenda,
-                   v.total           as totalDaVenda,
-                   p.nome            as produto,
-                   i.nivel_nome      as nivel,
-                   i.fator_base      as fatorBase,
-                   i.quantidade      as quantidade,
-                   i.quantidade * i.fator_base as unidadesBase,
-                   i.preco_venda     as precoVenda,
-                   i.preco_compra    as precoCompra,
-                   round(i.preco_venda * i.quantidade, 2) as totalDaLinha,
-                   round((i.preco_venda - i.preco_compra) * i.quantidade, 2) as lucroDaLinha
+            select v.id             as vendaId,
+                   v.number         as numero,
+                   v.sold_at        as criadoEm,
+                   v.status         as estado,
+                   v.payment_method as formaPagamento,
+                   v.discount       as descontoDaVenda,
+                   v.total          as totalDaVenda,
+                   i.product_name   as produto,
+                   i.unit_name      as nivel,
+                   i.factor         as fatorBase,
+                   i.quantity       as quantidade,
+                   i.quantity * i.factor as unidadesBase,
+                   i.unit_price     as precoVenda,
+                   i.unit_cost      as precoCompra,
+                   i.line_total     as totalDaLinha,
+                   round((i.unit_price - i.unit_cost) * i.quantity, 2) as lucroDaLinha
             from sale_items i
-            join sales v    on v.id = i.venda_id
-            join products p on p.id = i.produto_id
-            where v.criado_em >= :de
-              and v.criado_em < :ate
-            order by v.criado_em, v.id, p.nome
+            join sales v on v.id = i.sale_id
+            where i.tenant_id = :tenantId
+              and v.sold_at >= :de
+              and v.sold_at < :ate
+            order by v.sold_at, v.id, i.product_name
             """, nativeQuery = true)
     List<LinhaDeExport> linhasParaExport(
+            @Param("tenantId") UUID tenantId,
             @Param("de") OffsetDateTime de,
             @Param("ate") OffsetDateTime ate);
 
@@ -320,6 +352,9 @@ public interface RelatorioRepository extends Repository<Venda, UUID> {
 
     interface LinhaDeExport {
         UUID getVendaId();
+
+        /** O numero humano da venda, sequencial na loja. */
+        Long getNumero();
 
         /** timestamptz chega como Instant; o fuso e aplicado ao escrever o CSV. */
         java.time.Instant getCriadoEm();

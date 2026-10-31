@@ -8,7 +8,7 @@ não aceita os tokens antigos e ninguém entra.
 Hoje: o ecrã de entrada pede o token ao Supabase, e o backend valida-o contra as chaves
 públicas do projeto. Duas idas à internet para alguém entrar.
 
-Depois: o email e a password vivem na tabela `profiles` (a password em BCrypt, nunca em
+Depois: o email e a password vivem na tabela `users` (a password em BCrypt, nunca em
 claro), o backend emite o seu próprio token e valida a assinatura dele com uma chave que
 está no `.env`. A loja passa a abrir sem rede nenhuma.
 
@@ -16,34 +16,45 @@ está no `.env`. A loja passa a abrir sem rede nenhuma.
 repor a password de quem a esquecer.
 
 **O que não muda:** o `sub` do token continua a ser o `id` do perfil, por isso tudo o que
-está a jusante — papéis, `criado_por` nas vendas, `/api/me` — fica igual.
+está a jusante — papéis, `created_by` nas vendas, `/api/me` — fica igual.
+
+> **Este guia foi escrito antes da `V6__multi_tenant.sql`, e ela já fez parte do trabalho.**
+> A tabela `users` passou a chamar-se `users`, e já tem as colunas `email`,
+> `password_hash` e `auth_id`, com um índice único no email. O passo 1 abaixo está, por
+> isso, **feito** — fica aqui só para se ver o que ele era. A migração nova passa a ser a
+> `V7`, não a `V6`.
+>
+> O `auth_id` existe precisamente para isto: é onde vive o `sub` do Supabase. Quando a
+> autenticação for local, um utilizador novo nasce com `auth_id` nulo e `password_hash`
+> preenchido, e o `PerfilService.doToken` passa a procurar pelo email em vez do `auth_id` —
+> sem mexer em nada do que aponta para `users.id`.
 
 ---
 
-## 1. Migração: email e password
+## 1. Migração: email e password — ~~a fazer~~ **já feito pela V6**
 
-Novo ficheiro `backend/src/main/resources/db/migration/V6__autenticacao_local.sql`:
+A `V6__multi_tenant.sql` já criou o que este passo pedia:
 
 ```sql
--- O email identifica quem entra; a password nunca se guarda em claro.
-alter table profiles add column email text;
-alter table profiles add column password_hash text;
-
--- Dois perfis com o mesmo email entravam um pelo outro.
-create unique index idx_profiles_email on profiles (lower(email));
+alter table users add column email text;
+alter table users add column password_hash text;
+create unique index idx_users_email on users (lower(email)) where email is not null;
 ```
 
-Ficam nulos de propósito: os perfis que já existem ainda não têm password, e é o passo 7
-que trata disso.
+O índice é parcial (`where email is not null`) porque enquanto a autenticação é do Supabase
+há perfis sem email — o Supabase guarda-o do lado dele. Quando a autenticação passar a ser
+local, o email passa a obrigatório, e isso sim é uma migração nova (`V7`):
 
-## 2. Entidade
+```sql
+-- Só depois de o passo 7 ter posto email em todos os perfis.
+alter table users alter column email set not null;
+```
 
-Em `backend/src/main/java/com/bottlestore/auth/Perfil.java`, junto a `nome`:
+## 2. Entidade — **já feito**
+
+O `Perfil` já tem o `email` mapeado. Falta-lhe só a password:
 
 ```java
-@Column(name = "email")
-private String email;
-
 @Column(name = "password_hash")
 private String passwordHash;
 ```
