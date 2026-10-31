@@ -46,6 +46,22 @@ public class Tenant {
     @Column(name = "plan", nullable = false)
     private String plano = "free";
 
+    /**
+     * A que hora a caixa da loja se fecha por si, em minutos depois da
+     * meia-noite, na hora de Maputo.
+     *
+     * <p>Vive aqui e nao no codigo porque a hora de fecho e uma decisao do dono
+     * da loja, nao um detalhe de implementacao: a primeira loja que venda ate
+     * as 22h nao devia obrigar a mexer no codigo de ninguem.
+     *
+     * <p>Em minutos e nao num {@code LocalTime} porque o projeto corre com
+     * {@code hibernate.jdbc.time_zone: UTC}: o Hibernate aplicava esse fuso a
+     * uma coluna {@code time}, e as 18:00 chegavam aqui como 20:00. Um inteiro
+     * nao tem fuso para ninguem lhe aplicar.
+     */
+    @Column(name = "session_end_minute", nullable = false)
+    private int minutoDeFecho = 18 * 60;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime criadoEm;
 
@@ -54,6 +70,11 @@ public class Tenant {
 
     public Tenant(String nome) {
         this.nome = nome;
+    }
+
+    /** A hora de fecho, como hora. */
+    public java.time.LocalTime getHoraDeFecho() {
+        return java.time.LocalTime.MIDNIGHT.plusMinutes(minutoDeFecho);
     }
 
     /** Uma loja suspensa continua a existir, mas ninguem entra nela. */

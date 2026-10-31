@@ -17,6 +17,8 @@ const DATA_E_HORA = new Intl.DateTimeFormat('pt-PT', {
 
 const SO_DATA = new Intl.DateTimeFormat('pt-PT', { dateStyle: 'short', timeZone: FUSO });
 
+const SO_HORA = new Intl.DateTimeFormat('pt-PT', { timeStyle: 'short', timeZone: FUSO });
+
 /** O que se mostra quando a data não dá para ler. */
 const SEM_DATA = '—';
 
@@ -31,6 +33,12 @@ function paraData(valor: string | number | Date | null | undefined): Date | null
 export function formatarDataHora(valor: string | number | Date | null | undefined): string {
   const data = paraData(valor);
   return data ? DATA_E_HORA.format(data) : SEM_DATA;
+}
+
+/** Só a hora: para a caixa, em que o dia é sempre hoje. */
+export function formatarHora(valor: string | number | Date | null | undefined): string {
+  const data = paraData(valor);
+  return data ? SO_HORA.format(data) : SEM_DATA;
 }
 
 export function formatarData(valor: string | number | Date | null | undefined): string {

@@ -60,11 +60,30 @@ class SegurancaApiTest extends TesteIntegracaoBase {
                 "Bearer " + ChaveJwtDeTeste.token(utilizador));
     }
 
+    @Autowired
+    private com.bottlestore.cash.SessaoDeCaixaRepository sessoes;
+
+    /**
+     * Abre a caixa, que e o que o caixa e o gerente precisam para entrar.
+     *
+     * <p>Sem isto nenhum deles passa da autenticacao -- e e esse o ponto da
+     * caixa. Fica junto aos perfis porque sao as duas metades da mesma
+     * condicao: ter perfil e haver caixa aberta.
+     */
+    private void comCaixaAberta() {
+        java.time.OffsetDateTime agora = java.time.OffsetDateTime.now();
+        sessoes.save(new com.bottlestore.cash.SessaoDeCaixa(
+                ID_DONO, agora, agora.plusHours(8)));
+    }
+
     /** Cria um perfil de cada papel, como se o dono os tivesse registado. */
     private void comOsTresPapeis() {
         perfis.save(new Perfil(ID_DONO, LOJA_DE_TESTE, "Dona Maria", PapelUtilizador.DONO));
         perfis.save(new Perfil(ID_GERENTE, LOJA_DE_TESTE, "João", PapelUtilizador.GERENTE));
         perfis.save(new Perfil(ID_CAIXA, LOJA_DE_TESTE, "Ana", PapelUtilizador.CAIXA));
+        // Tem de ser depois dos perfis: a caixa aponta para quem a abriu.
+        perfis.flush();
+        comCaixaAberta();
     }
 
     private String criarProdutoComoDono() throws Exception {

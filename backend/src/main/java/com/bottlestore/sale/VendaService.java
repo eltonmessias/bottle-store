@@ -50,14 +50,17 @@ public class VendaService {
     private final StockService stock;
     private final ClienteRepository clientes;
     private final com.bottlestore.tenant.TenantRepository lojas;
+    private final com.bottlestore.cash.SessaoDeCaixaService caixa;
 
     public VendaService(VendaRepository vendas, ProdutoRepository produtos, StockService stock,
-            ClienteRepository clientes, com.bottlestore.tenant.TenantRepository lojas) {
+            ClienteRepository clientes, com.bottlestore.tenant.TenantRepository lojas,
+            com.bottlestore.cash.SessaoDeCaixaService caixa) {
         this.vendas = vendas;
         this.produtos = produtos;
         this.stock = stock;
         this.clientes = clientes;
         this.lojas = lojas;
+        this.caixa = caixa;
     }
 
     // ------------------------------------------------------------------ leitura
@@ -123,6 +126,11 @@ public class VendaService {
 
         Venda venda = new Venda(id);
         venda.setNumero(proximoNumero());
+        // A que caixa pertence. Fica nulo nas vendas que o dono faca fora de
+        // uma sessao -- ele vende sempre. Serve para o fecho de caixa saber o
+        // que passou por ela.
+        venda.setSessaoDeCaixaId(caixa.aberta()
+                .map(com.bottlestore.cash.SessaoDeCaixa::getId).orElse(null));
         venda.setFormaPagamento(pedido.formaPagamento());
         venda.setClienteId(clienteDaVenda(pedido));
         venda.setCriadoPor(criadoPor);

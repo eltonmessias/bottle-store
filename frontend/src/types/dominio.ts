@@ -15,7 +15,29 @@ export type FormaDeRecebimento = Exclude<FormaPagamento, 'fiado'>;
 
 export type EstadoVenda = 'ativa' | 'cancelada';
 
-export type TipoMovimento = 'entrada' | 'venda' | 'devolucao' | 'ajuste';
+export type TipoMovimento = 'abertura' | 'entrada' | 'venda' | 'devolucao' | 'ajuste';
+
+/**
+ * Como está a caixa.
+ *
+ * 'expirada' é diferente de 'fechada': passou a hora e ninguém a fechou,
+ * por isso o dono ainda lhe pode dar mais horas. Uma caixa fechada à mão
+ * não se estica — abre-se outra.
+ */
+export type EstadoDaCaixa = 'aberta' | 'expirada' | 'fechada';
+
+/** A janela em que o caixa e o gerente podem trabalhar. */
+export interface SessaoDeCaixa {
+  id: string | null;
+  estado: EstadoDaCaixa;
+  abertaPor: string | null;
+  abertaEm: string | null;
+  /** A hora a que se fecha por si. Nulo quando não há caixa. */
+  expiraEm: string | null;
+  fechadaPor: string | null;
+  fechadaEm: string | null;
+  nota: string | null;
+}
 
 /** Envelope de todas as listagens da API. */
 export interface Pagina<T> {

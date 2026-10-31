@@ -1,6 +1,7 @@
 package com.bottlestore.config;
 
 import com.bottlestore.auth.PerfilNaoRegistadoException;
+import com.bottlestore.cash.CaixaFechadaException;
 import com.bottlestore.common.ErroResposta;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,11 +30,19 @@ public class ErrosDeSeguranca implements AuthenticationEntryPoint, AccessDeniedH
         this.json = json;
     }
 
-    /** Sem token, token invalido ou utilizador sem perfil. */
+    /** Sem token, token invalido, sem perfil, ou caixa fechada. */
     @Override
     public void commence(HttpServletRequest pedido, HttpServletResponse resposta,
             AuthenticationException excecao) throws IOException {
 
+        // Tem acesso a loja; o que esta fechado e a caixa. Vai como 403: um
+        // 401 mandava o frontend autenticar outra vez, e isso nao abre a
+        // caixa -- dava uma volta infinita.
+        if (excecao instanceof CaixaFechadaException) {
+            escrever(resposta, HttpStatus.FORBIDDEN,
+                    ErroResposta.de(CaixaFechadaException.CODIGO, excecao.getMessage()));
+            return;
+        }
         if (excecao instanceof PerfilNaoRegistadoException) {
             escrever(resposta, HttpStatus.UNAUTHORIZED,
                     ErroResposta.de(PerfilNaoRegistadoException.CODIGO, excecao.getMessage()));

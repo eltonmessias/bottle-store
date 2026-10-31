@@ -13,6 +13,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
@@ -34,6 +35,29 @@ public class TratadorGlobalDeErros {
                 porCampo.putIfAbsent(erro.getField(), erro.getDefaultMessage()));
         excecao.getBindingResult().getGlobalErrors().forEach(erro ->
                 porCampo.putIfAbsent(erro.getObjectName(), erro.getDefaultMessage()));
+
+        return ResponseEntity.badRequest().body(new ErroResposta(
+                "VALIDACAO", "Há campos inválidos no pedido.", porCampo));
+    }
+
+    /**
+     * Validacao falhada num parametro de metodo (ex.: {@code @Min} num
+     * {@code @RequestParam}).
+     *
+     * <p>O Spring 6.1 passou a levantar isto em vez de
+     * {@code ConstraintViolationException}, e sem este tratador caia no
+     * apanha-tudo: a API respondia 500 "erro inesperado" a um pedido que
+     * estava simplesmente mal preenchido. Valia para qualquer endpoint com
+     * restricoes nos parametros, nao so para um.
+     */
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ErroResposta> validacaoDeParametros(
+            HandlerMethodValidationException excecao) {
+        Map<String, String> porCampo = new LinkedHashMap<>();
+        excecao.getAllValidationResults().forEach(resultado ->
+                resultado.getResolvableErrors().forEach(erro -> porCampo.putIfAbsent(
+                        resultado.getMethodParameter().getParameterName(),
+                        erro.getDefaultMessage())));
 
         return ResponseEntity.badRequest().body(new ErroResposta(
                 "VALIDACAO", "Há campos inválidos no pedido.", porCampo));

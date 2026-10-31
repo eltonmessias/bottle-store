@@ -101,6 +101,15 @@ public class Venda implements Persistable<UUID> {
     @Column(name = "customer_id")
     private UUID clienteId;
 
+    /**
+     * A caixa em que esta venda foi feita.
+     *
+     * <p>Nulo nas vendas do dono fora de qualquer sessao -- ele vende sempre,
+     * com a caixa aberta ou fechada. E isso que impede de ser `not null`.
+     */
+    @Column(name = "cash_session_id", updatable = false)
+    private UUID sessaoDeCaixaId;
+
     @Column(name = "created_by")
     private UUID criadoPor;
 

@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { EcraDeCaixa } from '../features/cash/EcraDeCaixa';
 import { EcraDeFiado } from '../features/credit/EcraDeFiado';
 import { EcraDeClientes } from '../features/customers/EcraDeClientes';
 import { EcraDeProdutos } from '../features/products/EcraDeProdutos';
@@ -76,6 +77,14 @@ export function App() {
           element={
             <RotaProtegida permissao="utilizadores">
               <EcraDeUtilizadores />
+            </RotaProtegida>
+          }
+        />
+        <Route
+          path="caixa"
+          element={
+            <RotaProtegida permissao="caixa">
+              <EcraDeCaixa />
             </RotaProtegida>
           }
         />

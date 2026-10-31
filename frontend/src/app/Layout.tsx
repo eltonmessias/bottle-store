@@ -55,6 +55,7 @@ const NAVEGACAO: Entrada[] = [
     Icone: IconeUtilizadores,
     permissao: 'utilizadores',
   },
+  { para: '/caixa', nome: 'Caixa', Icone: IconeStock, permissao: 'caixa' },
 ];
 
 /** Iniciais para o avatar: "Dona Maria" dá "DM". */

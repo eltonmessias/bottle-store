@@ -64,18 +64,24 @@ class VendaServiceTest {
     @Mock
     private com.bottlestore.tenant.TenantRepository lojas;
 
+    @Mock
+    private com.bottlestore.cash.SessaoDeCaixaService caixa;
+
     private VendaService servico;
     private Produto produto;
 
     @BeforeEach
     void preparar() {
-        servico = new VendaService(vendas, produtos, stock, clientes, lojas);
+        servico = new VendaService(vendas, produtos, stock, clientes, lojas, caixa);
 
         // Sem pedido HTTP nao ha quem pouse a loja: estes testes correm o
         // servico a seco, por isso pousam-na eles.
         com.bottlestore.tenant.ContextoDoTenant.definir(LOJA);
         org.mockito.Mockito.lenient()
                 .when(lojas.proximoNumeroDeVenda(LOJA)).thenReturn(1L);
+        // Sem caixa aberta: e o caso do dono, que vende de qualquer forma.
+        org.mockito.Mockito.lenient()
+                .when(caixa.aberta()).thenReturn(java.util.Optional.empty());
 
         produto = new Produto();
         produto.setId(ID_PRODUTO);

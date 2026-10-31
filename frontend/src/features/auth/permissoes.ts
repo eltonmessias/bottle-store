@@ -26,7 +26,9 @@ export type Permissao =
   /** Quem tem acesso à loja e com que papel. */
   | 'utilizadores'
   /** Anular uma venda já registada. */
-  | 'cancelarVenda';
+  | 'cancelarVenda'
+  /** Abrir, esticar e fechar a caixa. Só o dono: é nisso que ela consiste. */
+  | 'caixa';
 
 const DO_BALCAO: Permissao[] = [
   'balcao',
@@ -39,7 +41,7 @@ const DO_BALCAO: Permissao[] = [
 ];
 
 const PERMISSOES: Record<Papel, Permissao[]> = {
-  dono: [...DO_BALCAO, 'relatorios', 'utilizadores'],
+  dono: [...DO_BALCAO, 'relatorios', 'utilizadores', 'caixa'],
   gerente: DO_BALCAO,
   caixa: ['balcao'],
 };
