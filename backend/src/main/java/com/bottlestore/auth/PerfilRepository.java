@@ -30,6 +30,23 @@ public interface PerfilRepository extends JpaRepository<Perfil, UUID> {
     Optional<Perfil> findByAuthId(UUID authId);
 
     /**
+     * A pessoa a quem pertence um email, em qualquer loja.
+     *
+     * <p>Nao filtra por loja de proposito: o email e o login, e quem o escreve
+     * no ecra de entrada ainda nao disse a que loja pertence. E o unico outro
+     * sitio, com o {@code findByAuthId}, onde isso e correcto.
+     */
+    Optional<Perfil> findByEmailIgnoreCase(String email);
+
+    /**
+     * Ha alguem que consiga entrar?
+     *
+     * <p>Usado uma vez, no arranque, pelo {@link PrimeiroDono}: se ninguem tem
+     * password, a loja esta fechada de fora e ha que dar a chave a alguem.
+     */
+    boolean existsByPasswordHashNotNull();
+
+    /**
      * Um perfil dentro de uma loja.
      *
      * <p>Com {@code findById} a seco, o dono da loja A editava o caixa da loja

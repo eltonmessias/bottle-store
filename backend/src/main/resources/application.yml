@@ -52,15 +52,23 @@ app:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://10.30.229.67:5173}
 
   auth:
-    # Supabase Auth: o token e validado contra a chave publica do projeto.
-    # O backend nao guarda nenhum segredo de autenticacao.
-    issuer: ${SUPABASE_JWT_ISSUER:}
-    jwks-uri: ${SUPABASE_JWKS_URI:}
+    # Chave que assina os tokens desta loja. HS256 quer 32 bytes ou mais.
+    # Gerar uma: openssl rand -base64 48
+    #
+    # Trata-se como se trata a password da base: quem a tiver forja um token de
+    # dono. Se a perderes, ninguem entra ate a trocares -- e trocar invalida os
+    # tokens de todos, que e o que se quer nesse dia.
+    segredo: ${AUTH_SEGREDO:}
 
-    # Com false, um utilizador autenticado no Supabase mas sem perfil na tabela
-    # profiles nao entra: o dono tem de o registar primeiro. Excecao: quando
-    # ainda nao existe nenhum perfil, o primeiro a entrar fica dono.
-    auto-registo: ${AUTH_AUTO_REGISTO:false}
+    # Quanto tempo vale um token. Um dia cobre o turno inteiro sem obrigar
+    # ninguem a reescrever a password a meio da tarde.
+    duracao-horas: ${AUTH_DURACAO_HORAS:24}
+
+    # So para o PRIMEIRO arranque de uma base sem ninguem com password.
+    # Depois de entrares uma vez, apaga as duas do .env.
+    dono:
+      email: ${AUTH_DONO_EMAIL:}
+      password: ${AUTH_DONO_SENHA:}
 
 logging:
   level:

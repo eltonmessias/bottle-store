@@ -21,8 +21,9 @@ import {
 /**
  * Quem usa a loja.
  *
- * O Supabase Auth guarda a conta (email e password); aqui decide-se quem tem
- * acesso a esta loja e com que papel.
+ * A conta inteira — email, password e papel — vive aqui. Deixou de haver uma
+ * segunda lista noutra consola para manter em paralelo, que era de onde vinha
+ * a confusão de apagar alguém num sítio e ele continuar a aparecer no outro.
  */
 export function EcraDeUtilizadores() {
   const [aRegistar, setARegistar] = useState(false);
@@ -53,10 +54,10 @@ export function EcraDeUtilizadores() {
       />
 
       <Aviso>
-        A conta (email e password) cria-se no Supabase, em Authentication → Users. Aqui dá-se acesso
-        a esta loja, com o id que o Supabase mostra para essa conta. Apagar a conta no Supabase
-        tira-lhe a forma de entrar, mas não a tira desta lista: é aqui que se retira o acesso, e o
-        nome fica, porque é dele que vêm as vendas que a pessoa registou.
+        Dê um email, uma password inicial e um papel. Diga-lhe a password em pessoa — ela pode
+        mudá-la depois, no seu próprio perfil. Se alguém a esquecer, é você que a repõe aqui.
+        Retirar o acesso fecha a porta sem apagar ninguém: o nome fica, porque é dele que vêm as
+        vendas que a pessoa registou.
       </Aviso>
 
       {isPending && <Carregando texto="A carregar os utilizadores…" />}
@@ -69,7 +70,7 @@ export function EcraDeUtilizadores() {
         <div className="painel">
           <Vazio
             titulo="Ainda não há ninguém com acesso"
-            texto="Crie a conta no Supabase e dê-lhe acesso aqui, com o id que o Supabase mostra."
+            texto="Dê entrada a alguém com um email, uma password inicial e um papel."
           />
         </div>
       )}
@@ -171,7 +172,9 @@ export function EcraDeUtilizadores() {
   );
 }
 
-/** O id vem do Supabase: Authentication → Users → copiar o UID. */
+/** O mínimo de caracteres da password, o mesmo que o backend exige. */
+const MINIMO_DA_PASSWORD = 10;
+
 function FormularioDeAcesso({
   aGravar,
   erro,
@@ -180,17 +183,17 @@ function FormularioDeAcesso({
 }: {
   aGravar: boolean;
   erro: unknown;
-  aoGravar: (dados: { id: string; nome: string; papel: Papel }) => void;
+  aoGravar: (dados: { email: string; password: string; nome: string; papel: Papel }) => void;
   aoCancelar: () => void;
 }) {
-  const [id, setId] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [nome, setNome] = useState('');
   const [papel, setPapel] = useState<Papel>('caixa');
 
-  const idValido = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-    id.trim(),
-  );
-  const prontoAGravar = idValido && nome.trim() !== '';
+  const emailValido = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
+  const passwordValida = password.length >= MINIMO_DA_PASSWORD;
+  const prontoAGravar = emailValido && passwordValida && nome.trim() !== '';
 
   return (
     <form
@@ -199,24 +202,38 @@ function FormularioDeAcesso({
       onSubmit={(evento) => {
         evento.preventDefault();
         if (prontoAGravar) {
-          aoGravar({ id: id.trim(), nome: nome.trim(), papel });
+          aoGravar({ email: email.trim(), password, nome: nome.trim(), papel });
         }
       }}
     >
       <label className="campo">
-        <span className="campo__etiqueta">Id do utilizador no Supabase</span>
+        <span className="campo__etiqueta">Email</span>
         <input
-          value={id}
+          value={email}
+          type="email"
           autoFocus
-          placeholder="00000000-0000-0000-0000-000000000000"
-          aria-invalid={id !== '' && !idValido}
-          onChange={(evento) => setId(evento.target.value)}
+          autoCapitalize="off"
+          placeholder="nome@exemplo.co.mz"
+          aria-invalid={email !== '' && !emailValido}
+          onChange={(evento) => setEmail(evento.target.value)}
         />
-        {id !== '' && !idValido && (
-          <span className="campo__erro">
-            O id tem de ser o UID que o Supabase mostra (36 caracteres).
-          </span>
+        {email !== '' && !emailValido && (
+          <span className="campo__erro">Este email não parece válido.</span>
         )}
+      </label>
+
+      <label className="campo">
+        <span className="campo__etiqueta">Password inicial</span>
+        <input
+          value={password}
+          type="password"
+          autoComplete="new-password"
+          aria-invalid={password !== '' && !passwordValida}
+          onChange={(evento) => setPassword(evento.target.value)}
+        />
+        <span className="campo__dica">
+          Pelo menos {MINIMO_DA_PASSWORD} caracteres. Diga-lha em pessoa; ela muda-a depois.
+        </span>
       </label>
 
       <label className="campo">

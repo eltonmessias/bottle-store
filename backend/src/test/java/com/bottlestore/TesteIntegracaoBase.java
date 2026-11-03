@@ -3,9 +3,7 @@ package com.bottlestore;
 import com.bottlestore.suporte.ChaveJwtDeTeste;
 import com.bottlestore.tenant.ContextoDoTenant;
 import java.util.UUID;
-import com.bottlestore.suporte.SegurancaDeTeste;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -20,11 +18,14 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * classe. O contentor e removido no fim da execucao pelo Ryuk.
  */
 @SpringBootTest(properties = {
-        "app.auth.issuer=" + ChaveJwtDeTeste.EMISSOR,
-        "app.auth.jwks-uri=https://projeto-de-teste.supabase.co/auth/v1/.well-known/jwks.json",
-        "app.auth.auto-registo=false"
+        // A mesma chave com que o ChaveJwtDeTeste assina. Nao ha
+        // descodificador de teste: estes tokens passam pelo de producao.
+        "app.auth.segredo=" + ChaveJwtDeTeste.SEGREDO,
+        // O arranque do primeiro dono nao corre nos testes: cada teste cria os
+        // perfis de que precisa, e um dono a mais atrapalhava as contagens.
+        "app.auth.dono.email=",
+        "app.auth.dono.password="
 })
-@Import(SegurancaDeTeste.class)
 public abstract class TesteIntegracaoBase {
 
     /**

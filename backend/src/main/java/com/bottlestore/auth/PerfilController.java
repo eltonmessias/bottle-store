@@ -45,16 +45,15 @@ public class PerfilController {
     }
 
     /**
-     * Registra um funcionário que já existe no Supabase Auth.
+     * Dá entrada na loja a alguém.
      *
-     * <p>O id é o do utilizador no Supabase (Authentication → Users). É assim
-     * que se dá acesso a alguém sem o backend precisar da chave de serviço do
-     * Supabase.
+     * <p>O dono escolhe o email, uma password inicial e o papel. Não há nada a
+     * copiar de outra consola, e a pessoa fica a poder entrar logo.
      */
     @PostMapping("/api/profiles")
     @PreAuthorize("hasRole('DONO')")
-    public PerfilResposta registar(@Valid @RequestBody PerfilPedido pedido) {
-        return PerfilResposta.de(servico.guardar(pedido));
+    public PerfilResposta criar(@Valid @RequestBody PerfilPedido pedido) {
+        return PerfilResposta.de(servico.criar(pedido));
     }
 
     /** Muda o papel de um utilizador. A loja nunca pode ficar sem dono. */

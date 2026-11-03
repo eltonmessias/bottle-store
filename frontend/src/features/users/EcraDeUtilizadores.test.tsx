@@ -84,17 +84,15 @@ describe('Ecrã de utilizadores', () => {
     expect(within(outra).getByLabelText('Papel de João')).toHaveValue('gerente');
   });
 
-  it('dá acesso a alguém pelo id do Supabase', async () => {
+  it('dá entrada a alguém com email, password e papel', async () => {
     const utilizador = userEvent.setup();
     mostrar();
     await screen.findByText('João');
 
     await utilizador.click(screen.getByRole('button', { name: 'Dar acesso' }));
     const janela = await screen.findByRole('dialog');
-    await utilizador.type(
-      within(janela).getByLabelText(/Id do utilizador/),
-      '11111111-2222-4333-8444-555555555555',
-    );
+    await utilizador.type(within(janela).getByLabelText('Email'), 'ana@loja.co.mz');
+    await utilizador.type(within(janela).getByLabelText(/Password inicial/), 'umaPasswordLonga');
     await utilizador.type(within(janela).getByLabelText('Nome a mostrar'), 'Ana');
     await utilizador.click(within(janela).getByRole('button', { name: 'Dar acesso' }));
 
@@ -102,7 +100,8 @@ describe('Ecrã de utilizadores', () => {
       expect(pedir).toHaveBeenCalledWith('/profiles', {
         metodo: 'POST',
         corpo: {
-          id: '11111111-2222-4333-8444-555555555555',
+          email: 'ana@loja.co.mz',
+          password: 'umaPasswordLonga',
           nome: 'Ana',
           papel: 'caixa',
         },
@@ -110,17 +109,33 @@ describe('Ecrã de utilizadores', () => {
     );
   });
 
-  it('não deixa gravar um id que não é um UID', async () => {
+  it('não deixa gravar uma password curta', async () => {
     const utilizador = userEvent.setup();
     mostrar();
     await screen.findByText('João');
 
     await utilizador.click(screen.getByRole('button', { name: 'Dar acesso' }));
     const janela = await screen.findByRole('dialog');
-    await utilizador.type(within(janela).getByLabelText(/Id do utilizador/), 'joao@loja.co.mz');
-    await utilizador.type(within(janela).getByLabelText('Nome a mostrar'), 'João');
+    await utilizador.type(within(janela).getByLabelText('Email'), 'ana@loja.co.mz');
+    await utilizador.type(within(janela).getByLabelText(/Password inicial/), 'curta');
+    await utilizador.type(within(janela).getByLabelText('Nome a mostrar'), 'Ana');
 
-    expect(within(janela).getByText(/O id tem de ser o UID/)).toBeInTheDocument();
+    // O backend recusa-a de qualquer forma; o ecrã não a deixa chegar lá.
+    expect(within(janela).getByRole('button', { name: 'Dar acesso' })).toBeDisabled();
+  });
+
+  it('não deixa gravar um email que não é email', async () => {
+    const utilizador = userEvent.setup();
+    mostrar();
+    await screen.findByText('João');
+
+    await utilizador.click(screen.getByRole('button', { name: 'Dar acesso' }));
+    const janela = await screen.findByRole('dialog');
+    await utilizador.type(within(janela).getByLabelText('Email'), 'ana-sem-arroba');
+    await utilizador.type(within(janela).getByLabelText(/Password inicial/), 'umaPasswordLonga');
+    await utilizador.type(within(janela).getByLabelText('Nome a mostrar'), 'Ana');
+
+    expect(within(janela).getByText(/não parece válido/)).toBeInTheDocument();
     expect(within(janela).getByRole('button', { name: 'Dar acesso' })).toBeDisabled();
   });
 

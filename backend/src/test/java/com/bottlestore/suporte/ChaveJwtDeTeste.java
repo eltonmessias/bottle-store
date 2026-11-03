@@ -3,57 +3,46 @@ package com.bottlestore.suporte;
 import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
-import com.nimbusds.jose.crypto.ECDSASigner;
-import com.nimbusds.jose.jwk.Curve;
-import com.nimbusds.jose.jwk.ECKey;
-import com.nimbusds.jose.jwk.JWKSet;
-import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
-import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
-import com.nimbusds.jose.proc.JWSVerificationKeySelector;
-import com.nimbusds.jose.proc.SecurityContext;
+import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
-import com.nimbusds.jwt.proc.DefaultJWTProcessor;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
-import java.util.Map;
 import java.util.UUID;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtValidators;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 
 /**
- * Chave ES256 local para assinar tokens nos testes.
+ * Assina tokens nos testes, com a mesma chave e o mesmo formato da aplicacao.
  *
- * <p>Os tokens tem a mesma forma dos do Supabase (ES256, {@code sub} com o uuid
- * do utilizador, {@code email}, {@code user_metadata}), mas sao assinados aqui:
- * os testes nao dependem da rede nem de credenciais.
+ * <p>Deixou de haver descodificador de teste: estes tokens passam pelo
+ * descodificador de producao, com a chave que o {@code TesteIntegracaoBase}
+ * configura. Ou seja, os testes exercitam a validacao a serio -- antes
+ * substituiam-na, e o que estava debaixo nunca era corrido.
  */
 public final class ChaveJwtDeTeste {
 
-    public static final String EMISSOR = "https://projeto-de-teste.supabase.co/auth/v1";
+    /** O emissor dos nossos tokens, como em producao. */
+    public static final String EMISSOR = "bottle-store";
 
-    /** Chave do "nosso" projeto de teste. */
-    private static final ECKey CHAVE = gerar("chave-de-teste");
+    /**
+     * Chave dos testes.
+     *
+     * <p>Com 32 bytes ou mais, como o HS256 exige. Nao e segredo nenhum e nao
+     * serve em lado nenhum a nao ser aqui -- em producao vem do ambiente.
+     */
+    public static final String SEGREDO =
+            "chave-de-teste-que-nao-serve-para-nada-em-producao-0123456789";
 
-    /** Chave de outro projeto, para testar que um token estranho e recusado. */
-    private static final ECKey CHAVE_ESTRANHA = gerar("chave-de-outro-projeto");
+    /** Outra chave, para provar que um token assinado por outro e recusado. */
+    private static final String SEGREDO_ESTRANHO =
+            "outra-chave-qualquer-que-nao-e-a-nossa-9876543210-abcdefghij";
 
     private ChaveJwtDeTeste() {
     }
 
-    private static ECKey gerar(String id) {
-        try {
-            return new ECKeyGenerator(Curve.P_256).keyID(id).generate();
-        } catch (Exception excecao) {
-            throw new IllegalStateException("Não foi possível gerar a chave de teste", excecao);
-        }
-    }
-
     /** Token valido para o utilizador indicado. */
     public static String token(UUID utilizador, String email) {
-        return assinar(CHAVE, reivindicacoes(utilizador, email, Instant.now()));
+        return assinar(SEGREDO, reivindicacoes(utilizador, email, Instant.now()));
     }
 
     public static String token(UUID utilizador) {
@@ -62,13 +51,13 @@ public final class ChaveJwtDeTeste {
 
     /** Token que expirou há uma hora. */
     public static String tokenExpirado(UUID utilizador) {
-        Instant emitidoEm = Instant.now().minus(Duration.ofHours(2));
-        return assinar(CHAVE, reivindicacoes(utilizador, "balcao@loja.test", emitidoEm));
+        Instant emitidoEm = Instant.now().minus(Duration.ofHours(26));
+        return assinar(SEGREDO, reivindicacoes(utilizador, "balcao@loja.test", emitidoEm));
     }
 
-    /** Token bem formado, mas assinado por outro projeto. */
+    /** Token bem formado, mas assinado com outra chave. */
     public static String tokenDeOutroProjeto(UUID utilizador) {
-        return assinar(CHAVE_ESTRANHA,
+        return assinar(SEGREDO_ESTRANHO,
                 reivindicacoes(utilizador, "balcao@loja.test", Instant.now()));
     }
 
@@ -76,45 +65,24 @@ public final class ChaveJwtDeTeste {
         return new JWTClaimsSet.Builder()
                 .issuer(EMISSOR)
                 .subject(utilizador.toString())
-                .audience("authenticated")
                 .issueTime(Date.from(emitidoEm))
-                .expirationTime(Date.from(emitidoEm.plus(Duration.ofHours(1))))
+                .expirationTime(Date.from(emitidoEm.plus(Duration.ofHours(24))))
+                .claim("nome", "Utilizador de Teste")
                 .claim("email", email)
-                .claim("role", "authenticated")
-                .claim("user_metadata", Map.of("nome", "Utilizador de Teste"))
                 .build();
     }
 
-    private static String assinar(ECKey chave, JWTClaimsSet reivindicacoes) {
+    private static String assinar(String segredo, JWTClaimsSet reivindicacoes) {
         try {
             SignedJWT jwt = new SignedJWT(
-                    new JWSHeader.Builder(JWSAlgorithm.ES256)
-                            .keyID(chave.getKeyID())
+                    new JWSHeader.Builder(JWSAlgorithm.HS256)
                             .type(JOSEObjectType.JWT)
                             .build(),
                     reivindicacoes);
-            jwt.sign(new ECDSASigner(chave));
+            jwt.sign(new MACSigner(segredo.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
             return jwt.serialize();
         } catch (Exception excecao) {
             throw new IllegalStateException("Não foi possível assinar o token de teste", excecao);
         }
-    }
-
-    /**
-     * Descodificador equivalente ao de producao — ES256 e emissor validado —
-     * mas a usar a chave publica local em vez do JWKS do Supabase.
-     */
-    public static JwtDecoder descodificador() {
-        DefaultJWTProcessor<SecurityContext> processador = new DefaultJWTProcessor<>();
-        processador.setJWSKeySelector(new JWSVerificationKeySelector<>(
-                JWSAlgorithm.ES256,
-                new ImmutableJWKSet<>(new JWKSet(CHAVE.toPublicJWK()))));
-        // A validacao das datas e do emissor fica para o validador do Spring.
-        processador.setJWTClaimsSetVerifier((reivindicacoes, contexto) -> {
-        });
-
-        NimbusJwtDecoder descodificador = new NimbusJwtDecoder(processador);
-        descodificador.setJwtValidator(JwtValidators.createDefaultWithIssuer(EMISSOR));
-        return descodificador;
     }
 }

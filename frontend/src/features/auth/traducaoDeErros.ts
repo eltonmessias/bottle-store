@@ -1,18 +1,19 @@
-/** As mensagens do Supabase vêm em inglês; ao balcão têm de estar em Português. */
+/**
+ * A mensagem a mostrar quando a entrada falha.
+ *
+ * Antes isto traduzia o inglês do Supabase. Agora o backend já responde em
+ * Português, com uma mensagem pronta a mostrar — por isso o trabalho desta
+ * função passou a ser outro: tratar do que o backend não chega a dizer, que é
+ * a falta de ligação.
+ */
 export function traduzirErroDeLogin(mensagem: string): string {
   const original = mensagem.toLowerCase();
 
-  if (original.includes('invalid login credentials')) {
-    return 'Email ou password errados.';
+  if (original.includes('sem ligação') || original.includes('failed to fetch')
+      || original.includes('network')) {
+    return 'Sem ligação ao servidor. Verifique a rede e tente outra vez.';
   }
-  if (original.includes('email not confirmed')) {
-    return 'Esta conta ainda não confirmou o email.';
-  }
-  if (original.includes('too many requests') || original.includes('rate limit')) {
-    return 'Demasiadas tentativas. Espere um momento e tente outra vez.';
-  }
-  if (original.includes('failed to fetch') || original.includes('network')) {
-    return 'Sem ligação. Verifique a internet e tente outra vez.';
-  }
-  return 'Não foi possível iniciar sessão. Tente outra vez.';
+  // O backend manda a mensagem certa (email ou password errados, demasiadas
+  // tentativas, acesso retirado, loja suspensa): mostra-se tal como vem.
+  return mensagem;
 }

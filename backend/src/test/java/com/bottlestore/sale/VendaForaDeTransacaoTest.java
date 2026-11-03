@@ -47,6 +47,9 @@ class VendaForaDeTransacaoTest extends TesteIntegracaoBase {
     @Autowired
     private JdbcTemplate jdbc;
 
+    @Autowired
+    private com.bottlestore.auth.PerfilRepository perfis;
+
     private String produtoId;
     private String caixaId;
 
@@ -66,6 +69,12 @@ class VendaForaDeTransacaoTest extends TesteIntegracaoBase {
     @BeforeEach
     void prepararBase() throws Exception {
         limparBase();
+
+        // O truncate acima leva o dono com ele, e sem dono nenhum pedido passa
+        // da autenticacao -- o registo automatico que o criava desapareceu.
+        perfis.saveAndFlush(new com.bottlestore.auth.Perfil(
+                TesteApiBase.ID_DO_DONO, LOJA_DE_TESTE, "Dona Maria",
+                com.bottlestore.auth.PapelUtilizador.DONO));
 
         MvcResult resultado = mvc.perform(post("/api/products")
                         .contentType(MediaType.APPLICATION_JSON)

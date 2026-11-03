@@ -1,16 +1,27 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ErroDaApiError, mensagemDoErro, pedir } from '../../lib/api';
-import { supabase } from '../../lib/supabase';
+import { ErroDaApiError, ErroDeSessao, mensagemDoErro, pedir } from '../../lib/api';
+import { apagarSessao, guardarSessao, temSessao } from '../../lib/sessao';
 import type { Perfil } from '../../types/dominio';
 import { ContextoDeSessao, type Sessao } from './contexto';
 import { traduzirErroDeLogin } from './traducaoDeErros';
 
+/** O que o backend devolve ao entrar. */
+interface EntradaResposta {
+  token: string;
+  expiraEm: string;
+  perfil: Perfil;
+}
+
 /**
  * Guarda quem está autenticado.
  *
- * O Supabase diz se há token; o perfil (nome e papel) vem de `/api/me`, porque
- * o papel vive na base de dados e não no token.
+ * O token é emitido pelo backend da loja e vive no dispositivo. Já não há
+ * Supabase nenhum pelo meio: entrar é um POST à nossa API, e nada disto precisa
+ * de internet para além da própria loja.
+ *
+ * O papel continua a vir do backend e não do token — é lido da tabela a cada
+ * pedido, por isso o dono mudar um papel vale no pedido seguinte.
  */
 export function SessaoProvider({ children }: { children: ReactNode }) {
   const [aCarregar, setACarregar] = useState(true);
@@ -19,81 +30,95 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
   const [erroDeAcesso, setErroDeAcesso] = useState<string | null>(null);
   const cache = useQueryClient();
 
-  const carregarPerfil = useCallback(async () => {
-    try {
-      setPerfil(await pedir<Perfil>('/me'));
-      setErroDeAcesso(null);
-    } catch (erro) {
-      setPerfil(null);
-      // 401 aqui quer dizer "a conta existe no Supabase mas não tem acesso à
-      // loja" — o dono ainda não a registou.
-      setErroDeAcesso(
-        erro instanceof ErroDaApiError && erro.precisaDeIniciarSessao
-          ? erro.message
-          : mensagemDoErro(erro),
-      );
-    }
-  }, []);
+  /** Esquece a sessão e tudo o que foi lido com ela. */
+  const esquecer = useCallback(() => {
+    apagarSessao();
+    setAutenticado(false);
+    setPerfil(null);
+    cache.clear();
+  }, [cache]);
 
   useEffect(() => {
     let ativo = true;
 
-    // Estado inicial: pode já haver sessão guardada no dispositivo.
+    // Pode já haver sessão guardada no dispositivo de um turno anterior.
     void (async () => {
-      const { data } = await supabase.auth.getSession();
-      if (!ativo) {
+      if (!temSessao()) {
+        if (ativo) {
+          setACarregar(false);
+        }
         return;
       }
-      const temSessao = Boolean(data.session);
-      setAutenticado(temSessao);
-      if (temSessao) {
-        await carregarPerfil();
-      }
-      if (ativo) {
-        setACarregar(false);
+
+      try {
+        const meu = await pedir<Perfil>('/me');
+        if (!ativo) {
+          return;
+        }
+        setPerfil(meu);
+        setAutenticado(true);
+        setErroDeAcesso(null);
+      } catch (erro) {
+        if (!ativo) {
+          return;
+        }
+        // 401 com um token que ainda não expirou quer dizer que o perfil
+        // deixou de valer — o dono retirou o acesso, ou a chave do servidor
+        // mudou. Em qualquer dos casos, a sessão guardada não serve.
+        if (erro instanceof ErroDeSessao
+            || (erro instanceof ErroDaApiError && erro.precisaDeIniciarSessao)) {
+          esquecer();
+          setErroDeAcesso(erro instanceof ErroDaApiError ? erro.message : null);
+        } else {
+          // A caixa fechada, ou a loja suspensa: a sessão é válida, o que
+          // está fechado é a porta. Dizer-lhe para entrar outra vez não
+          // ajudava — o que ele precisa é da mensagem.
+          setAutenticado(true);
+          setErroDeAcesso(mensagemDoErro(erro));
+        }
+      } finally {
+        if (ativo) {
+          setACarregar(false);
+        }
       }
     })();
 
-    // Login, logout e renovação do token.
-    const { data: subscricao } = supabase.auth.onAuthStateChange((evento, sessao) => {
-      if (!ativo) {
-        return;
-      }
-      const temSessao = Boolean(sessao);
-      setAutenticado(temSessao);
-
-      if (!temSessao) {
-        setPerfil(null);
-        setErroDeAcesso(null);
-        cache.clear();
-        return;
-      }
-      // Na renovação do token o perfil já está carregado; não vale a pena pedir
-      // outra vez.
-      if (evento === 'SIGNED_IN' || evento === 'USER_UPDATED') {
-        void carregarPerfil();
-      }
-    });
-
     return () => {
       ativo = false;
-      subscricao.subscription.unsubscribe();
     };
-  }, [carregarPerfil, cache]);
+  }, [esquecer]);
 
   const entrar = useCallback(async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
-    if (error) {
-      throw new Error(traduzirErroDeLogin(error.message));
+    let resposta: EntradaResposta;
+    try {
+      resposta = await pedir<EntradaResposta>('/auth/login', {
+        metodo: 'POST',
+        // O único pedido da aplicação que se faz sem token: é aqui que ele
+        // se ganha.
+        semToken: true,
+        corpo: { email: email.trim(), password },
+      });
+    } catch (erro) {
+      throw new Error(traduzirErroDeLogin(mensagemDoErro(erro)));
     }
+
+    guardarSessao(resposta.token, resposta.expiraEm);
+    setPerfil(resposta.perfil);
+    setAutenticado(true);
+    setErroDeAcesso(null);
   }, []);
 
+  /**
+   * Sair é apagar o token daqui.
+   *
+   * Não há nada a avisar o servidor: o token é apátrida e expira por si. Quem
+   * quer fechar a porta a alguém retira-lhe o acesso em Utilizadores, e isso
+   * vale no pedido seguinte dessa pessoa.
+   */
   const sair = useCallback(async () => {
-    await supabase.auth.signOut();
-  }, []);
+    esquecer();
+    setErroDeAcesso(null);
+  }, [esquecer]);
 
   const valor = useMemo<Sessao>(
     () => ({ aCarregar, autenticado, perfil, erroDeAcesso, entrar, sair }),

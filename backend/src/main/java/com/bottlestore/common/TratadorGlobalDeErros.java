@@ -108,6 +108,20 @@ public class TratadorGlobalDeErros {
     }
 
     /** Regras de negocio (inclui stock insuficiente): conflito, nao erro do cliente. */
+    /**
+     * Email ou password errados.
+     *
+     * <p>401 e nao 409: e uma falha de autenticacao, e o ecra de entrada
+     * precisa de a distinguir de uma regra de negocio qualquer. Tem de estar
+     * antes do tratador de {@code RegraNegocioException}, de quem herda.
+     */
+    @ExceptionHandler(com.bottlestore.auth.CredenciaisInvalidasException.class)
+    public ResponseEntity<ErroResposta> credenciais(
+            com.bottlestore.auth.CredenciaisInvalidasException excecao) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErroResposta.de(
+                excecao.getCodigo(), excecao.getMessage()));
+    }
+
     @ExceptionHandler(RegraNegocioException.class)
     public ResponseEntity<ErroResposta> regraDeNegocio(RegraNegocioException excecao) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ErroResposta.de(

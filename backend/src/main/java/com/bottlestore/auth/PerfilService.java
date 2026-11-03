@@ -9,30 +9,25 @@ import com.bottlestore.tenant.TenantRepository;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Perfis dos utilizadores e a ponte com o Supabase Auth.
+ * Quem e quem na loja.
  *
- * <p>Quem entra tem de ter perfil, e o perfil diz a que loja pertence. E este
- * servico que responde a pergunta do inicio de cada pedido: quem es, e de que
- * loja.
+ * <p>Responde a pergunta do inicio de cada pedido: quem es, e de que loja. O
+ * token traz o {@code sub}, que e o {@code users.id}, e e aqui que se le o
+ * papel, se confirma que a entrada nao foi retirada e se pousa a loja no
+ * contexto.
  *
- * <p>Quem chega sem perfil:
- *
- * <ul>
- *   <li>se nao existe nenhuma loja, abre-se a primeira e fica dono dela --
- *       sem isto nao havia por onde comecar;
- *   <li>se {@code app.auth.auto-registo} esta ligado, abre uma loja propria --
- *       e o registo publico de um SaaS;
- *   <li>caso contrario, nao entra. Quem o deixa entrar e o dono da loja, que
- *       lhe cria o perfil primeiro.
- * </ul>
+ * <p>Desde que a autenticacao passou a ser nossa, deixou de existir o caso
+ * "autenticado mas sem perfil": um token so e emitido a quem tem perfil. Um
+ * {@code sub} que nao corresponda a ninguem e um token forjado, ou de um perfil
+ * apagado -- e nos dois casos a resposta e a mesma, nao entra.
  */
 @Service
 public class PerfilService {
@@ -41,34 +36,38 @@ public class PerfilService {
 
     private final PerfilRepository perfis;
     private final TenantRepository lojas;
-    private final boolean autoRegisto;
+    private final PasswordEncoder encriptador;
 
     public PerfilService(PerfilRepository perfis, TenantRepository lojas,
-            @Value("${app.auth.auto-registo}") boolean autoRegisto) {
+            PasswordEncoder encriptador) {
         this.perfis = perfis;
         this.lojas = lojas;
-        this.autoRegisto = autoRegisto;
+        this.encriptador = encriptador;
     }
 
     /**
-     * Perfil correspondente ao token, criando-o quando as regras o permitem.
+     * Perfil correspondente ao token.
      *
      * <p>Devolve com a loja ja pousada no {@link ContextoDoTenant}: tudo o que
      * corre depois disto, no mesmo pedido, so ve as linhas dessa loja.
      *
-     * @throws PerfilNaoRegistadoException se o utilizador nao tem perfil e nao
-     *                                     pode ser criado automaticamente
+     * @throws PerfilNaoRegistadoException se o token nao corresponde a ninguem
+     *                                     que possa entrar
      */
-    @Transactional
+    @Transactional(readOnly = true)
     public Perfil doToken(Jwt token) {
-        UUID authId = idDoToken(token);
-        Perfil perfil = perfis.findByAuthId(authId)
-                .orElseGet(() -> registarAutomaticamente(authId, token));
+        UUID id = idDoToken(token);
+        Perfil perfil = perfis.findById(id).orElseThrow(() -> {
+            log.warn("Token com sub {} não corresponde a nenhum perfil.", id);
+            return new PerfilNaoRegistadoException();
+        });
 
         // Acesso retirado pelo dono: o perfil fica, para o historico manter o
-        // nome de quem registou cada venda, mas a porta esta fechada.
+        // nome de quem registou cada venda, mas a porta esta fechada. E lido a
+        // cada pedido, por isso retirar o acesso vale no pedido seguinte -- nao
+        // e preciso esperar que o token expire.
         if (!perfil.isAtivo()) {
-            log.warn("Utilizador {} autenticou-se mas tem o acesso retirado.", authId);
+            log.warn("Utilizador {} autenticou-se mas tem o acesso retirado.", id);
             throw new PerfilNaoRegistadoException();
         }
 
@@ -78,56 +77,12 @@ public class PerfilService {
         Tenant loja = lojas.findById(perfil.getTenantId())
                 .orElseThrow(PerfilNaoRegistadoException::new);
         if (!loja.estaAtiva()) {
-            log.warn("Loja {} esta {}: {} nao entra.", loja.getId(), loja.getEstado(), authId);
+            log.warn("Loja {} está {}: {} não entra.", loja.getId(), loja.getEstado(), id);
             throw new PerfilNaoRegistadoException();
         }
 
         ContextoDoTenant.definir(perfil.getTenantId());
         return perfil;
-    }
-
-    private Perfil registarAutomaticamente(UUID authId, Jwt token) {
-        // "Ninguem entrou ainda" conta-se por utilizadores, nao por lojas: a
-        // migracao V6 deixa uma loja criada com o historico todo dentro, por
-        // isso lojas.count() nunca e zero e usa-lo aqui fechava a porta ao
-        // primeiro dono -- que foi exactamente o que aconteceu.
-        boolean sistemaVazio = perfis.count() == 0;
-        if (!sistemaVazio && !autoRegisto) {
-            log.warn("Utilizador {} autenticou-se mas não tem perfil registado.", authId);
-            throw new PerfilNaoRegistadoException();
-        }
-
-        String nome = nomeDoToken(token);
-        Tenant loja = sistemaVazio ? aLojaQueJaCaEsta(nome) : lojaNova(nome);
-
-        Perfil perfil = new Perfil(authId, loja.getId(), nome, PapelUtilizador.DONO);
-        perfil.setEmail(token.getClaimAsString("email"));
-        perfil = perfis.save(perfil);
-
-        log.info("Loja {} ({}) fica com {} como dono.", loja.getId(), loja.getNome(), authId);
-        return perfil;
-    }
-
-    /**
-     * A primeira pessoa a entrar fica dona da loja que ja esta na base.
-     *
-     * <p>E o caso de quem instala isto pela primeira vez, ou de quem vem de
-     * antes de haver lojas: a V6 poe o historico todo numa loja, e quem entra
-     * primeiro e quem manda nela. Abrir-lhe uma loja nova e vazia era
-     * deixar-lhe os produtos e as vendas fora de alcance.
-     *
-     * <p>Com mais do que uma loja na base, nao se adivinha qual: abre-se uma.
-     */
-    private Tenant aLojaQueJaCaEsta(String nome) {
-        var existentes = lojas.findAll();
-        return existentes.size() == 1 ? existentes.get(0) : lojaNova(nome);
-    }
-
-    /** Uma loja nova, para quem se registou por si. */
-    private Tenant lojaNova(String nome) {
-        Tenant loja = lojas.save(new Tenant("Loja de " + nome));
-        lojas.criarContador(loja.getId());
-        return loja;
     }
 
     @Transactional(readOnly = true)
@@ -143,24 +98,41 @@ public class PerfilService {
     }
 
     /**
-     * Registra, ou atualiza, o perfil de um utilizador que ja existe no Supabase
-     * Auth. O {@code id} e o do utilizador no Supabase.
+     * Da entrada na loja a alguem.
      *
-     * <p>O perfil nasce sempre na loja de quem o esta a registar. Nao ha como
-     * criar alguem na loja de outro: o {@code tenantId} vem do contexto, nao
-     * do pedido.
+     * <p>O dono escolhe o email, a password inicial e o papel. O perfil nasce
+     * sempre na loja de quem o esta a criar: o {@code tenantId} vem do
+     * contexto, nao do pedido, por isso nao ha como criar alguem na loja de
+     * outro.
+     *
+     * <p>A password inicial e para ser mudada por quem a recebe, em
+     * {@code PUT /api/me/password}. Nao ha como a forcar a isso, e nao vale a
+     * pena finge-lo: numa loja de tres pessoas o dono diz-lhes a password em
+     * voz alta e e isso que acontece.
      */
     @Transactional
-    public Perfil guardar(PerfilPedido pedido) {
+    public Perfil criar(PerfilPedido pedido) {
         UUID tenantId = ContextoDoTenant.exigir();
-        Perfil perfil = perfis.findByIdAndTenantId(pedido.id(), tenantId)
-                .orElseGet(() -> new Perfil(
-                        pedido.id(), tenantId, pedido.nome().trim(), pedido.papel()));
-        perfil.setNome(pedido.nome().trim());
-        perfil.setPapel(pedido.papel());
-        // Registar outra vez alguem a quem se tinha retirado o acesso devolve-o.
-        perfil.setAtivo(true);
-        return perfis.save(perfil);
+        String email = pedido.email().trim();
+
+        // O email e unico em TODAS as lojas, porque e por ele que se entra --
+        // quem o escreve no ecra ainda nao disse a que loja pertence. Por isso
+        // a verificacao nao e filtrada por loja, e a mensagem nao diz se o
+        // email ja esta noutra loja: isso era contar o que nao e nosso.
+        if (perfis.findByEmailIgnoreCase(email).isPresent()) {
+            throw new RegraNegocioException("EMAIL_EM_USO",
+                    "Já existe uma conta com este email.");
+        }
+
+        Perfil perfil = new Perfil(
+                UUID.randomUUID(), tenantId, pedido.nome().trim(), pedido.papel());
+        perfil.setEmail(email);
+        perfil.setPasswordHash(encriptador.encode(pedido.password()));
+
+        Perfil gravado = perfis.save(perfil);
+        log.info("Perfil {} criado na loja {} com o papel {}.",
+                gravado.getId(), tenantId, pedido.papel().getValorBd());
+        return gravado;
     }
 
     /**
@@ -168,7 +140,7 @@ public class PerfilService {
      *
      * <p>Apagar o perfil nao e opcao: {@code sales.created_by} aponta para ele
      * e e o nome de quem registou cada venda. Depois disto a pessoa deixa de
-     * entrar, mesmo que a conta no Supabase Auth continue a existir.
+     * entrar, no pedido seguinte.
      */
     @Transactional
     public Perfil retirarAcesso(UUID id) {
@@ -214,24 +186,5 @@ public class PerfilService {
         } catch (IllegalArgumentException | NullPointerException excecao) {
             throw new PerfilNaoRegistadoException();
         }
-    }
-
-    /**
-     * Nome a mostrar: o que o utilizador tenha posto nos dados do Supabase, ou
-     * o email, ou por fim a parte antes do @.
-     */
-    private static String nomeDoToken(Jwt token) {
-        Object metadados = token.getClaim("user_metadata");
-        if (metadados instanceof java.util.Map<?, ?> mapa) {
-            Object nome = mapa.get("nome") != null ? mapa.get("nome") : mapa.get("full_name");
-            if (nome instanceof String texto && !texto.isBlank()) {
-                return texto.trim();
-            }
-        }
-        String email = token.getClaimAsString("email");
-        if (email != null && !email.isBlank()) {
-            return email.contains("@") ? email.substring(0, email.indexOf('@')) : email;
-        }
-        return "Utilizador";
     }
 }

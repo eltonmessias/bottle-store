@@ -1,5 +1,5 @@
 import type { ErroDaApi } from '../types/dominio';
-import { supabase } from './supabase';
+import { tokenValido } from './sessao';
 
 /**
  * Cliente da API.
@@ -50,17 +50,15 @@ export class ErroDeRede extends Error {
 }
 
 /**
- * Erro a obter a sessão.
+ * A sessão expirou, ou não há nenhuma.
  *
- * O token vive no Supabase e renova-se contra ele. Quando essa renovação
- * falha, o problema não é o servidor da loja — e dizer que é manda quem está
- * a resolver isto a olhar para o sítio errado.
+ * Desde que a autenticação passou a ser nossa, isto já não é uma falha de
+ * rede: o token está no dispositivo e a validade lê-se lá. Quando falta, a
+ * resposta é entrar outra vez — e nada de culpar a internet por isso.
  */
 export class ErroDeSessao extends Error {
   constructor(causa?: unknown) {
-    super(
-      'Não foi possível confirmar a sua sessão. Verifique a ligação à internet e entre outra vez.',
-    );
+    super('A sua sessão terminou. Entre outra vez.');
     this.name = 'ErroDeSessao';
     this.cause = causa;
   }
@@ -69,6 +67,8 @@ export class ErroDeSessao extends Error {
 interface Opcoes {
   metodo?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   corpo?: unknown;
+  /** Só a entrada: o único pedido que se faz sem token. */
+  semToken?: boolean;
   /** Parâmetros de query; os vazios são ignorados. */
   parametros?: Record<string, string | number | boolean | null | undefined>;
 }
@@ -85,20 +85,26 @@ function construirUrl(caminho: string, parametros?: Opcoes['parametros']): strin
   return url.toString();
 }
 
-async function cabecalhos(temCorpo: boolean): Promise<HeadersInit> {
-  let data;
-  try {
-    ({ data } = await supabase.auth.getSession());
-  } catch (causa) {
-    throw new ErroDeSessao(causa);
-  }
+/**
+ * Os cabeçalhos do pedido.
+ *
+ * Deixou de ser assíncrono: o token está no dispositivo e lê-se sem falar com
+ * ninguém. É uma ida à rede a menos por cada pedido da aplicação.
+ */
+function cabecalhos(temCorpo: boolean, semToken = false): HeadersInit {
   const cabecalhos: Record<string, string> = {};
 
   if (temCorpo) {
     cabecalhos['Content-Type'] = 'application/json';
   }
-  if (data.session?.access_token) {
-    cabecalhos.Authorization = `Bearer ${data.session.access_token}`;
+  const token = tokenValido();
+  if (token) {
+    cabecalhos.Authorization = `Bearer ${token}`;
+  }
+  // A entrada é o único pedido que se faz sem token; todos os outros sem ele
+  // iam levar um 401 e dar a volta pela mensagem errada.
+  if (!token && !semToken) {
+    throw new ErroDeSessao();
   }
   return cabecalhos;
 }
@@ -121,11 +127,9 @@ async function lerErro(resposta: Response): Promise<never> {
 
 /** Faz o pedido e devolve o JSON já com o tipo esperado. */
 export async function pedir<T>(caminho: string, opcoes: Opcoes = {}): Promise<T> {
-  const { metodo = 'GET', corpo, parametros } = opcoes;
+  const { metodo = 'GET', corpo, parametros, semToken = false } = opcoes;
 
-  // Fora do try de baixo de propósito: ir buscar a sessão é falar com o
-  // Supabase, e essa falha não é "o servidor da loja não responde".
-  const cabecalhosDoPedido = await cabecalhos(corpo !== undefined);
+  const cabecalhosDoPedido = cabecalhos(corpo !== undefined, semToken);
 
   let resposta: Response;
   try {
@@ -155,7 +159,7 @@ export async function descarregar(
   nomeSugerido: string,
   parametros?: Opcoes['parametros'],
 ): Promise<void> {
-  const cabecalhosDoPedido = await cabecalhos(false);
+  const cabecalhosDoPedido = cabecalhos(false);
 
   let resposta: Response;
   try {

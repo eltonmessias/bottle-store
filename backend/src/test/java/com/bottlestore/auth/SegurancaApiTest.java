@@ -149,15 +149,17 @@ class SegurancaApiTest extends TesteIntegracaoBase {
         }
 
         @Test
-        @DisplayName("o primeiro utilizador de uma loja nova fica dono")
-        void primeiroUtilizadorFicaDono() throws Exception {
+        @DisplayName("numa loja sem ninguém, ninguém entra — nem com um token bem assinado")
+        void lojaVaziaNaoDeixaEntrar() throws Exception {
+            // Antes, o primeiro a autenticar-se ficava dono. Com a
+            // autenticação local isso desapareceu: um token só é emitido a
+            // quem já tem perfil, por isso um token válido para um `sub` que
+            // não existe é um token forjado, ou de um perfil apagado.
             assertThat(perfis.count()).isZero();
 
             mvc.perform(como(get("/api/me"), ID_DONO))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.papel").value("dono"))
-                    .andExpect(jsonPath("$.dono").value(true))
-                    .andExpect(jsonPath("$.nome").value("Utilizador de Teste"));
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.codigo").value("PERFIL_NAO_REGISTADO"));
         }
 
         @Test
@@ -272,8 +274,9 @@ class SegurancaApiTest extends TesteIntegracaoBase {
             mvc.perform(como(post("/api/profiles"), ID_GERENTE)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
-                                    {"id": "%s", "nome": "Eu dono", "papel": "dono"}
-                                    """.formatted(ID_GERENTE)))
+                                    {"email": "eu@loja.test", "password": "umaPasswordLonga",
+                                     "nome": "Eu dono", "papel": "dono"}
+                                    """))
                     .andExpect(status().isForbidden());
         }
 
@@ -418,18 +421,45 @@ class SegurancaApiTest extends TesteIntegracaoBase {
         void registarCaixa() throws Exception {
             comOsTresPapeis();
 
-            mvc.perform(como(post("/api/profiles"), ID_DONO)
+            // O id já não vem no pedido — é o backend que o gera. O dono só
+            // diz o email, uma password inicial e o papel.
+            MvcResult resultado = mvc.perform(como(post("/api/profiles"), ID_DONO)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
-                                    {"id": "%s", "nome": "Rui", "papel": "caixa"}
-                                    """.formatted(ID_DESCONHECIDO)))
+                                    {"email": "rui@loja.test", "password": "umaPasswordLonga",
+                                     "nome": "Rui", "papel": "caixa"}
+                                    """))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.nome").value("Rui"))
-                    .andExpect(jsonPath("$.papel").value("caixa"));
+                    .andExpect(jsonPath("$.papel").value("caixa"))
+                    .andReturn();
 
-            // Antes não entrava; agora entra.
-            mvc.perform(como(get("/api/products"), ID_DESCONHECIDO))
+            UUID idDoRui = UUID.fromString(json
+                    .readTree(resultado.getResponse().getContentAsString())
+                    .get("id").asText());
+
+            mvc.perform(como(get("/api/products"), idDoRui))
                     .andExpect(status().isOk());
+        }
+
+        @Test
+        @DisplayName("dois perfis não podem ter o mesmo email")
+        void emailNaoSeRepete() throws Exception {
+            comOsTresPapeis();
+            String pedido = """
+                    {"email": "rui@loja.test", "password": "umaPasswordLonga",
+                     "nome": "Rui", "papel": "caixa"}
+                    """;
+
+            mvc.perform(como(post("/api/profiles"), ID_DONO)
+                            .contentType(MediaType.APPLICATION_JSON).content(pedido))
+                    .andExpect(status().isOk());
+
+            // O email é o login: repetido, duas pessoas entravam uma pela outra.
+            mvc.perform(como(post("/api/profiles"), ID_DONO)
+                            .contentType(MediaType.APPLICATION_JSON).content(pedido))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.codigo").value("EMAIL_EM_USO"));
         }
 
         @Test
@@ -509,17 +539,18 @@ class SegurancaApiTest extends TesteIntegracaoBase {
         }
 
         @Test
-        @DisplayName("registar de novo quem perdeu o acesso devolve-lho")
-        void registarDeNovoDevolveAcesso() throws Exception {
+        @DisplayName("quem perdeu o acesso recupera-o por reactivação, não por novo registo")
+        void recuperarAcessoEPorReactivacao() throws Exception {
             comOsTresPapeis();
             mvc.perform(como(delete("/api/profiles/" + ID_CAIXA), ID_DONO))
                     .andExpect(status().isOk());
+            mvc.perform(como(get("/api/products"), ID_CAIXA))
+                    .andExpect(status().isUnauthorized());
 
-            mvc.perform(como(post("/api/profiles"), ID_DONO)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"id": "%s", "nome": "Ana", "papel": "caixa"}
-                                    """.formatted(ID_CAIXA)))
+            // Registar outra vez já não é o caminho: criava uma segunda conta.
+            // O caminho é devolver-lhe a entrada, e a venda que ela registou
+            // continua em nome do mesmo perfil.
+            mvc.perform(como(post("/api/profiles/" + ID_CAIXA + "/reactivate"), ID_DONO))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.ativo").value(true));
 

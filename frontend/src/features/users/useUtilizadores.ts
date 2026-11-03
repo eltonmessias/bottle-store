@@ -13,16 +13,16 @@ export function useUtilizadores() {
 }
 
 /**
- * Dá acesso a alguém que já existe no Supabase Auth.
+ * Dá entrada na loja a alguém.
  *
- * O id é o do utilizador no Supabase (Authentication → Users). É assim que se
- * dá acesso sem o backend precisar da chave de serviço do Supabase.
+ * O dono escolhe o email, uma password inicial e o papel — já não há nada a
+ * copiar de outra consola. A password é para quem a recebe mudar depois.
  */
 export function useRegistarUtilizador() {
   const cache = useQueryClient();
 
   return useMutation({
-    mutationFn: (perfil: { id: string; nome: string; papel: Papel }) =>
+    mutationFn: (perfil: { email: string; password: string; nome: string; papel: Papel }) =>
       pedir<Perfil>('/profiles', { metodo: 'POST', corpo: perfil }),
     onSuccess: () => {
       void cache.invalidateQueries({ queryKey: CHAVE });

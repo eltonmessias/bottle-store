@@ -1,12 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErroDaApiError, ErroDeRede, ErroDeSessao, mensagemDoErro, pedir } from './api';
 
-// O cliente da API vai buscar o token ao Supabase; aqui devolve-se um fixo.
+// O cliente da API lê o token no dispositivo; aqui devolve-se um fixo.
 // O vi.mock é içado para cima dos imports, por isso o módulo real nunca carrega.
-const { getSession } = vi.hoisted(() => ({ getSession: vi.fn() }));
-vi.mock('./supabase', () => ({
-  supabase: { auth: { getSession } },
-}));
+const { tokenValido } = vi.hoisted(() => ({ tokenValido: vi.fn() }));
+vi.mock('./sessao', () => ({ tokenValido }));
 
 /** Resposta pronta a devolver pelo fetch simulado. */
 function resposta(estado: number, corpo?: unknown, cabecalhos: Record<string, string> = {}) {
@@ -23,7 +21,7 @@ describe('cliente da API', () => {
 
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchSimulado);
-    getSession.mockResolvedValue({ data: { session: { access_token: 'token-de-teste' } } });
+    tokenValido.mockReturnValue('token-de-teste');
   });
 
   afterEach(() => {
@@ -40,14 +38,15 @@ describe('cliente da API', () => {
     expect((opcoes.headers as Record<string, string>).Authorization).toBe('Bearer token-de-teste');
   });
 
-  it('não manda cabeçalho de autorização quando não há sessão', async () => {
-    getSession.mockResolvedValue({ data: { session: null } });
+  it('sem sessão, recusa-se a fazer o pedido em vez de o fazer sem token', async () => {
+    tokenValido.mockReturnValue(null);
     fetchSimulado.mockResolvedValue(resposta(200, {}));
 
-    await pedir('/me');
-
-    const [, opcoes] = fetchSimulado.mock.calls[0] as [string, RequestInit];
-    expect((opcoes.headers as Record<string, string>).Authorization).toBeUndefined();
+    // Antes mandava o pedido sem cabeçalho e deixava o servidor recusar.
+    // Mandar um pedido que se sabe que vai levar 401 só serve para esperar
+    // por ele — e, num telemóvel com rede fraca, esperar é o que mais custa.
+    await expect(pedir('/me')).rejects.toBeInstanceOf(ErroDeSessao);
+    expect(fetchSimulado).not.toHaveBeenCalled();
   });
 
   it('ignora os parâmetros vazios na query', async () => {
@@ -159,17 +158,33 @@ describe('cliente da API', () => {
     await expect(pedir('/products/1', { metodo: 'DELETE' })).resolves.toBeUndefined();
   });
 
-  it('uma sessão que não se consegue confirmar não é falta de ligação ao servidor', () => {
-    // O Supabase está inalcançável: falha a renovação do token, não a API.
-    getSession.mockRejectedValue(new TypeError('Failed to fetch'));
+  it('sem token guardado, nem se bate à porta do servidor', () => {
+    // O token expirou, ou nunca houve nenhum. A conclusão é a mesma e sabe-se
+    // aqui: gastar um pedido para receber um 401 não acrescenta nada.
+    tokenValido.mockReturnValue(null);
 
     return Promise.all([
       expect(pedir('/me')).rejects.toBeInstanceOf(ErroDeSessao),
-      expect(pedir('/me')).rejects.toThrow(/confirmar a sua sessão/),
+      expect(pedir('/me')).rejects.toThrow(/sessão terminou/),
     ]).then(() => {
-      // E nem se chega a bater à porta do servidor.
       expect(fetchSimulado).not.toHaveBeenCalled();
     });
+  });
+
+  it('a entrada é o único pedido que passa sem token', async () => {
+    tokenValido.mockReturnValue(null);
+    fetchSimulado.mockResolvedValue(resposta(200, { token: 'novo' }));
+
+    await expect(
+      pedir('/auth/login', {
+        metodo: 'POST',
+        semToken: true,
+        corpo: { email: 'a@b.c', password: 'x' },
+      }),
+    ).resolves.toEqual({ token: 'novo' });
+
+    const [, opcoes] = fetchSimulado.mock.calls[0];
+    expect((opcoes.headers as Record<string, string>).Authorization).toBeUndefined();
   });
 
   it('o servidor que não responde continua a ser erro de rede', async () => {

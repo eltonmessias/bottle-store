@@ -67,6 +67,16 @@ public class Perfil implements Persistable<UUID> {
     @Column(name = "email")
     private String email;
 
+    /**
+     * A password, em BCrypt. Nunca em claro, nem aqui nem em lado nenhum.
+     *
+     * <p>Nulavel porque os perfis que vieram do Supabase nasceram sem ela -- e
+     * e o {@link PrimeiroDono} que resolve isso no primeiro arranque. Quem nao
+     * tem password nao entra.
+     */
+    @Column(name = "password_hash")
+    private String passwordHash;
+
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime atualizadoEm;
