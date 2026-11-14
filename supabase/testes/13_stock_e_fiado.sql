@@ -92,7 +92,7 @@ select pg_temp.conferir3('e nada disso mexeu no stock',
     (select quantity from public.current_stock
      where product_id = 'c0000000-0000-0000-0000-000000000001'), 139::numeric);
 
--- O caixa nao mexe no stock: era @PreAuthorize('DONO','GERENTE') no Java.
+-- O caixa nao mexe no stock: sempre foi so do dono e do gerente.
 select auth.entrar_como('cafe0000-0000-0000-0000-000000000002');
 select pg_temp.recusa_com3('o caixa nao mexe no stock', 'SEM_PERMISSAO', $i$
     select public.mover_stock(jsonb_build_object(

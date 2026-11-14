@@ -1,6 +1,6 @@
 -- O esquema da loja, para Supabase.
 --
--- Vem das migracoes V1 a V7 do backend Java, aplicadas por ordem a uma base
+-- Vem das migracoes V1 a V7 do esquema anterior, aplicadas por ordem a uma base
 -- limpa e extraidas de la com pg_dump: e o esquema que estava a correr, nao
 -- uma reconstrucao de memoria.
 --
@@ -17,7 +17,7 @@
 --   users.auth_id desaparece com ela, por ser agora o proprio id.
 --
 -- O resto -- o livro de stock, a numeracao por loja, os factos imutaveis --
--- fica como estava. Nada disto dependia do Java.
+-- fica como estava. Nada disto dependia da aplicacao que estava a frente.
 
 -- ----------------------------------------------------------- tabelas
 

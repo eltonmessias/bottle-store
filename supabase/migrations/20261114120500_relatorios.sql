@@ -1,15 +1,15 @@
 -- Os relatorios.
 --
--- Eram consultas nativas no RelatorioRepository -- ja eram SQL, e a unica
--- coisa que o Java lhes fazia era passar o tenantId e verificar que quem
--- perguntava era o dono. O tenantId passa a vir do current_tenant() e a
--- verificacao passa a estar aqui dentro.
+-- Ja eram consultas em SQL escrito a mao, e a unica coisa que a aplicacao lhes
+-- fazia era passar o tenantId e verificar que quem perguntava era o dono. O
+-- tenantId passa a vir do current_tenant() e a verificacao passa a estar aqui
+-- dentro.
 --
 -- Sao SECURITY DEFINER porque leem sale_items e credit_payments ao mesmo
 -- tempo, e um relatorio do dono nao devia depender de treze politicas
 -- baterem todas certo -- basta uma estar errada para o numero sair mais
 -- baixo sem ninguem dar por isso. O filtro da loja esta escrito em cada
--- consulta, a mao, como estava no Java.
+-- consulta, a mao, como ja estava.
 
 -- O dinheiro que entrou mesmo, dia a dia.
 --

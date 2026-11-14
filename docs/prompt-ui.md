@@ -6,7 +6,7 @@ Copie daqui para baixo. Está escrito para ser colado tal e qual, numa sessão n
 
 ## Contexto
 
-Trabalhas na UI do **Big Brother**, um sistema de gestão e vendas de uma bottle store em Moçambique. O código já existe: React + Vite + TypeScript, PWA com funcionamento offline, backend Spring Boot. Tudo em Português de Moçambique, dinheiro em Meticais (`1 234,50 MT`).
+Trabalhas na UI do **Big Brother**, um sistema de gestão e vendas de uma bottle store em Moçambique. O código já existe: React + Vite + TypeScript, PWA com funcionamento offline, sem backend: as regras vivem em funcoes no Postgres (Supabase). Tudo em Português de Moçambique, dinheiro em Meticais (`1 234,50 MT`).
 
 **Quem usa, e onde.** Não é um escritório. É um balcão:
 

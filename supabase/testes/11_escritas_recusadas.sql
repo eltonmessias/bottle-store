@@ -1,6 +1,6 @@
 -- O que cada um NAO consegue escrever.
 --
--- E a metade que o esquema do Java nunca precisou de impor: la o Hibernate
+-- E a metade que o esquema antigo nunca precisou de impor: era a aplicacao que
 -- punha o tenant_id e nenhum cliente escrevia na base. Aqui o telemovel
 -- escreve, e as politicas antigas -- so com USING -- deixavam-no inserir uma
 -- linha com o tenant_id de outra loja, porque USING nao e verificado num

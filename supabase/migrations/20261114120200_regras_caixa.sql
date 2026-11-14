@@ -1,12 +1,12 @@
 -- A sessao de caixa, e os erros que toda a gente usa.
 --
--- O que no Java era uma excecao com um codigo, aqui e um RAISE com o codigo
+-- O que antes era uma excecao com um codigo, aqui e um RAISE com o codigo
 -- no hint. O PostgREST devolve {code, message, details, hint} ao telemovel,
 -- e e o hint que leva o nosso codigo de negocio -- STOCK_INSUFICIENTE,
 -- CAIXA_FECHADA -- para o ecra poder dizer a coisa certa em vez de "erro".
 --
 -- O errcode escolhe o estado HTTP: 42501 sai 403 e P0001 sai 400. A caixa
--- fechada e 403 de proposito, como era no Java: um 401 punha o frontend a
+-- fechada e 403 de proposito, como sempre foi: um 401 punha o frontend a
 -- tentar autenticar outra vez, em ciclo, por uma porta que nao se abre com
 -- credenciais nenhumas.
 

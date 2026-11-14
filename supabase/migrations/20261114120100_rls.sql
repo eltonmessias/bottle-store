@@ -1,12 +1,12 @@
 -- Quem pode ver e mexer em que, imposto pelo Postgres.
 --
--- No backend Java isto vivia em @PreAuthorize ao lado de cada operacao: o
--- Spring olhava para o papel antes de deixar entrar no metodo. Sem backend,
--- o telemovel fala com o Postgres directamente, e um @PreAuthorize no
--- frontend nao vale nada -- quem sabe o endereco e a chave anonima faz o
--- pedido a mao. A regra tem de estar onde os dados estao.
+-- Antes isto vivia na aplicacao, ao lado de cada operacao, que olhava para o
+-- papel antes de deixar entrar. Agora o telemovel fala com o Postgres
+-- directamente, e uma verificacao feita no telemovel nao vale nada -- quem
+-- sabe o endereco e a chave anonima faz o pedido a mao. A regra tem de estar
+-- onde os dados estao.
 --
--- A matriz e a mesma que o Java impunha, tirada das anotacoes uma a uma:
+-- A matriz e a mesma que ja se impunha, conferida operacao a operacao:
 --
 --                            dono  gerente  caixa
 --   produtos, precos (ler)     x       x       x
@@ -25,9 +25,8 @@
 --
 -- Duas coisas a reparar nesta tabela, porque nao sao obvias:
 --
---   O caixa vende mas nao ve vendas. Nem as suas. No Java era @PostMapping
---   aberto ao caixa e @GetMapping fechado, e mantem-se: ele registra e
---   segue, nao folheia o dia.
+--   O caixa vende mas nao ve vendas. Nem as suas. Era assim antes e
+--   mantem-se: ele registra e segue, nao folheia o dia.
 --
 --   O caixa ve o stock mas nao os movimentos. O stock chega-lhe no produto
 --   (era o stockAtual do ProdutoResposta); o livro que o explica, nao. Por
@@ -110,11 +109,11 @@ $$;
 
 -- ------------------------------------------------------- fora com as antigas
 
--- As politicas que vieram das migracoes do Java eram uma por tabela, so com
--- USING. USING nao e verificado num INSERT: com o Hibernate a por o tenant_id
--- isso nunca se notou, porque nenhum cliente escrevia directamente. Agora o
--- telemovel escreve, e uma politica so com USING deixa-o inserir uma linha com
--- o tenant_id de outra loja. Sao substituidas por politicas por comando.
+-- As politicas antigas eram uma por tabela, so com USING. USING nao e
+-- verificado num INSERT: enquanto era a aplicacao a por o tenant_id isso nunca
+-- se notou, porque nenhum cliente escrevia directamente. Agora o telemovel
+-- escreve, e uma politica so com USING deixa-o inserir uma linha com o
+-- tenant_id de outra loja. Sao substituidas por politicas por comando.
 do $$
 declare t text;
 begin
@@ -230,8 +229,8 @@ create policy itens_ler on public.sale_items
 -- receber_pagamento, abrir_caixa...), que correm como donas e validam o
 -- stock, a caixa e a numeracao antes de gravar.
 --
--- E isto que impede o que o Java impedia por ter o SQL todo do lado de dentro:
--- ninguem insere uma venda sem o movimento de stock que lhe pertence.
+-- E isto que mantem a garantia que antes vinha de ter o SQL todo do lado de
+-- dentro: ninguem insere uma venda sem o movimento de stock que lhe pertence.
 
 -- ------------------------------------------------------------------------ stock
 
@@ -250,7 +249,7 @@ create policy pagamentos_ler on public.credit_payments
 
 -- -------------------------------------------------------------- sessao de caixa
 
--- O historico da caixa e do dono, como no Java.
+-- O historico da caixa e do dono, como sempre foi.
 create policy caixa_ler on public.cash_sessions
     for select using (tenant_id = public.current_tenant() and public.is_owner());
 
@@ -264,8 +263,8 @@ create policy auditoria_ler on public.audit_log
 
 -- ------------------------------------------------- as duas vistas, outra vez
 
--- As duas vistas vieram do esquema do Java com security_invoker='on', porque
--- la o backend ja tinha decidido quem podia perguntar antes de chegar ao SQL.
+-- As duas vistas vieram do esquema anterior com security_invoker='on', porque
+-- la ja se tinha decidido quem podia perguntar antes de chegar ao SQL.
 -- Aqui nao: com invoker, a vista corre com as politicas de quem pergunta, e o
 -- caixa -- que nao ve stock_movements -- receberia zero em todos os produtos.
 -- Zero nao e um erro visivel: e uma loja que parece vazia.

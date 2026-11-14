@@ -1,9 +1,9 @@
 -- Gravar produtos, clientes e papeis.
 --
 -- A parte que interessa e a sincronizacao dos niveis: um nivel que ja foi
--- usado numa venda nao se pode apagar, porque a venda aponta para ele. No
--- Java isso era uma DataIntegrityViolationException apanhada e traduzida;
--- aqui e uma decisao tomada antes de apagar.
+-- usado numa venda nao se pode apagar, porque a venda aponta para ele. Antes
+-- isso era um erro de integridade apanhado e traduzido depois do facto; aqui e
+-- uma decisao tomada antes de apagar.
 
 \set ON_ERROR_STOP on
 

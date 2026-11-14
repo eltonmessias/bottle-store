@@ -1,6 +1,6 @@
 -- As regras da venda.
 --
--- Esta e a parte que o Java fazia e que o Postgres sozinho nao faz: recusar
+-- Esta e a parte que o Postgres sozinho nao faz, e que alguem tem de fazer: recusar
 -- uma venda que deixa o stock negativo, nao repor stock duas vezes ao
 -- cancelar, dar numeros sem os repetir. Sem estes testes, "passou a correr
 -- em Supabase" quer dizer so que o SQL compilou.

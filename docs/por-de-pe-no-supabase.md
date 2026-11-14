@@ -1,7 +1,6 @@
 # Pôr a loja de pé no Supabase
 
-Passo a passo, pela ordem que importa. No fim, a Big Brother vende pelo Supabase e o
-backend Java pode ser desligado.
+Passo a passo, pela ordem que importa. No fim, a Big Brother vende pelo Supabase.
 
 Lê o **passo 0** antes de começares. Há uma coisa que convém decidir antes de mexer em
 nada.
@@ -10,9 +9,14 @@ nada.
 
 ## 0. Antes de começar
 
-**Não desligues o backend Java ainda.** A loja está a vender por ele agora. Só o paras no
-passo 8, quando o Supabase já estiver a funcionar e os dados já lá estiverem. Até lá, tudo
-o que fazes aqui é em paralelo e não mexe na loja.
+**A loja não está a vender por nada neste momento.** O servidor antigo já foi desligado e
+o Supabase ainda não existe, por isso há aqui uma janela em que não se registam vendas.
+Quanto mais curta, melhor: se a loja estiver aberta, aponta as vendas em papel enquanto
+fazes isto, e lança-as depois.
+
+**Os dados estão seguros.** O Postgres da loja continua de pé no Docker, com as 24 vendas
+e os 8 produtos. É de lá que o passo 6 os vai buscar. Não desligues esse contentor até
+tudo estar a funcionar do outro lado.
 
 **Faz uma cópia da base, agora.** Leva dez segundos e é a única coisa que não se
 recupera:
@@ -235,13 +239,13 @@ não na entrada. Tu, como dono, vendes sempre.
 
 ---
 
-## 8. Desligar o Java
+## 8. O Postgres local fica
 
-Só agora. Pára o processo que está na porta 8080 — é a loja a deixar de vender pelo
-backend antigo.
+O servidor antigo já está desligado — não há nada a parar.
 
-O Postgres local **não o desligues ainda**. Fica lá com os dados originais, e é a tua rede
-de segurança nas primeiras semanas. Os testes do SQL também correm nele:
+Mas o Postgres local **não o desligues**. Fica lá com os dados originais, e é a tua rede
+de segurança nas primeiras semanas: se algo correr mal do lado do Supabase, é de lá que se
+volta a exportar. Os testes do SQL também correm nele:
 
 ```bash
 ./supabase/testes/correr.sh

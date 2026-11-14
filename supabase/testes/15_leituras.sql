@@ -82,7 +82,7 @@ select pg_temp.conferir5('o stock lista-se',
 -- linhas somadas, e o cancelamento cria um por linha. A venda cancelada
 -- tinha uma grade e duas unidades do mesmo produto, logo saiu num movimento
 -- e voltou em dois. A soma bate certo -- o 12 ja confirmou que o stock
--- voltou exatamente ao que era -- e e o mesmo que o Java fazia, que percorria
+-- voltou exatamente ao que era -- e e o mesmo que sempre se fez, percorrendo
 -- os itens da venda. Fica anotado porque e o tipo de assimetria que parece
 -- um erro a quem olha para o livro.
 select pg_temp.conferir5('o livro do produto conta-se todo',

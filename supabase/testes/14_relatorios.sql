@@ -1,9 +1,9 @@
 -- Os relatorios, contra numeros calculados a mao.
 --
--- Nao basta o SQL correr: tem de dar o mesmo que o Java dava. Os valores
--- aqui sao a aritmetica da Loja C feita a parte, a partir do que os ficheiros
--- 12 e 13 realmente venderam, e nao o que a funcao devolveu na primeira vez.
--- Um numero esperado copiado do resultado nao testa nada.
+-- Nao basta o SQL correr: tem de dar os numeros certos. Os valores aqui sao a
+-- aritmetica da Loja C feita a parte, a partir do que os ficheiros 12 e 13
+-- realmente venderam, e nao o que a funcao devolveu na primeira vez. Um numero
+-- esperado copiado do resultado nao testa nada.
 --
 -- O que a Loja C tem, no fim do 13:
 --

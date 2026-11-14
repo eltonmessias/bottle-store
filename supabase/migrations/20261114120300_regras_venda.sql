@@ -1,10 +1,10 @@
 -- Registar e cancelar vendas.
 --
--- Isto era o VendaService.criar, e era uma unica transacao: venda, itens e
+-- Registar uma venda sempre foi uma unica transacao: venda, itens e
 -- movimentos de stock, ou nada. Aqui continua a ser -- uma funcao plpgsql e
--- uma transacao -- mas quem a chama e o telemovel, por isso tudo o que o
--- Spring verificava antes de entrar no metodo tem de ser verificado aqui
--- dentro: o papel, a caixa, a loja.
+-- uma transacao -- mas quem a chama e o telemovel, por isso tudo o que antes
+-- era verificado antes de entrar tem de ser verificado aqui dentro: o papel,
+-- a caixa, a loja.
 --
 -- SECURITY DEFINER significa que esta funcao passa por cima das politicas.
 -- E preciso -- ninguem tem grant de INSERT em sales -- e e tambem a razao
@@ -12,9 +12,9 @@
 
 -- ------------------------------------------------------- traduzir os valores
 
--- O ecra fala portugues, a base fala ingles. As duas pontas ja eram assim no
--- Java, com um enum a saber os dois nomes; sem Java, as funcoes e que sabem.
--- E o que permite trocar o motor sem mexer numa linha do frontend.
+-- O ecra fala portugues, a base fala ingles. As duas pontas ja eram assim, com
+-- um enum a saber os dois nomes; agora sao as funcoes que os sabem. E o que
+-- permite trocar o motor sem mexer numa linha do frontend.
 create or replace function public.forma_para_bd(valor text)
 returns text language sql immutable as $fn$
     select case valor
@@ -43,7 +43,7 @@ returns text language sql immutable as $fn$
 $fn$;
 
 -- O nome que se mostra, que nao e o valor que se guarda: 'mpesa' e o valor,
--- 'M-Pesa' e o que o recibo diz. Vinha do terceiro campo do enum do Java.
+-- 'M-Pesa' e o que o recibo diz. Vinha do terceiro campo do enum antigo.
 create or replace function public.forma_nome(valor text)
 returns text language sql immutable as $fn$
     select case valor
@@ -184,7 +184,7 @@ begin
         perform public.recusar('LOJA_SUSPENSA', 'Esta loja esta suspensa.');
     end if;
 
-    -- A caixa. No Java isto barrava a autenticacao: o caixa nao chegava a ter
+    -- A caixa. Antes isto barrava a autenticacao: o caixa nao chegava a ter
     -- token com a caixa fechada. O token agora vem do Auth, que nao sabe da
     -- caixa, por isso a regra mudou de sitio -- ele entra, e e aqui que para.
     -- Para a loja o resultado e o mesmo; o dono continua a vender sempre.
