@@ -244,7 +244,10 @@ async function encaminhar(
 
     // ---------------------------------------------------------- categorias
     case 'GET /categories':
-      return chamar('listar_categorias');
+      return chamar('listar_categorias', {
+        pagina: numero(p.page, 0),
+        tamanho: numero(p.size, 100),
+      });
 
     case 'POST /categories':
       return chamar('criar_categoria', { nome: (corpo as { nome: string }).nome });
