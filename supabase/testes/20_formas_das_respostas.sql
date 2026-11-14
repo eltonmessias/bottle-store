@@ -95,8 +95,17 @@ select pg_temp.tem_chaves('/reports/daily',
     array['dias', 'formasDePagamento']);
 select pg_temp.tem_chaves('/reports/stock-value', public.valor_do_stock(),
     array['produtos', 'totalDeCusto', 'totalDeVenda']);
+-- A interface SessaoDeCaixa do frontend e plana, e esta lista e ela.
 select pg_temp.tem_chaves('/cash-session', public.sessao_de_caixa(),
-    array['estado', 'sessao']);
+    array['id', 'estado', 'abertaPor', 'abertaEm', 'expiraEm',
+          'fechadaPor', 'fechadaEm', 'nota']);
+
+-- E as tres de escrita tem de devolver a MESMA forma: os hooks fazem
+-- cache.setQueryData com o que recebem, por isso uma forma diferente aqui
+-- escreve-se na cache e o ecra fica sem dados.
+select pg_temp.tem_chaves('POST /cash-session/extend', public.esticar_caixa(1),
+    array['id', 'estado', 'abertaPor', 'abertaEm', 'expiraEm',
+          'fechadaPor', 'fechadaEm', 'nota']);
 
 -- ------------------------------------------- e as chaves de cada linha
 -- Um envelope certo com uma linha a que falta uma chave da o mesmo problema

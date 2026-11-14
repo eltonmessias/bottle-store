@@ -349,16 +349,17 @@ async function encaminhar(
     case 'GET /cash-session':
       return chamar('sessao_de_caixa');
 
+    // A nota e as horas vêm em `parametros` e não no corpo — é assim que os
+    // hooks da caixa chamam, e lê-los do corpo dava sempre nulo: o dono
+    // escolhia três horas e esticava uma, sem nada no ecrã a dizê-lo.
     case 'POST /cash-session':
-      return chamar('abrir_caixa', { nota: (corpo as { nota?: string } | undefined)?.nota ?? null });
+      return chamar('abrir_caixa', { nota: texto(p.nota) });
 
     case 'POST /cash-session/extend':
-      return chamar('esticar_caixa', { horas: numero((corpo as { horas?: number })?.horas, 1) });
+      return chamar('esticar_caixa', { horas: numero(p.horas, 1) });
 
     case 'POST /cash-session/close':
-      return chamar('fechar_caixa', {
-        nota: (corpo as { nota?: string } | undefined)?.nota ?? null,
-      });
+      return chamar('fechar_caixa', { nota: texto(p.nota) });
 
     case 'GET /cash-session/history':
       return chamar('historico_de_caixa', { limite: numero(p.limite, 30) });
