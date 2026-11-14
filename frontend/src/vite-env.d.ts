@@ -1,8 +1,17 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  /** URL base da API do backend, ex.: http://localhost:8080/api */
-  readonly VITE_API_URL: string;
+  /** O projeto Supabase, ex.: https://xxxx.supabase.co */
+  readonly VITE_SUPABASE_URL: string;
+  /**
+   * A chave anónima do projeto.
+   *
+   * É pública: vai no pacote que o telemóvel descarrega. Não dá acesso a
+   * nada por si — quem decide o que se vê e se faz são as políticas RLS e as
+   * funções, que olham para o utilizador autenticado. A chave de serviço
+   * nunca aparece aqui.
+   */
+  readonly VITE_SUPABASE_ANON_KEY: string;
 }
 
 interface ImportMeta {
