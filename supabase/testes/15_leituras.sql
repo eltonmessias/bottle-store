@@ -65,10 +65,10 @@ select pg_temp.conferir5('a venda traz o nome da forma de pagamento',
 
 -- O resumo conta as ativas: a do dono (80) e a fiada (400) = 480.
 select pg_temp.conferir5('o resumo soma as ativas',
-    (public.resumo_de_vendas(now() - interval '1 day', now() + interval '1 day')
+    (public.resumo_de_vendas(current_date - 1, current_date)
         ->>'recebido')::numeric, 480::numeric);
 select pg_temp.conferir5('e conta as canceladas a parte',
-    (public.resumo_de_vendas(now() - interval '1 day', now() + interval '1 day')
+    (public.resumo_de_vendas(current_date - 1, current_date)
         ->>'canceladas')::int, 1);
 
 -- ---------------------------------------------------------------- stock

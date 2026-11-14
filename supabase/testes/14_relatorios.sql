@@ -33,7 +33,7 @@ set role authenticated;
 select auth.entrar_como('cafe0000-0000-0000-0000-000000000001');
 
 create temporary table r as
-    select public.relatorio_diario(now() - interval '30 days', now() + interval '1 day') as j;
+    select public.relatorio_diario(current_date - 30, current_date) as j;
 
 -- ------------------------------------------------------------- o que entrou
 select pg_temp.conferir4('a receita e o que entrou mesmo',
@@ -67,11 +67,11 @@ select pg_temp.conferir4('o fiado nao e dinheiro que entrou',
 -- --------------------------------------------------------- os mais vendidos
 -- 1 unidade da venda 1 + 5 da venda 3 = 6 unidades base. A cancelada nao.
 select pg_temp.conferir4('conta-se em unidades base, nao em linhas',
-    ((public.produtos_mais_vendidos(now() - interval '30 days', now() + interval '1 day')->0)
+    ((public.produtos_mais_vendidos(current_date - 30, current_date)->0)
         ->>'unidadesBase')::numeric, 6::numeric);
 
 select pg_temp.conferir4('com a receita das linhas',
-    ((public.produtos_mais_vendidos(now() - interval '30 days', now() + interval '1 day')->0)
+    ((public.produtos_mais_vendidos(current_date - 30, current_date)->0)
         ->>'receita')::numeric, 480::numeric);
 
 -- ----------------------------------------------------- quanto vale a loja
@@ -105,10 +105,10 @@ end $$;
 
 select auth.entrar_como('cafe0000-0000-0000-0000-000000000002');
 select pg_temp.recusa4('o caixa nao tira relatorios',
-    $i$ select public.relatorio_diario(now() - interval '1 day', now()) $i$);
+    $i$ select public.relatorio_diario(current_date - 1, current_date) $i$);
 select pg_temp.recusa4('nem ve quanto vale a loja',
     $i$ select public.valor_do_stock() $i$);
 select pg_temp.recusa4('nem o que mais se vendeu',
-    $i$ select public.produtos_mais_vendidos(now() - interval '1 day', now()) $i$);
+    $i$ select public.produtos_mais_vendidos(current_date - 1, current_date) $i$);
 
 reset role;

@@ -75,9 +75,9 @@ set role anon;
 -- relatorio_diario devolvia {"dias": [], ...} e o vendas_em_csv devolvia o
 -- cabecalho do CSV. Vazios por nao haver dados -- nao por serem recusados.
 select pg_temp.guarda_recusa('o relatorio recusa quem nao tem sessao',
-    $i$ select public.relatorio_diario(now() - interval '1 day', now()) $i$);
+    $i$ select public.relatorio_diario(current_date - 1, current_date) $i$);
 select pg_temp.guarda_recusa('o CSV recusa quem nao tem sessao',
-    $i$ select public.vendas_em_csv(now() - interval '1 day', now()) $i$);
+    $i$ select public.vendas_em_csv(current_date - 1, current_date) $i$);
 select pg_temp.guarda_recusa('o valor do stock recusa quem nao tem sessao',
     $i$ select public.valor_do_stock() $i$);
 
@@ -92,7 +92,7 @@ select pg_temp.guarda_recusa('listar clientes recusa quem nao tem sessao',
 select pg_temp.guarda_recusa('listar a equipa recusa quem nao tem sessao',
     $i$ select public.listar_perfis() $i$);
 select pg_temp.guarda_recusa('os mais vendidos recusam quem nao tem sessao',
-    $i$ select public.produtos_mais_vendidos(now() - interval '1 day', now()) $i$);
+    $i$ select public.produtos_mais_vendidos(current_date - 1, current_date) $i$);
 select pg_temp.guarda_recusa('a sessao de caixa recusa quem nao tem sessao',
     $i$ select public.sessao_de_caixa() $i$);
 select pg_temp.guarda_recusa('o historico da caixa recusa quem nao tem sessao',
