@@ -39,6 +39,11 @@ uma sugestão. Por isso tudo o que decide está do lado de dentro.
 
 ## Arranque rápido
 
+Para pôr a loja a funcionar de verdade num projeto Supabase — incluindo passar os dados
+que já existem —, o guia passo a passo é
+[`docs/por-de-pe-no-supabase.md`](docs/por-de-pe-no-supabase.md). O que está aqui é o
+resumo.
+
 ### 1. O projeto Supabase
 
 Criar um projeto em [supabase.com](https://supabase.com) e aplicar o que está em

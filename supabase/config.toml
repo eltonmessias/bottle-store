@@ -1,0 +1,49 @@
+# Configuracao da CLI do Supabase.
+#
+# O que importa aqui para o projeto hospedado e o project_id -- e o que o
+# `supabase link` e o `supabase db push` precisam para saber com que projeto
+# estao a falar.
+#
+# O resto governa o Supabase local (`supabase start`), que nao e usado neste
+# projeto: os testes do SQL correm no Postgres do docker-compose.yml, com o
+# auth.users imitado, e isso dispensa levantar a pilha toda do Supabase. Fica
+# escrito porque a CLI espera estas secoes.
+#
+# ATENCAO: as opcoes de [auth] aqui NAO mudam o projeto hospedado a menos que
+# se corra `supabase config push` (CLI recente). O registo publico fecha-se no
+# painel: Authentication -> Sign In / Providers -> Email -> Allow new users to
+# sign up: off. Nao confie nesta linha para isso.
+
+project_id = "bottle-store"
+
+[api]
+enabled = true
+port = 54321
+# So o public: e o unico esquema que a aplicacao usa.
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+# O limite de linhas por pedido. As listas sao paginadas pelas funcoes, por
+# isso isto e so uma rede de seguranca contra um pedido sem limite.
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 16
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+# Quem da acesso e o dono, pela aplicacao. Ninguem se registra a si mesmo.
+enable_signup = false
+
+[auth.email]
+enable_signup = false
+# O dono da a password em mao a quem vai usar. Mandar o caixa confirmar um
+# email que talvez nao tenha era tranca-lo de fora.
+enable_confirmations = false
+
+[functions.criar-utilizador]
+verify_jwt = true
+
+[functions.repor-password]
+verify_jwt = true
