@@ -48,7 +48,9 @@ dados que ele te pede — não é a mesma coisa que as chaves, e só a vês uma 
 Depois, em *Project Settings → API*, copia:
 
 - a **Project URL**
-- a **anon public** key
+- a chave **publica**: nos projetos recentes aparece como **publishable** e comeca por
+  `sb_publishable_`; nos antigos como **anon public**, um JWT que comeca por `eyJ`. As
+  duas servem
 
 A **service_role** key fica onde está. Não a copies para nenhum ficheiro: ela passa por
 cima de todas as políticas e de todas as lojas. O Supabase dá-a às Edge Functions
