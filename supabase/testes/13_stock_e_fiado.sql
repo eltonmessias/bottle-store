@@ -172,8 +172,12 @@ select pg_temp.conferir3('com os recebimentos ja feitos',
         'cd000000-0000-0000-0000-000000000001')->0)->'recebimentos')), 1);
 
 -- Mas a lista de quem deve, toda, continua a ser do dono e do gerente.
-select pg_temp.conferir3('o caixa nao ve a lista de quem deve',
-    (select jsonb_array_length(public.dividas())), 0);
+--
+-- Recusa, e nao devolve vazio. Antes a verificacao estava dentro do WHERE e
+-- o caixa recebia [] -- que nao se distingue de "ninguem deve nada", e deixa
+-- quem olha para o ecra sem saber que lhe faltam permissoes.
+select pg_temp.recusa_com3('o caixa nao ve a lista de quem deve', 'SEM_PERMISSAO',
+    $i$ select public.dividas() $i$);
 
 -- Pagar o resto tira a venda da lista.
 select pg_temp.conferir3('pagar o resto salda a conta',
