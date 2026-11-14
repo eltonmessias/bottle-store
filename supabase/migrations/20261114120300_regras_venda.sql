@@ -42,6 +42,19 @@ returns text language sql immutable as $fn$
     select case valor when 'completed' then 'ativa' when 'cancelled' then 'cancelada' end
 $fn$;
 
+-- O nome que se mostra, que nao e o valor que se guarda: 'mpesa' e o valor,
+-- 'M-Pesa' e o que o recibo diz. Vinha do terceiro campo do enum do Java.
+create or replace function public.forma_nome(valor text)
+returns text language sql immutable as $fn$
+    select case valor
+        when 'cash'   then 'Dinheiro'
+        when 'mpesa'  then 'M-Pesa'
+        when 'emola'  then 'e-Mola'
+        when 'card'   then 'Cartão'
+        when 'credit' then 'Fiado'
+    end
+$fn$;
+
 -- ---------------------------------------------------- a venda, como o ecra a le
 
 -- O frontend ja sabe ler esta forma: e a que o VendaResposta devolvia. Manter
@@ -59,8 +72,15 @@ as $fn$
         'valorRecebido', v.amount_received,
         'troco', v.change_due,
         'formaPagamento', public.forma_para_api(v.payment_method),
+        'formaPagamentoNome', public.forma_nome(v.payment_method),
         'estado', public.estado_para_api(v.status),
         'clienteId', v.customer_id,
+        'clienteNome', (select c.name from public.customers c where c.id = v.customer_id),
+        -- O lucro da venda: a margem de cada linha, menos o desconto que se
+        -- fez sobre o total. O desconto sai do lucro, nao do custo.
+        'lucro', coalesce((
+            select sum(round((i.unit_price - i.unit_cost) * i.quantity, 2))
+            from public.sale_items i where i.sale_id = v.id), 0) - v.discount,
         'vendidaEm', v.sold_at,
         'criadaEm', v.created_at,
         'criadoPor', v.created_by,
