@@ -9,79 +9,125 @@ A especificação completa está em [`docs/`](docs/).
 ## Estrutura
 
 ```
-/backend     API REST em Spring Boot 3.3 (Java 21, Maven)
 /frontend    Interface em React 19 + Vite + TypeScript (PWA)
+/supabase    O backend: esquema, políticas, funções e Edge Functions
 /docs        especificação do produto e esquema SQL
+```
+
+Não há servidor de aplicação. As regras — stock, caixa, permissões, numeração de
+vendas — vivem em funções `plpgsql` dentro da base de dados, e o telemóvel fala com
+elas directamente.
+
+A razão é simples: sem backend, quem fala com a base é um telemóvel que qualquer
+pessoa pode abrir e inspeccionar. Uma regra escrita no frontend não é uma regra — é
+uma sugestão. Por isso tudo o que decide está do lado de dentro.
+
+```
+/supabase/migrations   esquema, políticas RLS, grants e as funções de negócio
+/supabase/testes       o arnês: um auth.users imitado e 149 afirmações
+/supabase/functions    Edge Functions (só o que precisa da chave de serviço)
+/supabase/dados        exportação dos dados da loja para o projeto Supabase
 ```
 
 ## Requisitos
 
 | Ferramenta | Versão | Notas |
 |---|---|---|
-| Java | 21 | obrigatório para o backend |
-| Maven | — | não precisa de instalar: usa-se o wrapper `./mvnw` |
 | Node.js | 22 LTS (ou ≥ 20.19) | o Vite 8 não arranca em versões anteriores |
-| Docker | qualquer recente | opcional, só para o Postgres local |
+| Docker | qualquer recente | só para correr os testes do SQL localmente |
+| Supabase CLI | opcional | para aplicar migrações e publicar Edge Functions |
 
 ## Arranque rápido
 
-### 1. Base de dados
+### 1. O projeto Supabase
 
-Para desenvolvimento local, sobe o Postgres com Docker:
-
-```bash
-docker compose up -d
-```
-
-O Postgres local fica na porta **5433** (a 5432 costuma estar ocupada por outras
-instalações). Para mudar, define `POSTGRES_PORT` antes do `docker compose up` e ajusta
-`DB_URL` no `.env` do backend.
-
-Em alternativa, aponta para o Postgres do Supabase através das variáveis de ambiente
-(ver `backend/.env.example`).
-
-### 2. Backend
+Criar um projeto em [supabase.com](https://supabase.com) e aplicar o que está em
+`supabase/migrations/`, por ordem — pelo *SQL Editor* do painel ou com a CLI:
 
 ```bash
-cd backend
-cp .env.example .env     # preencher se não usar os valores locais por omissão
-./mvnw spring-boot:run
+supabase link --project-ref <ref-do-projeto>
+supabase db push
 ```
 
-A API fica em `http://localhost:8080`. Estado do serviço: `http://localhost:8080/actuator/health`.
+Depois publicar as duas Edge Functions, que são o único código do lado do servidor:
 
-Em Windows (PowerShell) usa `.\mvnw.cmd spring-boot:run`.
+```bash
+supabase functions deploy criar-utilizador
+supabase functions deploy repor-password
+```
+
+**Fechar o registo público** (*Authentication → Sign In / Providers → Email → Allow new
+users to sign up: off*). Quem dá acesso é o dono, pela aplicação; deixar o registo aberto
+permite a qualquer pessoa criar conta no projeto.
+
+### 2. A primeira conta
+
+Criar a conta do dono em *Authentication → Users* e depois, no *SQL Editor*, dar-lhe a
+loja e o papel:
+
+```sql
+insert into public.tenants (id, name) values (gen_random_uuid(), 'Big Brother')
+returning id;
+
+insert into public.users (id, tenant_id, name, role, email)
+values ('<id-da-conta-no-auth>', '<id-da-loja>', 'Nome do dono', 'owner', 'dono@exemplo.mz');
+
+insert into public.tenant_counters (tenant_id, next_sale_number) values ('<id-da-loja>', 1);
+```
+
+A partir daí o dono dá acesso aos outros pela própria aplicação, no ecrã de Utilizadores.
 
 ### 3. Frontend
 
 ```bash
 cd frontend
-cp .env.example .env.local
+cp .env.example .env.local    # preencher com a URL e a chave anónima do projeto
 npm install
 npm run dev
 ```
 
-A interface fica em `http://localhost:5173`.
+## Testes
 
-## Testes e build
+### O SQL
+
+Correm numa base limpa no Postgres do Docker. Não precisam de conta Supabase nem da
+CLI: o `auth.users` e o `auth.uid()` são imitados em `supabase/testes/00_auth_falso.sql`,
+e as políticas não sabem a diferença — são elas que estão a ser testadas, não o Auth.
 
 ```bash
-cd backend  && ./mvnw test        # testes do backend
-cd frontend && npm test           # testes do frontend (Vitest)
-cd frontend && npm run build      # verificação de tipos + build de produção
-cd frontend && npm run lint       # oxlint
+docker compose up -d
+./supabase/testes/correr.sh
 ```
 
-Os testes de integração do backend usam Testcontainers, por isso precisam do Docker a correr.
+Correm como `authenticated` e não como dono da base, de propósito: ao dono da tabela o
+RLS não se aplica, e um teste feito com ele passa inclusive com as políticas todas
+apagadas.
+
+### O frontend
+
+```bash
+cd frontend
+npm test
+npm run lint
+npx tsc --noEmit
+```
 
 ## Variáveis de ambiente
 
-Nenhum segredo entra no repositório. Cada projeto tem um `.env.example` com a lista
-completa de variáveis:
+Só duas, as duas no frontend (ver `frontend/.env.example`):
 
-- `backend/.env.example` — ligação ao Postgres, issuer e JWKS do Supabase, origens CORS.
-- `frontend/.env.example` — URL da API e chave pública (anon) do Supabase.
+| Variável | O que é |
+|---|---|
+| `VITE_SUPABASE_URL` | o endereço do projeto |
+| `VITE_SUPABASE_ANON_KEY` | a chave anónima — pública, vai no pacote do telemóvel |
 
+A chave anónima não dá acesso a nada por si: quem decide o que se vê e se faz são as
+políticas RLS e as funções, que olham para o utilizador autenticado.
+
+A **chave de serviço** (`service_role`) nunca aparece no frontend. Ela passa por cima de
+todas as políticas, de todas as lojas, e num ficheiro do frontend acabava no telemóvel de
+quem está ao balcão. Vive nos segredos das Edge Functions, que o Supabase lhes dá
+automaticamente.
 ## Regras de negócio que o código respeita
 
 0. Tudo pertence a uma loja (`tenants`). Nenhuma tabela de negócio existe sem `tenant_id`,
@@ -105,38 +151,48 @@ completa de variáveis:
    dizem quando a coisa aconteceu, `created_at` quando a linha chegou à base. Uma venda feita
    offline no sábado conta no sábado, mesmo que só sincronize na segunda.
 
-### Acesso direto à base de dados (Supabase)
+### Segurança: o telemóvel fala directamente com a base
 
-No Supabase, tudo o que está no esquema `public` é exposto pela Data API
-(PostgREST) e alcançável com a chave `anon` — que vai dentro do JavaScript, à vista de
-todos. Sem proteção, qualquer pessoa leria e escreveria nas tabelas por fora da API,
-contornando as regras de stock, os preços e os papéis.
+Tudo o que está no esquema `public` é exposto pela Data API (PostgREST) e alcançável com
+a chave `anon`, que vai dentro do JavaScript, à vista de todos. Sem proteção, qualquer
+pessoa leria e escreveria nas tabelas por fora da aplicação, contornando as regras de
+stock, os preços e os papéis.
 
-A migração `V1_1__seguranca.sql` fecha isso: liga RLS em todas as tabelas, sem criar
-nenhuma política, por isso nenhum papel que não seja o dono tem acesso. O backend liga-se
-como dono e não é afetado. A vista `current_stock` leva `security_invoker = on`, senão
-correria com as permissões de quem a criou e passaria por cima do RLS das tabelas.
+São duas camadas, e as duas são necessárias:
 
-A `V6__multi_tenant.sql` acrescenta-lhe políticas por loja — ver *Multi-loja*.
+**As políticas RLS** decidem *quais linhas* cada pessoa vê e escreve, por comando. Por
+comando e não uma por tabela, porque `USING` não é verificado num `INSERT`: uma política
+só com `USING` deixava o gerente inserir um produto na loja do vizinho.
 
-> **Um passo manual, só no Supabase.** A tabela `flyway_schema_history` não pode ser
-> fechada por uma migração: o `ALTER` precisa de um lock que o próprio Flyway segura
-> enquanto migra, e a instrução fica à espera até expirar. Aplica-se uma vez, por fora:
->
-> ```sql
-> alter table flyway_schema_history enable row level security;
-> ```
->
-> Já está aplicada no projeto atual. Só guarda versões de migrações, mas não há razão
-> para a deixar aberta.
+**Os grants** decidem *se a tabela se vê*. Faltar um grant dá "permission denied for
+table", que não se parece nada com uma política a recusar, e manda depurar a política
+errada durante uma hora. O papel `anon` não leva nada — uma loja não tem página aberta ao
+público, tem pessoal. E não há um único grant de `DELETE` em toda a aplicação: desativa-se
+(`active = false`) e os factos ficam.
 
-Qualquer tabela nova (Parte 2) precisa da mesma linha de RLS na sua migração.
+As vendas, os itens, os movimentos de stock, os pagamentos, a caixa e o contador de vendas
+ficam **sem política de escrita nenhuma**, e isso é deliberado: sem política o Postgres
+recusa. São factos, e um facto não se escreve à mão a partir de um telemóvel —
+escreve-se pelas funções que impõem as regras, que validam o stock, a caixa e a numeração
+antes de gravar. É isto que impede alguém de inserir uma venda sem o movimento de stock
+que lhe pertence.
+
+> **Recusar tem duas formas, e a diferença custa.** Um `INSERT` contra o `WITH CHECK`
+> levanta erro. Um `UPDATE` sem política que o deixe passar **não levanta nada**: as
+> linhas não existem para quem pergunta, a instrução devolve `UPDATE 0` com sucesso, e o
+> caixa que se tente promover a dono não recebe mensagem nenhuma. O RLS não recusa,
+> filtra em silêncio.
+
+Qualquer tabela nova precisa de RLS ligado, políticas por comando e os seus grants.
 
 ### Autenticação e papéis
 
-O login acontece no frontend, com o Supabase Auth. A API valida o JWT contra a chave
-pública do projeto (JWKS, ES256) e **não guarda nenhum segredo de autenticação** — só a
-password da base de dados.
+A autenticação é do **Supabase Auth**. O token dura uma hora e é renovado sozinho pelo
+`supabase-js` — sem renovação, o caixa era posto fora a meio do turno.
+
+`public.users.id` **é** o id do `auth.users`: a mesma chave, sem coluna intermédia. Isso
+poupa uma consulta em cada política RLS, e as políticas correm em todas as linhas de todas
+as consultas.
 
 O papel vive na tabela `users`, não no token: o dono muda um papel na base de dados e
 passa a valer logo, sem esperar que o token dessa pessoa expire. É também dessa tabela que
@@ -163,32 +219,30 @@ São três papéis:
 | Criar, editar e desativar produtos; criar categorias | ✓ | ✓ | ✗ |
 | Cancelar vendas | ✓ | ✓ | ✗ |
 | Relatórios e export CSV | ✓ | ✗ | ✗ |
-| Registar utilizadores e mudar papéis | ✓ | ✗ | ✗ |
 
-**Quem entra:** só quem tem perfil na tabela `users`. Um utilizador autenticado no
-Supabase mas sem perfil recebe 401 `PERFIL_NAO_REGISTADO`. Duas exceções controladas:
+**Quem entra:** só quem tem linha na tabela `users`, activa. Uma conta autenticada no Auth
+sem essa linha é posta fora outra vez com `SEM_ACESSO` — a conta existe, a loja é que não
+a conhece. Não há registo automático: quem dá acesso é o dono.
 
-- **Arranque de uma loja nova:** se ainda não existe nenhum perfil, o primeiro a entrar
-  fica `dono`. Sem isto não havia por onde começar.
-- `AUTH_AUTO_REGISTO=true` cria perfis de `caixa` automaticamente. Fica **desligado**
-  por omissão, e só deve ser ligado se o registo público estiver fechado no Supabase.
+**Para dar acesso a alguém:** no ecrã de Utilizadores, *Dar acesso*, com email, password
+inicial e papel. Por baixo isso é a Edge Function `criar-utilizador`, que é o único sítio
+onde a chave de serviço existe — criar uma conta no `auth.users` exige-a, e no telemóvel
+ela acabava no aparelho de quem está ao balcão.
 
-> **Fecha o registo público no Supabase** (*Authentication → Sign In / Providers → Email →
-> Allow new users to sign up: off*). Caso contrário, qualquer pessoa cria conta no projeto;
-> não entra na API enquanto o dono não a registar, mas é uma porta a menos deixá-la fechada.
+A ordem das verificações nessa função é o que a torna segura, e não o facto de existir:
+primeiro confirma-se, com o token de quem pediu e pela base, que ele é dono; só depois se
+toca na chave de serviço. Ao contrário, bastava chamá-la com um token de caixa para criar
+um dono.
 
-Para dar acesso a alguém: o dono cria o utilizador em *Authentication → Users* no
-Supabase, copia o `id` e faz `POST /api/profiles` com `{ id, nome, papel }`.
+**Para retirar o acesso:** *Retirar acesso*. A linha não se apaga — `sales.created_by`
+aponta para ela e é dela que vem o nome de quem registou cada venda —, fica marcada como
+sem acesso e deixa de entrar. *Devolver acesso* abre a porta outra vez, e a loja nunca
+fica sem um dono que entre: o último dono não se despromove nem se desactiva a si mesmo.
 
-**Para retirar o acesso:** no ecrã de Utilizadores, *Retirar acesso*
-(`DELETE /api/profiles/{id}`). O perfil não se apaga — `sales.created_by` aponta para ele
-e é dele que vem o nome de quem registou cada venda —, fica marcado como sem acesso e
-deixa de entrar. *Devolver acesso* (`POST /api/profiles/{id}/reactivate`) abre a porta
-outra vez, e a loja nunca fica sem um dono que entre.
-
-Apagar a conta em *Authentication → Users* é outra coisa: tira a forma de iniciar sessão,
-mas não mexe no perfil, porque são duas bases diferentes e não há chave estrangeira entre
-elas. Convém fazer as duas: retirar o acesso aqui e apagar a conta lá.
+Apagar a conta em *Authentication → Users* apaga também a linha daqui, por `ON DELETE
+CASCADE`. Não apaga o que essa pessoa registou: as vendas e os movimentos apontam para ela
+com `ON DELETE NO ACTION`, por isso o Postgres recusa apagar quem já vendeu. Quem sai
+perde o acesso, não a assinatura do que fez.
 
 ### Fiado
 
@@ -264,45 +318,40 @@ mostra as duas leituras lado a lado: a repartida e a conta em unidades base.
 
 ## Multi-loja
 
-A partir da `V6__multi_tenant.sql` a loja deixou de ser implícita — deixou de ser *a base de
-dados inteira* — e passou a ser uma linha em `tenants`. Todas as tabelas de negócio levam
-`tenant_id`.
+O esquema é multi-loja desde a `V6`: cada tabela de negócio tem `tenant_id`, a numeração
+de vendas é por loja e as políticas RLS filtram por loja em todas as consultas.
 
-**Como a loja do pedido é descoberta.** O token traz o `sub`; a linha de `users` com esse
-`auth_id` diz a que loja pertence. É a única consulta que procura em todas as lojas, e é
-feita uma vez por pedido, na autenticação. O valor fica em `ContextoDoTenant`, e o
-`FiltroDeTenant` garante que não sobrevive ao pedido — as threads são reaproveitadas, e a
-loja de uma pessoa não pode ficar à espera do pedido seguinte.
+Quem decide a loja é a base, e não o cliente:
 
-**Como o filtro é imposto.** Duas camadas, por ordem de importância:
+```sql
+create function public.current_tenant() returns uuid
+    language sql stable security definer set search_path = public, pg_temp
+as $$ select tenant_id from public.users where id = auth.uid() and active $$;
+```
 
-1. **`@TenantId` do Hibernate**, em todas as entidades menos `Perfil`. O Hibernate mete
-   `tenant_id = ?` em cada consulta e preenche a coluna em cada inserção. Nenhum serviço
-   escreve esse `where` — é isso que o torna impossível de esquecer.
-2. **Políticas de RLS** por loja, que leem `app.tenant_id` da sessão. Quem pousa esse valor
-   é a `FonteDeDadosComTenant`, em cada ligação entregue pelo pool.
+Isto é melhor do que o que havia antes. Com backend, a loja vinha do token e era pousada
+na sessão da base (`set app.tenant_id`) — e quem conseguisse pousar outro valor via outra
+loja. Aqui a loja é lida da tabela a partir de `auth.uid()`, que vem do token assinado
+pelo Auth: o telemóvel não tem como a declarar.
 
-Hoje quem garante o isolamento é a camada 1, porque o backend liga-se como **dono** das
-tabelas e o dono ignora o RLS. A camada 2 passa a primeira no dia em que a aplicação tiver
-um papel próprio na base com `force row level security` — que é o passo seguinte, e está por
-fazer. Não se forçou agora de propósito: forçado, qualquer transação que se esqueça de pousar
-o `app.tenant_id` (o Flyway, um job, um `psql` de madrugada) vê zero linhas em vez de dar
-erro, que é a pior forma de falhar.
+**O `security definer` é obrigatório, não preferência.** Esta função é usada nas políticas
+da própria tabela `users`, e uma consulta a `users` de dentro de uma política de `users`
+entra em recursão infinita. Correndo como dona da tabela, a consulta de dentro não passa
+pelas políticas e a recursão não acontece. O `search_path` fixo vai com ela: uma função
+`security definer` sem ele corre com o `search_path` de quem a chama, e quem puder criar
+um esquema à frente do `public` passa a decidir que tabela é que a função lê.
 
-**O que uma sessão não pode fazer.** O Hibernate lê a loja **uma vez**, ao abrir a sessão, e
-fixa-a. Uma sessão nunca vê duas lojas. O reverso é que código que corra fora de um pedido
-autenticado tem de pousar a loja antes de abrir transação — é o que `TesteIntegracaoBase` faz,
-e porquê.
+**`active` na condição.** A quem perdeu o acesso a função devolve `null`, e
+`tenant_id = null` é falso para todas as linhas. Perder o acesso fecha a porta na consulta
+seguinte, sem ser preciso esperar que o token expire.
 
-**Consultas nativas.** Os relatórios e o stock são SQL escrito à mão, onde o `@TenantId` não
-chega: aí o `tenant_id` vai a mão, por `ContextoDoTenant.exigir()`. É a parte frágil, e é a
-que `IsolamentoEntreLojasTest` cobre — uma venda numa loja não pode aparecer no relatório da
-outra.
+**Nomes.** O esquema está em inglês; a API e os ecrãs continuam em português. As funções
+traduzem nas duas direcções (`forma_para_bd`, `forma_para_api`, `estado_para_api`), e é
+isso que permitiu trocar todo o motor sem mexer numa linha do frontend.
 
-**Nomes.** O esquema está em inglês; o código Java e a API continuam em português. O
-mapeamento vive nos `@Column`/`@Table` e nas enumerações, que guardam dois valores: um para a
-base (`owner`, `cash`, `completed`) e um para o JSON (`dono`, `dinheiro`, `ativa`). Foi assim
-que o esquema mudou inteiro sem o frontend se mexer.
+**Uma loja nova** precisa de uma linha em `tenants`, uma em `tenant_counters` e um dono em
+`users` — ver *Arranque rápido*. Não há ainda registo de lojas pela aplicação: é o passo
+que falta para isto ser um SaaS a sério.
 
 ## Estado do desenvolvimento (Parte 1 — MVP)
 
@@ -371,5 +420,5 @@ manter a coerência quando se acrescentam ecrãs. A rota não existe na build de
 
 Um produto nunca se apaga — o histórico de vendas depende dele. Desativar tira-o do
 balcão e das listagens; o botão **Reativar**, no cartão de um produto desativado, devolve-o
-ao balcão com o stock que sempre teve (`POST /api/products/{id}/reactivate`). Para o ver,
+ao balcão com o stock que sempre teve (*Devolver ao catálogo*). Para o ver,
 ligue *Mostrar também os desativados* no ecrã de Produtos.
