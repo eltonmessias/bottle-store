@@ -45,8 +45,26 @@ const armazenamento = {
   },
 };
 
+/**
+ * A que servidor pertence esta cache.
+ *
+ * Quando isto muda, o persister descarta o que estava guardado em vez de o
+ * restaurar. Sem isto, trocar de backend deixa a app a mostrar para sempre os
+ * dados do anterior: a cache é restaurada no arranque, parece fresca, e com o
+ * `refetchOnWindowFocus: false` não se faz um único pedido. Foi exactamente o
+ * que aconteceu na passagem para o Supabase — a app mostrava o perfil e as
+ * listas do servidor antigo, que já não existia, e não havia nada no ecrã a
+ * dizê-lo.
+ *
+ * Leva a URL do projeto, por isso apontar para outro projeto — ou para um de
+ * teste — também limpa. É a pergunta certa: a cache não vale por ser recente,
+ * vale por ser do mesmo sítio.
+ */
+const DE_ONDE_VEM = `supabase:${import.meta.env.VITE_SUPABASE_URL ?? 'sem-url'}`;
+
 export const persistenciaLocal = createAsyncStoragePersister({
   storage: armazenamento,
   key: CHAVE,
   throttleTime: 1000,
+  buster: DE_ONDE_VEM,
 });
