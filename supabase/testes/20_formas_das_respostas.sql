@@ -75,23 +75,23 @@ select pg_temp.e_pagina('/stock', public.listar_stock());
 select pg_temp.e_pagina('/stock/movements/:id',
     public.movimentos_do_produto('c0000000-0000-0000-0000-000000000001'));
 select pg_temp.e_pagina('/profiles', public.listar_perfis());
-select pg_temp.e_pagina('/sales', public.listar_vendas(current_date - 30, current_date));
+select pg_temp.e_pagina('/sales', public.listar_vendas(public.hoje_na_loja() - 30, public.hoje_na_loja()));
 
 -- --------------------------------------------------------------- os arrays
 select pg_temp.e_array('/credit/debts', public.dividas());
 select pg_temp.e_array('/credit/customers/:id',
     public.divida_do_cliente('cd000000-0000-0000-0000-000000000001'));
 select pg_temp.e_array('/reports/top-products',
-    public.produtos_mais_vendidos(current_date - 30, current_date));
+    public.produtos_mais_vendidos(public.hoje_na_loja() - 30, public.hoje_na_loja()));
 
 -- -------------------------------------------------------------- os objetos
 select pg_temp.tem_chaves('/me', public.eu(),
     array['id', 'nome', 'papel', 'dono', 'ativo', 'loja']);
 select pg_temp.tem_chaves('/sales/summary',
-    public.resumo_de_vendas(current_date - 30, current_date),
+    public.resumo_de_vendas(public.hoje_na_loja() - 30, public.hoje_na_loja()),
     array['quantas', 'recebido', 'media', 'canceladas']);
 select pg_temp.tem_chaves('/reports/daily',
-    public.relatorio_diario(current_date - 30, current_date),
+    public.relatorio_diario(public.hoje_na_loja() - 30, public.hoje_na_loja()),
     array['dias', 'formasDePagamento']);
 select pg_temp.tem_chaves('/reports/stock-value', public.valor_do_stock(),
     array['produtos', 'totalDeCusto', 'totalDeVenda']);
@@ -120,13 +120,13 @@ select pg_temp.tem_chaves('um nivel de venda',
     array['id', 'nome', 'fatorBase', 'precoCompra', 'precoVenda', 'ordem']);
 
 select pg_temp.tem_chaves('uma venda',
-    public.listar_vendas(current_date - 30, current_date)->'conteudo'->0,
+    public.listar_vendas(public.hoje_na_loja() - 30, public.hoje_na_loja())->'conteudo'->0,
     array['id', 'numero', 'subtotal', 'desconto', 'total', 'formaPagamento',
           'formaPagamentoNome', 'clienteId', 'clienteNome', 'valorRecebido',
           'troco', 'estado', 'lucro', 'criadoPor', 'criadoEm', 'itens']);
 
 select pg_temp.tem_chaves('um item de venda',
-    public.listar_vendas(current_date - 30, current_date)->'conteudo'->0->'itens'->0,
+    public.listar_vendas(public.hoje_na_loja() - 30, public.hoje_na_loja())->'conteudo'->0->'itens'->0,
     array['id', 'produtoId', 'nivelId', 'produtoNome', 'nivelNome',
           'fatorBase', 'quantidade', 'precoVenda', 'precoCompra', 'totalDaLinha']);
 

@@ -304,3 +304,22 @@ grant execute on function
     public.produtos_mais_vendidos(date, date, integer),
     public.vendas_em_csv(date, date)
     to authenticated;
+
+-- O dia de hoje para esta loja, que nao e o current_date.
+--
+-- O current_date e a data do servidor, em UTC. Entre a meia-noite e as 2h de
+-- Maputo isso e um dia atras -- e e precisamente a hora a que uma bottle
+-- store esta cheia. Quem escrever uma consulta com current_date acerta
+-- vinte e duas horas por dia.
+--
+-- O frontend ja fazia isto certo: o hoje() dele e calculado com
+-- timeZone: 'Africa/Maputo'. Isto e o mesmo do lado da base, para nao haver
+-- duas respostas a pergunta "que dia e hoje".
+create or replace function public.hoje_na_loja()
+returns date
+language sql stable as $fn$
+    select (now() at time zone public.fuso_do_negocio())::date
+$fn$;
+
+revoke execute on function public.hoje_na_loja() from public, anon;
+grant execute on function public.hoje_na_loja() to authenticated;

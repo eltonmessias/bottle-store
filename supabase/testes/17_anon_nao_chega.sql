@@ -85,13 +85,13 @@ select pg_temp.anon_recusado('o anon nao ve a caixa aberta',
 select pg_temp.anon_recusado('o anon nao lista produtos',
     $i$ select public.listar_produtos() $i$);
 select pg_temp.anon_recusado('o anon nao tira relatorios',
-    $i$ select public.relatorio_diario(current_date - 1, current_date) $i$);
+    $i$ select public.relatorio_diario(public.hoje_na_loja() - 1, public.hoje_na_loja()) $i$);
 select pg_temp.anon_recusado('o anon nao vende',
     $i$ select public.registar_venda('{"formaPagamento":"dinheiro","itens":[]}'::jsonb) $i$);
 select pg_temp.anon_recusado('o anon nao abre a caixa',
     $i$ select public.abrir_caixa() $i$);
 select pg_temp.anon_recusado('o anon nao exporta o CSV',
-    $i$ select public.vendas_em_csv(current_date - 1, current_date) $i$);
+    $i$ select public.vendas_em_csv(public.hoje_na_loja() - 1, public.hoje_na_loja()) $i$);
 
 -- ------------------------------------------------------------- a escrita
 select pg_temp.anon_recusado('o anon nao cria produtos',
@@ -124,7 +124,7 @@ begin
     raise notice 'ok  o dono continua a identificar-se';
 
     if jsonb_array_length(public.relatorio_diario(
-            current_date - 1, current_date)->'dias') is null then
+            public.hoje_na_loja() - 1, public.hoje_na_loja())->'dias') is null then
         raise exception 'FALHOU: o dono deixou de conseguir tirar relatorios';
     end if;
     raise notice 'ok  o dono continua a tirar relatorios';
