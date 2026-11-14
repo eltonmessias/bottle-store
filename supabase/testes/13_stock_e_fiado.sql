@@ -113,8 +113,16 @@ create temporary table a_fiada as
     select id from public.sales
     where tenant_id = '33333333-3333-3333-3333-333333333333'
       and payment_method = 'credit' and status = 'completed';
+-- A divida le-se pelo divida_do_cliente e nao pelo por_receber.
+--
+-- O por_receber deixou de ser chamavel de fora -- era SECURITY DEFINER sem
+-- verificacao de papel, e com o EXECUTE que o Postgres da a PUBLIC por
+-- omissao qualquer pessoa com a chave publica o podia chamar. Corre agora so
+-- de dentro das funcoes que o usam, e o teste tem de medir pelo mesmo caminho
+-- que a aplicacao usa.
 select pg_temp.conferir3('a Dona Rosa deve 400',
-    (select public.por_receber(id) from a_fiada), 400::numeric);
+    ((public.divida_do_cliente('cd000000-0000-0000-0000-000000000001')->0)
+        ->>'emDivida')::numeric, 400::numeric);
 
 select pg_temp.conferir3('e aparece na lista de quem deve',
     (select (public.dividas()->0)->>'clienteNome'), 'Dona Rosa');
@@ -128,7 +136,8 @@ select pg_temp.conferir3('o caixa recebe fiado',
         'valor', 150, 'formaPagamento', 'mpesa'))->>'valor')::numeric), 150::numeric);
 
 select pg_temp.conferir3('e a divida desce',
-    (select public.por_receber(id) from a_fiada), 250::numeric);
+    ((public.divida_do_cliente('cd000000-0000-0000-0000-000000000001')->0)
+        ->>'emDivida')::numeric, 250::numeric);
 
 select pg_temp.conferir3('reenviar o recebimento nao cobra duas vezes',
     (select (public.receber_pagamento(jsonb_build_object(
@@ -136,7 +145,8 @@ select pg_temp.conferir3('reenviar o recebimento nao cobra duas vezes',
         'vendaId', (select id from a_fiada),
         'valor', 150, 'formaPagamento', 'mpesa'))->>'valor')::numeric), 150::numeric);
 select pg_temp.conferir3('a divida ficou na mesma',
-    (select public.por_receber(id) from a_fiada), 250::numeric);
+    ((public.divida_do_cliente('cd000000-0000-0000-0000-000000000001')->0)
+        ->>'emDivida')::numeric, 250::numeric);
 
 select pg_temp.recusa_com3('nao se recebe mais do que se deve', 'RECEBIMENTO_A_MAIS', $i$
     select public.receber_pagamento(jsonb_build_object(
