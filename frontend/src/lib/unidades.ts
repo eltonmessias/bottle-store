@@ -36,23 +36,30 @@ export type Grandeza = 1 | 2 | 3;
  * A ordem é a do balcão: primeiro o que mais vezes é a peça solta, depois o
  * que mais vezes é a embalagem grande.
  */
-const VOCABULARIO: { nome: string; explicacao?: string; grandeza: Grandeza }[] = [
-  { nome: 'Unidade', explicacao: 'uma peça solta', grandeza: 1 },
-  { nome: 'Garrafa', grandeza: 1 },
-  { nome: 'Lata', grandeza: 1 },
-  { nome: 'Copo', grandeza: 1 },
-  { nome: 'Dose', grandeza: 1 },
-  { nome: 'Litro', grandeza: 1 },
-  { nome: 'Maço', grandeza: 1 },
-  { nome: 'Embalagem', explicacao: 'o pack', grandeza: 2 },
-  { nome: 'Pack', grandeza: 2 },
-  { nome: 'Pacote', grandeza: 2 },
-  { nome: 'Saco', grandeza: 2 },
-  { nome: 'Caixa', grandeza: 3 },
-  { nome: 'Grade', grandeza: 3 },
-  { nome: 'Fardo', grandeza: 3 },
-  { nome: 'Cartão', grandeza: 3 },
-  { nome: 'Barril', grandeza: 3 },
+type Genero = 'f' | 'm';
+
+const VOCABULARIO: {
+  nome: string;
+  explicacao?: string;
+  grandeza: Grandeza;
+  genero: Genero;
+}[] = [
+  { nome: 'Unidade', explicacao: 'uma peça solta', grandeza: 1, genero: 'f' },
+  { nome: 'Garrafa', grandeza: 1, genero: 'f' },
+  { nome: 'Lata', grandeza: 1, genero: 'f' },
+  { nome: 'Copo', grandeza: 1, genero: 'm' },
+  { nome: 'Dose', grandeza: 1, genero: 'f' },
+  { nome: 'Litro', grandeza: 1, genero: 'm' },
+  { nome: 'Maço', grandeza: 1, genero: 'm' },
+  { nome: 'Embalagem', explicacao: 'o pack', grandeza: 2, genero: 'f' },
+  { nome: 'Pack', grandeza: 2, genero: 'm' },
+  { nome: 'Pacote', grandeza: 2, genero: 'm' },
+  { nome: 'Saco', grandeza: 2, genero: 'm' },
+  { nome: 'Caixa', grandeza: 3, genero: 'f' },
+  { nome: 'Grade', grandeza: 3, genero: 'f' },
+  { nome: 'Fardo', grandeza: 3, genero: 'm' },
+  { nome: 'Cartão', grandeza: 3, genero: 'm' },
+  { nome: 'Barril', grandeza: 3, genero: 'm' },
 ];
 
 /**
@@ -106,4 +113,80 @@ export function niveisQueNaoBatemCerto(niveis: { nome: string; fatorBase: number
     }
   }
   return avisos;
+}
+
+/**
+ * O plural de uma unidade.
+ *
+ * Serve para o formulário poder perguntar "Quantas garrafas leva" em vez de
+ * "Vale (unidades base)" — a pergunta concreta, com a palavra que a pessoa
+ * escolheu. Era aí que o formulário não se explicava: ninguém sabe o que é
+ * uma unidade base antes de alguém lho dizer, mas todos sabem quantas
+ * garrafas leva uma caixa.
+ *
+ * As regras cobrem o vocabulário desta aplicação, e só esse. Não é um
+ * pluralizador de Português — é uma tabela com três excepções.
+ */
+export function plural(unidade: string): string {
+  const palavra = unidade.trim();
+  if (!palavra) {
+    return palavra;
+  }
+  const minuscula = palavra.toLowerCase();
+
+  // Cartão -> Cartões
+  if (minuscula.endsWith('ão')) {
+    return palavra.slice(0, -2) + 'ões';
+  }
+  // Barril -> Barris. Cai o "il" inteiro, não só o "l": tirar o "l" e juntar
+  // "is" dava "Barriis".
+  if (minuscula.endsWith('il')) {
+    return palavra.slice(0, -2) + 'is';
+  }
+  // Embalagem -> Embalagens
+  if (minuscula.endsWith('m')) {
+    return palavra.slice(0, -1) + 'ns';
+  }
+  // Já está no plural: não se duplica o s.
+  if (minuscula.endsWith('s')) {
+    return palavra;
+  }
+  return palavra + 's';
+}
+
+/** "1 garrafa" ou "24 garrafas", com a palavra certa para o número. */
+export function comUnidade(quantidade: number, unidade: string): string {
+  return `${quantidade} ${quantidade === 1 ? unidade : plural(unidade)}`;
+}
+
+/**
+ * O género de uma unidade, para as frases concordarem.
+ *
+ * Sem isto o formulário pergunta "Quantas maços leva" e diz "vende à maço".
+ * Sete das dezasseis palavras do vocabulário são masculinas, por isso não é
+ * um caso de bordo — é quase metade.
+ *
+ * Para uma unidade escrita à mão não há tabela, e usa-se a regra que acerta
+ * quase sempre em Português: acabada em "a" é feminina, o resto é masculino.
+ * "Balde" dá masculino, "cuvete" dá masculino (e devia ser feminino) — mas
+ * uma palavra errada numa unidade inventada é melhor do que a aplicação toda
+ * a falar mal.
+ */
+function generoDe(unidade: string): 'f' | 'm' {
+  const procurado = unidade.trim().toLowerCase();
+  const conhecida = VOCABULARIO.find((e) => e.nome.toLowerCase() === procurado);
+  if (conhecida) {
+    return conhecida.genero;
+  }
+  return procurado.endsWith('a') ? 'f' : 'm';
+}
+
+/** "Quantas" ou "Quantos", conforme a unidade. */
+export function quantos(unidade: string): string {
+  return generoDe(unidade) === 'f' ? 'Quantas' : 'Quantos';
+}
+
+/** "à" ou "ao", conforme a unidade: vende **à** garrafa, vende **ao** maço. */
+export function aoA(unidade: string): string {
+  return generoDe(unidade) === 'f' ? 'à' : 'ao';
 }

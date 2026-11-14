@@ -81,7 +81,7 @@ export function FormularioDeEntrada({
       </fieldset>
 
       <label className="campo">
-        <span className="campo__etiqueta">Nível</span>
+        <span className="campo__etiqueta">Entrou como</span>
         <select value={nivelId} onChange={(evento) => setNivelId(evento.target.value)}>
           {produto.niveis.map((candidato) => (
             <option key={candidato.id} value={candidato.id}>

@@ -56,7 +56,7 @@ export function EcraDeProdutos() {
     <section>
       <CabecalhoDePagina
         titulo="Produtos"
-        subtitulo="Catálogo, níveis de venda e entradas de mercadoria."
+        subtitulo="Catálogo, preços e entradas de mercadoria."
         acoes={
           podeGerir ? (
             <>
@@ -127,7 +127,7 @@ export function EcraDeProdutos() {
             texto={
               procura
                 ? `Nada corresponde a "${procura}".`
-                : 'Crie o primeiro produto com os níveis a que vende: caixa, maço, unidade.'
+                : 'Crie o primeiro produto e diga como o vende: à garrafa, à caixa, ao maço.'
             }
           />
         </div>

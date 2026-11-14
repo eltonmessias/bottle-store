@@ -11,8 +11,8 @@ import { useSincronizacao } from './useSincronizacao';
 function descrever(operacao: OperacaoPendente): string {
   if (operacao.tipo === 'venda') {
     const venda = operacao.corpo as VendaParaGravar;
-    const artigos = venda.itens.length;
-    return `Venda de ${artigos} artigo${artigos === 1 ? '' : 's'}`;
+    const produtos = venda.itens.length;
+    return `Venda com ${produtos} produto${produtos === 1 ? '' : 's'}`;
   }
   const movimento = operacao.corpo as MovimentoParaGravar;
   return `${movimento.tipo === 'entrada' ? 'Entrada' : 'Ajuste'} de stock`;

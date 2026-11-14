@@ -109,7 +109,7 @@ export function EcraDePontoDeVenda() {
   const stockInsuficienteNoServidor = erro instanceof ErroDaApiError && erro.eStockInsuficiente;
 
   /*
-   * As linhas rolam; o total e o Confirmar não. Com oito artigos no carrinho
+   * As linhas rolam; o total e o Confirmar não. Com oito linhas no carrinho
    * uma lista que empurra o botão para fora do ecrã obriga a procurá-lo com a
    * fila à espera — e é no fim que está o gesto que fecha a venda.
    */
@@ -183,7 +183,7 @@ export function EcraDePontoDeVenda() {
 
               <span className="balcao__barra-rodape">
                 <span className="balcao__barra-artigos">
-                  {carrinho.totalDeArtigos} artigo{carrinho.totalDeArtigos === 1 ? '' : 's'}
+                  {carrinho.totalDeArtigos} no carrinho
                 </span>
                 <span className="balcao__barra-total">{formatMT(carrinho.total)}</span>
                 <span className="balcao__barra-acao">Cobrar</span>
@@ -203,7 +203,7 @@ export function EcraDePontoDeVenda() {
             <h2 className="painel__titulo">Venda</h2>
             {carrinho.totalDeArtigos > 0 && (
               <span className="etiqueta etiqueta--primaria">
-                {carrinho.totalDeArtigos} artigo{carrinho.totalDeArtigos === 1 ? '' : 's'}
+                {carrinho.totalDeArtigos} no carrinho
               </span>
             )}
           </div>

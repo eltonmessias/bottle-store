@@ -216,7 +216,7 @@ export function EcraDeVendas() {
                 <thead>
                   <tr>
                     <th scope="col">Data e hora</th>
-                    <th scope="col">Artigos</th>
+                    <th scope="col">Produtos</th>
                     <th scope="col">Pagamento</th>
                     <th scope="col">Estado</th>
                     <th scope="col" className="coluna--numero">
@@ -234,7 +234,7 @@ export function EcraDeVendas() {
                       className={venda.estado === 'cancelada' ? 'linha--apagada' : undefined}
                     >
                       <th scope="row">{formatarDataHora(venda.criadoEm)}</th>
-                      <td data-etiqueta="Artigos">{venda.itens.length}</td>
+                      <td data-etiqueta="Produtos">{venda.itens.length}</td>
                       <td data-etiqueta="Pagamento">{venda.formaPagamentoNome}</td>
                       <td data-etiqueta="Estado">
                         {venda.estado === 'cancelada' ? (

@@ -397,7 +397,7 @@ describe('Ecrã de ponto de venda', () => {
       // O nome e a quantidade conferem-se em voz alta antes de se cobrar.
       expect(barra).toHaveTextContent('Cigarros SM');
       expect(barra).toHaveTextContent('1 caixa');
-      expect(barra).toHaveTextContent('1 artigo');
+      expect(barra).toHaveTextContent('1 no carrinho');
       expect(barra).toHaveTextContent('8');
 
       // A venda está fora do ecrã até se pedir.
@@ -413,7 +413,7 @@ describe('Ecrã de ponto de venda', () => {
 
       const barra = screen.getByRole('button', { name: /Cobrar/ });
       expect(barra).toHaveTextContent('2 caixas');
-      expect(barra).toHaveTextContent('2 artigos');
+      expect(barra).toHaveTextContent('2 no carrinho');
     });
 
     it('o total e o Confirmar ficam fora da lista que rola', async () => {

@@ -5,19 +5,25 @@ import { Aviso } from '../../components/Aviso';
 import { CampoDeEscolha } from '../../components/CampoDeEscolha';
 import { CampoDeUnidade } from '../../components/CampoDeUnidade';
 import { mensagemDoErro } from '../../lib/api';
-import { NOMES_DE_NIVEL, niveisQueNaoBatemCerto } from '../../lib/unidades';
+import {
+  aoA,
+  NOMES_DE_NIVEL,
+  niveisQueNaoBatemCerto,
+  plural,
+  quantos,
+} from '../../lib/unidades';
 import type { Produto, ProdutoParaGravar } from '../../types/dominio';
 import { useCategorias } from './useCategorias';
 
-/** Um produto tem 1 a 3 níveis de venda. */
+/** Um produto vende-se de 1 a 3 maneiras: à unidade, à caixa, ao maço. */
 const MAXIMO_DE_NIVEIS = 3;
 
 const nivel = z.object({
   id: z.string().optional(),
-  nome: z.string().trim().min(1, 'O nome do nível é obrigatório.'),
+  nome: z.string().trim().min(1, 'Diga como vende este produto.'),
   fatorBase: z.coerce
-    .number({ message: 'O fator base tem de ser um número.' })
-    .gt(0, 'O fator base tem de ser maior do que zero.'),
+    .number({ message: 'Escreva quantas unidades leva, em número.' })
+    .gt(0, 'Tem de levar mais do que zero.'),
   precoCompra: z.coerce
     .number({ message: 'O preço de compra tem de ser um número.' })
     .min(0, 'O preço de compra não pode ser negativo.'),
@@ -114,6 +120,16 @@ export function FormularioDeProduto({
    * isso faz o stock contar para o lado errado sem ninguém dar por ela.
    */
   const niveis = useWatch({ control, name: 'niveis' });
+
+  /**
+   * A unidade que a pessoa escolheu, para as perguntas usarem a palavra dela.
+   *
+   * É o que faz o formulário explicar-se: "Quantas garrafas leva" em vez de
+   * "Vale (unidades base)". Enquanto não escolher nada vale "unidade", que é
+   * o que o campo já mostra por omissão — assim as perguntas nunca ficam com
+   * um buraco no meio da frase.
+   */
+  const unidadeEscolhida = (useWatch({ control, name: 'unidadeBase' }) || 'unidade').trim();
   const avisos = niveisQueNaoBatemCerto(
     (niveis ?? []).map((nivel) => ({
       nome: String(nivel?.nome ?? ''),
@@ -174,7 +190,8 @@ export function FormularioDeProduto({
       <div className="formulario__par">
         <label className="campo">
           <span className="campo__etiqueta">
-            Stock inicial {produto && '(não muda depois de criado)'}
+            {quantos(unidadeEscolhida)} {plural(unidadeEscolhida)} tem agora
+            {produto && ' (não se muda por aqui)'}
           </span>
           <input
             {...register('stockInicial')}
@@ -190,7 +207,9 @@ export function FormularioDeProduto({
         </label>
 
         <label className="campo">
-          <span className="campo__etiqueta">Stock mínimo (alerta)</span>
+          <span className="campo__etiqueta">
+            Avisar quando sobrarem menos de ({plural(unidadeEscolhida)})
+          </span>
           <input
             {...register('stockMinimo')}
             type="number"
@@ -203,7 +222,14 @@ export function FormularioDeProduto({
       </div>
 
       <fieldset className="formulario__seccao">
-        <legend className="campo__etiqueta">Níveis de venda (1 a 3)</legend>
+        <legend className="campo__etiqueta">Como vende este produto</legend>
+        <p className="campo__dica">
+          Uma linha por cada maneira de vender, até três. Exemplo: conta o stock em{' '}
+          <strong>{plural(unidadeEscolhida)}</strong> e vende {aoA(unidadeEscolhida)}{' '}
+          <strong>{unidadeEscolhida}</strong> (leva 1) e à <strong>Caixa</strong>{' '}
+          (leva 24). Quem compra uma caixa leva 24 {plural(unidadeEscolhida)}, e o
+          stock desce 24.
+        </p>
 
         {fields.map((campo, posicao) => (
           <div key={campo.id} className="nivel-campo">
@@ -212,11 +238,11 @@ export function FormularioDeProduto({
               control={control}
               render={({ field }) => (
                 <CampoDeEscolha
-                  etiqueta="Nome"
+                  etiqueta="Vende como"
                   opcoes={NOMES_DE_NIVEL}
                   valor={field.value ?? ''}
                   erro={errors.niveis?.[posicao]?.nome?.message}
-                  etiquetaLivre={`Escreva o nome do nível ${posicao + 1}`}
+                  etiquetaLivre={`Escreva a ${posicao + 1}.ª maneira de vender`}
                   exemploLivre="ex.: Fardo"
                   aoMudar={field.onChange}
                 />
@@ -224,7 +250,9 @@ export function FormularioDeProduto({
             />
 
             <label className="campo">
-              <span className="campo__etiqueta">Vale (unidades base)</span>
+              <span className="campo__etiqueta">
+                {quantos(unidadeEscolhida)} {plural(unidadeEscolhida)} leva
+              </span>
               <input
                 {...register(`niveis.${posicao}.fatorBase`)}
                 type="number"
@@ -235,7 +263,7 @@ export function FormularioDeProduto({
             </label>
 
             <label className="campo">
-              <span className="campo__etiqueta">Compra (MT)</span>
+              <span className="campo__etiqueta">Preço de compra (MT)</span>
               <input
                 {...register(`niveis.${posicao}.precoCompra`)}
                 type="number"
@@ -246,7 +274,7 @@ export function FormularioDeProduto({
             </label>
 
             <label className="campo">
-              <span className="campo__etiqueta">Venda (MT)</span>
+              <span className="campo__etiqueta">Preço de venda (MT)</span>
               <input
                 {...register(`niveis.${posicao}.precoVenda`)}
                 type="number"
@@ -262,7 +290,7 @@ export function FormularioDeProduto({
                 className="botao botao--discreto"
                 onClick={() => remove(posicao)}
               >
-                Remover nível
+                Remover esta maneira
               </button>
             )}
 
@@ -290,7 +318,7 @@ export function FormularioDeProduto({
             className="botao"
             onClick={() => append({ nome: '', fatorBase: 1, precoCompra: 0, precoVenda: 0 })}
           >
-            Juntar nível
+            Juntar outra maneira
           </button>
         )}
       </fieldset>

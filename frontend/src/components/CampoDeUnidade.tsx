@@ -18,15 +18,15 @@ export function CampoDeUnidade({
 }) {
   return (
     <CampoDeEscolha
-      etiqueta="Unidade base"
+      etiqueta="Conta o stock em"
       opcoes={UNIDADES_BASE}
       valor={valor}
       erro={erro}
-      etiquetaLivre="Escreva a unidade base"
+      etiquetaLivre="Escreva em que conta o stock"
       exemploLivre="ex.: barril"
       normalizar={(texto) => texto.toLowerCase()}
       aoMudar={aoMudar}
-      dica="A coisa mais pequena que alguma vez vende deste produto. O stock é todo contado nela."
+      dica="A coisa mais pequena que vende à parte. Se vende garrafas soltas, é a garrafa — mesmo que compre à caixa. É nela que o stock é todo contado."
     />
   );
 }

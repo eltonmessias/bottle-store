@@ -70,7 +70,7 @@ describe('Fila de operações', () => {
 
     mostrar();
 
-    expect(await screen.findByText('Venda de 2 artigos')).toBeInTheDocument();
+    expect(await screen.findByText('Venda com 2 produtos')).toBeInTheDocument();
     expect(screen.getByText('À espera de ligação.')).toBeInTheDocument();
   });
 
@@ -78,7 +78,7 @@ describe('Fila de operações', () => {
     const utilizador = userEvent.setup();
     await juntarAFila('venda', venda('venda-1'));
     const { sincronizarAgora } = mostrar();
-    await screen.findByText('Venda de 2 artigos');
+    await screen.findByText('Venda com 2 produtos');
 
     await utilizador.click(screen.getByRole('button', { name: /Enviar agora/ }));
 
@@ -95,7 +95,7 @@ describe('Fila de operações', () => {
 
     mostrar({ porEnviar: 0, recusadas: 1 });
 
-    const cartao = (await screen.findByText('Venda de 2 artigos')).closest('li') as HTMLElement;
+    const cartao = (await screen.findByText('Venda com 2 produtos')).closest('li') as HTMLElement;
     expect(within(cartao).getByRole('alert')).toHaveTextContent('Stock insuficiente');
 
     await utilizador.click(within(cartao).getByRole('button', { name: 'Descartar' }));
