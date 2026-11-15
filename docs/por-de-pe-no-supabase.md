@@ -138,20 +138,24 @@ Não é preciso configurar segredos nenhuns: o `SUPABASE_URL`, o `SUPABASE_ANON_
 O painel não guarda versões do que lá está — mas o código vive neste repositório, que é
 onde as versões são para estar. Se precisares de voltar atrás, colas outra vez.
 
-### Ou pela linha de comandos
+O editor **verifica os tipos antes de publicar**, e quando alguma coisa não lhe agrada não
+publica: a lista fica como estava, sem nada a dizer que falhou. Se carregares em *Deploy* e
+a função não aparecer, olha para baixo do editor — a razão está lá — ou usa o caminho a
+seguir, que não verifica nada.
 
-Precisa de um *access token* teu (*Account → Access Tokens*, no painel) e do *reference id*
-do projeto (está no URL do painel, e em *Settings → General*):
+### Ou pela linha de comandos, que é o caminho que não falha calado
+
+Precisa de uma só coisa tua: um *access token* (*Account → Access Tokens*, no painel). Qual
+é o projeto sai do `frontend/.env.local`, que já está preenchido.
 
 ```bash
-SUPABASE_ACCESS_TOKEN=o-teu-token npx supabase@latest functions deploy criar-utilizador --project-ref o-teu-ref
+SUPABASE_ACCESS_TOKEN=o-teu-token bash supabase/publicar-funcoes.sh
 ```
 
-```bash
-SUPABASE_ACCESS_TOKEN=o-teu-token npx supabase@latest functions deploy repor-password --project-ref o-teu-ref
-```
+Corre na raiz do repositório. Publica as duas, e diz o que correu mal se correr.
 
-Corre na raiz do repositório — é de lá que o comando lê a pasta `supabase/functions/`.
+O token fica só nessa linha de comandos — não o escrevas em ficheiro nenhum, e ele não
+precisa de passar por mais lado nenhum.
 
 ### Confirmar que ficaram de pé
 
