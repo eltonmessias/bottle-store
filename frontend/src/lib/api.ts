@@ -413,6 +413,33 @@ function comoCorpo(corpo: unknown): Record<string, unknown> {
   return corpo && typeof corpo === 'object' ? (corpo as Record<string, unknown>) : {};
 }
 
+/**
+ * A recusa que a Edge Function escreveu.
+ *
+ * Quando o estado não é 2xx, o `supabase-js` põe `data` a nulo e guarda a
+ * resposta inteira no `context` do erro. Lê-la de `data`, como aqui se fazia,
+ * dava sempre `{}` — e o dono via "Não foi possível completar a operação" em
+ * vez de "Já existe uma conta com este email" ou de quantos caracteres a
+ * password precisa. A função dizia-o; era a app que não o abria.
+ */
+async function recusaDaFuncao(
+  erro: unknown,
+  dados: unknown,
+): Promise<{ estado: number; codigo?: string; mensagem?: string }> {
+  const contexto = (erro as { context?: unknown }).context;
+  if (contexto instanceof Response) {
+    try {
+      const corpo = (await contexto.clone().json()) as { codigo?: string; mensagem?: string };
+      return { estado: contexto.status, ...corpo };
+    } catch {
+      // Uma recusa da plataforma (função não publicada, por exemplo) não traz
+      // JSON nenhum; fica-se pelo estado, que já diz alguma coisa.
+      return { estado: contexto.status };
+    }
+  }
+  return { estado: 400, ...((dados ?? {}) as { codigo?: string; mensagem?: string }) };
+}
+
 /** Chama uma Edge Function, que é onde vive o que precisa da chave de serviço. */
 async function naFuncao(nome: string, corpo: Record<string, unknown>): Promise<unknown> {
   let resposta;
@@ -423,12 +450,15 @@ async function naFuncao(nome: string, corpo: Record<string, unknown>): Promise<u
   }
 
   if (resposta.error) {
-    // A função devolve {codigo, mensagem} no corpo, como o backend dava.
-    const corpoDoErro = (resposta.data ?? {}) as { codigo?: string; mensagem?: string };
+    const recusa = await recusaDaFuncao(resposta.error, resposta.data);
+    const naoPublicada = recusa.estado === 404 && !recusa.codigo;
     throw new ErroDaApiError(
-      400,
-      corpoDoErro.codigo ?? 'ERRO_DESCONHECIDO',
-      corpoDoErro.mensagem ?? 'Não foi possível completar a operação. Tente novamente.',
+      recusa.estado,
+      recusa.codigo ?? (naoPublicada ? 'FUNCAO_NAO_PUBLICADA' : 'ERRO_DESCONHECIDO'),
+      recusa.mensagem ??
+        (naoPublicada
+          ? `A função "${nome}" ainda não está publicada no Supabase. Veja o guia em docs/.`
+          : 'Não foi possível completar a operação. Tente novamente.'),
     );
   }
   return resposta.data;

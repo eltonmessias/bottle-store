@@ -17,8 +17,54 @@ import { lojaDeExemplo } from './dadosDeExemplo';
  * Só em desenvolvimento — a rota não entra na build de produção.
  */
 
+function emJson(corpo: unknown, estado = 200): Response {
+  return new Response(JSON.stringify(corpo), {
+    status: estado,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+/**
+ * As Edge Functions, fingidas.
+ *
+ * Dar acesso a alguém é a única coisa da aplicação que não passa pela base —
+ * precisa da chave de serviço, e por isso vive numa função do lado do
+ * servidor. Aqui responde-se no lugar dela, e o novo perfil entra mesmo na
+ * lista: um exemplo em que o botão não faz nada ensina a ignorá-lo.
+ */
+async function naFuncaoDeExemplo(nome: string, opcoes: RequestInit | undefined): Promise<Response> {
+  const corpo = JSON.parse(String(opcoes?.body ?? '{}')) as {
+    email?: string;
+    nome?: string;
+    papel?: 'dono' | 'gerente' | 'caixa';
+  };
+
+  if (nome === 'repor-password') {
+    return emJson({ ok: true });
+  }
+  if (nome !== 'criar-utilizador') {
+    return emJson({ codigo: 'SEM_EXEMPLO', mensagem: `Não há exemplo para ${nome}.` }, 400);
+  }
+
+  const perfis = lojaDeExemplo().RESPOSTAS.listar_perfis as {
+    conteudo: unknown[];
+    total: number;
+  };
+  const novo = {
+    id: `u${perfis.conteudo.length + 1}`,
+    nome: corpo.nome ?? 'Sem nome',
+    papel: corpo.papel ?? 'caixa',
+    dono: corpo.papel === 'dono',
+    ativo: true,
+    criadoEm: new Date().toISOString(),
+  };
+  perfis.conteudo.push(novo);
+  perfis.total += 1;
+  return emJson(novo, 201);
+}
+
 /** O que o Supabase devolveria, se a loja fosse esta. */
-function responder(url: string): Response | null {
+async function responder(url: string, opcoes: RequestInit | undefined): Promise<Response | null> {
   const chamada = url.match(/\/rest\/v1\/rpc\/([a-z_]+)/i);
   if (chamada?.[1]) {
     const nome = chamada[1];
@@ -26,24 +72,26 @@ function responder(url: string): Response | null {
     if (resposta === undefined) {
       // Uma função sem resposta inventada é um erro visível, e não uma lista
       // vazia que se confunde com "a loja ainda não tem nada".
-      return new Response(
-        JSON.stringify({
+      return emJson(
+        {
           code: 'P0001',
           hint: 'SEM_EXEMPLO',
           message: `A loja de exemplo não sabe responder a ${nome}.`,
-        }),
-        { status: 400, headers: { 'Content-Type': 'application/json' } },
+        },
+        400,
       );
     }
-    return new Response(JSON.stringify(resposta), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return emJson(resposta);
+  }
+
+  const funcao = url.match(/\/functions\/v1\/([a-z-]+)/i);
+  if (funcao?.[1]) {
+    return naFuncaoDeExemplo(funcao[1], opcoes);
   }
 
   // O login não é daqui: a sessão vem do contexto, logo abaixo.
   if (/\/auth\/v1\//.test(url)) {
-    return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+    return emJson({});
   }
   return null;
 }
@@ -85,7 +133,7 @@ function ligarAoFetch(): void {
   window.fetch = async (entrada, opcoes) => {
     const url =
       typeof entrada === 'string' ? entrada : entrada instanceof URL ? entrada.href : entrada.url;
-    const inventada = responder(url);
+    const inventada = await responder(url, opcoes);
     return inventada ?? verdadeiro(entrada, opcoes);
   };
 }

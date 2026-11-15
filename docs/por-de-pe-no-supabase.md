@@ -113,18 +113,50 @@ chamam as das vendas, e todas chamam as ajudantes das políticas. Fora de ordem,
 
 ## 4. Publicar as Edge Functions
 
+São o único código que corre do lado do servidor, e existem por uma razão só: **criar uma
+conta e mudar a password de outra pessoa exigem a chave de serviço** — a chave que passa
+por cima de todas as políticas. Essa chave não pode estar no telemóvel de quem está ao
+balcão, por isso fica aqui, do lado de dentro.
+
+Sem elas, a aplicação funciona toda — menos o botão **Dar acesso** e o repor passwords.
+Ambos dão o erro "A função ainda não está publicada no Supabase".
+
+### Pelo painel, sem instalar nada
+
+No projeto: **Edge Functions → Deploy a new function → Via Editor**.
+
+**4.1.** Nome: `criar-utilizador`. Apaga o exemplo que vem no editor, cola o conteúdo de
+[`supabase/functions/criar-utilizador/index.ts`](../supabase/functions/criar-utilizador/index.ts)
+e carrega em **Deploy function**.
+
+**4.2.** Outra vez, com o nome `repor-password` e o conteúdo de
+[`supabase/functions/repor-password/index.ts`](../supabase/functions/repor-password/index.ts).
+
+Não é preciso configurar segredos nenhuns: o `SUPABASE_URL`, o `SUPABASE_ANON_KEY` e o
+`SUPABASE_SERVICE_ROLE_KEY` são postos pelo Supabase em todas as funções do projeto.
+
+O painel não guarda versões do que lá está — mas o código vive neste repositório, que é
+onde as versões são para estar. Se precisares de voltar atrás, colas outra vez.
+
+### Ou pela linha de comandos
+
+Precisa de um *access token* teu (*Account → Access Tokens*, no painel) e do *reference id*
+do projeto (está no URL do painel, e em *Settings → General*):
+
 ```bash
-supabase functions deploy criar-utilizador
+SUPABASE_ACCESS_TOKEN=o-teu-token npx supabase@latest functions deploy criar-utilizador --project-ref o-teu-ref
 ```
 
 ```bash
-supabase functions deploy repor-password
+SUPABASE_ACCESS_TOKEN=o-teu-token npx supabase@latest functions deploy repor-password --project-ref o-teu-ref
 ```
 
-São o único código que corre do lado do servidor, e existem por uma razão só: criar uma
-conta e mudar a password de outra pessoa exigem a chave de serviço.
+Corre na raiz do repositório — é de lá que o comando lê a pasta `supabase/functions/`.
 
-Sem elas, a aplicação funciona toda — menos dar acesso a alguém novo e repor passwords.
+### Confirmar que ficaram de pé
+
+Na aplicação, em **Utilizadores → Dar acesso**. Se a função não estiver publicada, o erro
+diz-te isso com todas as letras em vez de um "não foi possível".
 
 ---
 

@@ -207,8 +207,21 @@
        top: 0 o campo cola-se mas fica escondido por ela. */
     top: calc(var(--topo-altura) + env(safe-area-inset-top));
     z-index: 5;
-    margin: calc(var(--e-4) * -1) calc(var(--e-4) * -1) 0;
-    padding: var(--e-3) var(--e-4);
+    margin-top: calc(var(--e-2) * -1);
+  }
+
+  /*
+   * O fundo da barra é desenhado por trás, e não com `padding` no campo.
+   *
+   * Com `padding` o campo afastava-se da esquerda e o ícone da lupa, que se
+   * posiciona a partir deste mesmo elemento, ficava de fora da caixa — à
+   * esquerda do bordo arredondado, em vez de dentro dele.
+   */
+  .balcao__catalogo .campo--com-icone::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: calc(var(--e-2) * -1) calc(var(--e-4) * -1);
     background: var(--fundo);
   }
 

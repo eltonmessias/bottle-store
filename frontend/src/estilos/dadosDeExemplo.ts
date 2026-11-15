@@ -33,6 +33,19 @@ import type {
   VendaFiada,
 } from '../types/dominio';
 
+/**
+ * Um id com a forma de um UUID.
+ *
+ * Não é capricho: o encaminhador do `api.ts` reconhece o id no caminho por um
+ * `/[0-9a-f-]{8,}/`, e com ids curtos como `u1` o caminho não era reconhecido
+ * — `PUT /profiles/u1/password` não batia com nenhuma rota. O exemplo tem de
+ * usar ids da forma dos verdadeiros, senão testa um caminho que não existe.
+ */
+function id(prefixo: string, numero: number): string {
+  const fim = String(numero).padStart(4, '0');
+  return `${prefixo}0000-0000-4000-8000-00000000${fim}`;
+}
+
 function pagina<T>(conteudo: T[]): Pagina<T> {
   return { conteudo, pagina: 0, tamanho: 50, total: conteudo.length, totalPaginas: 1 };
 }
@@ -53,7 +66,7 @@ function soData(atras: number): string {
 // ----------------------------------------------------------------- produtos
 
 function produto(
-  id: string,
+  idDoProduto: string,
   nome: string,
   categoria: string,
   unidadeBase: string,
@@ -62,9 +75,9 @@ function produto(
   niveis: [string, number, number, number][],
 ): Produto {
   return {
-    id,
+    id: idDoProduto,
     nome,
-    categoriaId: `cat-${categoria.toLowerCase()}`,
+    categoriaId: id('bbbb', categoria.length),
     categoriaNome: categoria,
     unidadeBase,
     stockInicial: stock,
@@ -73,7 +86,7 @@ function produto(
     stockAtual: stock,
     abaixoDoMinimo: stock < stockMinimo,
     niveis: niveis.map(([nomeNivel, fatorBase, precoCompra, precoVenda], indice) => ({
-      id: `${id}-n${indice}`,
+      id: `${idDoProduto}-n${indice}`,
       nome: nomeNivel,
       fatorBase,
       precoCompra,
@@ -97,44 +110,46 @@ function produto(
  */
 function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
   const PRODUTOS: Produto[] = [
-    produto('p1', '2M 550ml', 'Cervejas', 'garrafa', 312, 48, [
+    produto(id('aaaa', 1), '2M 550ml', 'Cervejas', 'garrafa', 312, 48, [
       ['Garrafa', 1, 68, 90],
       ['Caixa', 24, 1632, 2000],
     ]),
-    produto('p2', 'Laurentina Preta 550ml', 'Cervejas', 'garrafa', 3, 24, [
+    produto(id('aaaa', 2), 'Laurentina Preta 550ml', 'Cervejas', 'garrafa', 3, 24, [
       ['Garrafa', 1, 72, 95],
       ['Caixa', 24, 1728, 2150],
     ]),
-    produto('p3', 'Manica 550ml', 'Cervejas', 'garrafa', 0, 24, [
+    produto(id('aaaa', 3), 'Manica 550ml', 'Cervejas', 'garrafa', 0, 24, [
       ['Garrafa', 1, 68, 90],
       ['Caixa', 24, 1632, 2000],
     ]),
-    produto('p4', 'Coca-Cola 500ml', 'Refrigerantes', 'garrafa', 96, 24, [
+    produto(id('aaaa', 4), 'Coca-Cola 500ml', 'Refrigerantes', 'garrafa', 96, 24, [
       ['Garrafa', 1, 42, 60],
       ['Pack', 6, 252, 340],
     ]),
-    produto('p5', 'Tipo Tinto 1L', 'Vinhos', 'garrafa', 41, 12, [['Garrafa', 1, 320, 450]]),
-    produto('p6', 'Cigarros SM', 'Tabaco', 'unidade', 740, 200, [
+    produto(id('aaaa', 5), 'Tipo Tinto 1L', 'Vinhos', 'garrafa', 41, 12, [
+      ['Garrafa', 1, 320, 450],
+    ]),
+    produto(id('aaaa', 6), 'Cigarros SM', 'Tabaco', 'unidade', 740, 200, [
       ['Unidade', 1, 7, 10],
       ['Maço', 20, 140, 180],
     ]),
-    produto('p7', 'Água Namaacha 1.5L', 'Águas', 'garrafa', 58, 24, [
+    produto(id('aaaa', 7), 'Água Namaacha 1.5L', 'Águas', 'garrafa', 58, 24, [
       ['Garrafa', 1, 34, 50],
       ['Caixa', 12, 408, 540],
     ]),
-    produto('p8', 'Whisky Jameson 750ml', 'Espirituosas', 'garrafa', 7, 4, [
+    produto(id('aaaa', 8), 'Whisky Jameson 750ml', 'Espirituosas', 'garrafa', 7, 4, [
       ['Dose', 0.05, 140, 250],
       ['Garrafa', 1, 2800, 3900],
     ]),
   ];
 
   const CATEGORIAS: Categoria[] = [
-    { id: 'cat-cervejas', nome: 'Cervejas' },
-    { id: 'cat-refrigerantes', nome: 'Refrigerantes' },
-    { id: 'cat-vinhos', nome: 'Vinhos' },
-    { id: 'cat-tabaco', nome: 'Tabaco' },
-    { id: 'cat-aguas', nome: 'Águas' },
-    { id: 'cat-espirituosas', nome: 'Espirituosas' },
+    { id: id('bbbb', 8), nome: 'Cervejas' },
+    { id: id('bbbb', 13), nome: 'Refrigerantes' },
+    { id: id('bbbb', 6), nome: 'Vinhos' },
+    { id: id('bbbb', 6), nome: 'Tabaco' },
+    { id: id('bbbb', 5), nome: 'Águas' },
+    { id: id('bbbb', 12), nome: 'Espirituosas' },
   ];
 
   const STOCK: LinhaDeStock[] = PRODUTOS.map((p) => ({
@@ -149,8 +164,8 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
 
   const MOVIMENTOS: MovimentoDeStock[] = [
     {
-      id: 'm4',
-      produtoId: 'p1',
+      id: id('eeee', 4),
+      produtoId: id('aaaa', 1),
       tipo: 'ajuste',
       qtdBase: -4,
       vendaId: null,
@@ -159,18 +174,18 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
       stockAtual: 312,
     },
     {
-      id: 'm3',
-      produtoId: 'p1',
+      id: id('eeee', 3),
+      produtoId: id('aaaa', 1),
       tipo: 'venda',
       qtdBase: -24,
-      vendaId: 'v1',
+      vendaId: id('ffff', 1),
       nota: null,
       criadoEm: dia(1, '18:42'),
       stockAtual: 316,
     },
     {
-      id: 'm2',
-      produtoId: 'p1',
+      id: id('eeee', 2),
+      produtoId: id('aaaa', 1),
       tipo: 'entrada',
       qtdBase: 240,
       vendaId: null,
@@ -179,8 +194,8 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
       stockAtual: 340,
     },
     {
-      id: 'm1',
-      produtoId: 'p1',
+      id: id('eeee', 1),
+      produtoId: id('aaaa', 1),
       tipo: 'abertura',
       qtdBase: 100,
       vendaId: null,
@@ -193,7 +208,7 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
   // ------------------------------------------------------------------- vendas
 
   function venda(
-    id: string,
+    idDaVenda: string,
     atras: number,
     hora: string,
     forma: Venda['formaPagamento'],
@@ -205,9 +220,9 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
     const itens = linhas.map(
       ([itemId, produtoNome, nivelNome, quantidade, precoVenda, precoCompra], indice) => ({
         id: itemId,
-        produtoId: `p${indice + 1}`,
+        produtoId: id('aaaa', indice + 1),
         produtoNome,
-        nivelId: `n${indice}`,
+        nivelId: id('abdf', indice),
         nivelNome,
         fatorBase: 1,
         quantidade,
@@ -220,7 +235,7 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
     const subtotal = itens.reduce((soma, item) => soma + item.totalLinha, 0);
     const arredondado = Math.ceil(subtotal / 500) * 500;
     return {
-      id,
+      id: idDaVenda,
       subtotal,
       desconto: 0,
       total: subtotal,
@@ -239,34 +254,38 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
   }
 
   const VENDAS: Venda[] = [
-    venda('v1', 0, '19:40', 'dinheiro', 'Dinheiro', [
-      ['i1', '2M 550ml', 'Caixa', 1, 2000, 1632],
-      ['i2', 'Cigarros SM', 'Maço', 2, 180, 140],
+    venda(id('ffff', 1), 0, '19:40', 'dinheiro', 'Dinheiro', [
+      [id('abcd', 1), '2M 550ml', 'Caixa', 1, 2000, 1632],
+      [id('abcd', 2), 'Cigarros SM', 'Maço', 2, 180, 140],
     ]),
-    venda('v2', 0, '18:12', 'mpesa', 'M-Pesa', [['i3', 'Coca-Cola 500ml', 'Pack', 3, 340, 252]]),
+    venda(id('ffff', 2), 0, '18:12', 'mpesa', 'M-Pesa', [
+      [id('abcd', 3), 'Coca-Cola 500ml', 'Pack', 3, 340, 252],
+    ]),
     venda(
-      'v3',
+      id('ffff', 3),
       0,
       '17:05',
       'fiado',
       'Fiado',
-      [['i4', 'Whisky Jameson 750ml', 'Garrafa', 1, 3900, 2800]],
+      [[id('abcd', 4), 'Whisky Jameson 750ml', 'Garrafa', 1, 3900, 2800]],
       'ativa',
-      ['c1', 'Sr. Alberto'],
+      [id('cccc', 1), 'Sr. Alberto'],
     ),
-    venda('v4', 0, '15:48', 'dinheiro', 'Dinheiro', [
-      ['i5', 'Laurentina Preta 550ml', 'Garrafa', 4, 95, 72],
+    venda(id('ffff', 4), 0, '15:48', 'dinheiro', 'Dinheiro', [
+      [id('abcd', 5), 'Laurentina Preta 550ml', 'Garrafa', 4, 95, 72],
     ]),
     venda(
-      'v5',
+      id('ffff', 5),
       0,
       '14:20',
       'emola',
       'e-Mola',
-      [['i6', 'Água Namaacha 1.5L', 'Caixa', 2, 540, 408]],
+      [[id('abcd', 6), 'Água Namaacha 1.5L', 'Caixa', 2, 540, 408]],
       'cancelada',
     ),
-    venda('v6', 1, '20:10', 'cartao', 'Cartão', [['i7', 'Tipo Tinto 1L', 'Garrafa', 2, 450, 320]]),
+    venda(id('ffff', 6), 1, '20:10', 'cartao', 'Cartão', [
+      [id('abcd', 7), 'Tipo Tinto 1L', 'Garrafa', 2, 450, 320],
+    ]),
   ];
 
   const RESUMO: ResumoDeVendas = {
@@ -280,7 +299,7 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
 
   const CLIENTES: Cliente[] = [
     {
-      id: 'c1',
+      id: id('cccc', 1),
       nome: 'Sr. Alberto',
       telefone: '84 123 4567',
       nota: 'Leva sempre ao sábado',
@@ -288,7 +307,7 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
       criadoEm: dia(120),
     },
     {
-      id: 'c2',
+      id: id('cccc', 2),
       nome: 'Dona Fátima',
       telefone: '82 765 4321',
       nota: null,
@@ -296,7 +315,7 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
       criadoEm: dia(80),
     },
     {
-      id: 'c3',
+      id: id('cccc', 3),
       nome: 'Barraca do Zito',
       telefone: null,
       nota: null,
@@ -304,7 +323,7 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
       criadoEm: dia(40),
     },
     {
-      id: 'c4',
+      id: id('cccc', 4),
       nome: 'Sr. Chissano',
       telefone: '86 222 1111',
       nota: 'Já não aparece',
@@ -315,7 +334,7 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
 
   const DIVIDAS: DividaDoCliente[] = [
     {
-      clienteId: 'c1',
+      clienteId: id('cccc', 1),
       nome: 'Sr. Alberto',
       telefone: '84 123 4567',
       emDivida: 6400,
@@ -323,7 +342,7 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
       maisAntiga: dia(26),
     },
     {
-      clienteId: 'c2',
+      clienteId: id('cccc', 2),
       nome: 'Dona Fátima',
       telefone: '82 765 4321',
       emDivida: 1250,
@@ -334,15 +353,15 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
 
   const VENDAS_FIADAS: VendaFiada[] = [
     {
-      vendaId: 'v3',
+      vendaId: id('ffff', 3),
       vendidaEm: dia(26),
       total: 3900,
       recebido: 1500,
       emDivida: 2400,
       recebimentos: [
         {
-          id: 'r1',
-          vendaId: 'v3',
+          id: id('abce', 1),
+          vendaId: id('ffff', 3),
           valor: 1500,
           formaPagamento: 'dinheiro',
           formaPagamentoNome: 'Dinheiro',
@@ -353,7 +372,7 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
       ],
     },
     {
-      vendaId: 'v7',
+      vendaId: id('ffff', 7),
       vendidaEm: dia(9),
       total: 4000,
       recebido: 0,
@@ -450,7 +469,7 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
   // ------------------------------------------------------------ caixa e gente
 
   const CAIXA: SessaoDeCaixa = {
-    id: 'caixa-1',
+    id: id('abcf', 1),
     estado: 'aberta',
     abertaPor: 'Balcão de exemplo',
     abertaEm: dia(0, '08:00'),
@@ -461,7 +480,7 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
   };
 
   const EU: Perfil = {
-    id: 'u1',
+    id: id('dddd', 1),
     nome: 'Balcão de exemplo',
     papel: 'dono',
     dono: true,
@@ -471,9 +490,30 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
 
   const PERFIS: Perfil[] = [
     EU,
-    { id: 'u2', nome: 'Elsa', papel: 'gerente', dono: false, ativo: true, criadoEm: dia(200) },
-    { id: 'u3', nome: 'Jorge', papel: 'caixa', dono: false, ativo: true, criadoEm: dia(90) },
-    { id: 'u4', nome: 'Paulo', papel: 'caixa', dono: false, ativo: false, criadoEm: dia(400) },
+    {
+      id: id('dddd', 2),
+      nome: 'Elsa',
+      papel: 'gerente',
+      dono: false,
+      ativo: true,
+      criadoEm: dia(200),
+    },
+    {
+      id: id('dddd', 3),
+      nome: 'Jorge',
+      papel: 'caixa',
+      dono: false,
+      ativo: true,
+      criadoEm: dia(90),
+    },
+    {
+      id: id('dddd', 4),
+      nome: 'Paulo',
+      papel: 'caixa',
+      dono: false,
+      ativo: false,
+      criadoEm: dia(400),
+    },
   ];
 
   /** O que cada função do Supabase devolve nesta loja inventada. */

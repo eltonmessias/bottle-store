@@ -8,12 +8,13 @@ import { IconeMais } from '../../components/Icone';
 import { Modal } from '../../components/Modal';
 import { mensagemDoErro } from '../../lib/api';
 import { PAPEIS, nomeDoPapel } from '../auth/permissoes';
-import type { Papel } from '../../types/dominio';
+import type { Papel, Perfil } from '../../types/dominio';
 import { useSessao } from '../auth/useSessao';
 import {
   useDevolverAcesso,
   useMudarPapel,
   useRegistarUtilizador,
+  useReporPassword,
   useRetirarAcesso,
   useUtilizadores,
 } from './useUtilizadores';
@@ -27,12 +28,14 @@ import {
  */
 export function EcraDeUtilizadores() {
   const [aRegistar, setARegistar] = useState(false);
+  const [aRepor, setARepor] = useState<Perfil | null>(null);
   const { perfil } = useSessao();
   const { data, isPending, error, refetch, isFetching } = useUtilizadores();
   const registar = useRegistarUtilizador();
   const mudarPapel = useMudarPapel();
   const retirar = useRetirarAcesso();
   const devolver = useDevolverAcesso();
+  const reporPassword = useReporPassword();
 
   const utilizadores = data?.conteudo ?? [];
 
@@ -122,6 +125,14 @@ export function EcraDeUtilizadores() {
                       </select>
                     </label>
 
+                    <button
+                      type="button"
+                      className="botao botao--pequeno"
+                      onClick={() => setARepor(utilizador)}
+                    >
+                      Repor password
+                    </button>
+
                     {utilizador.ativo ? (
                       <button
                         type="button"
@@ -156,6 +167,36 @@ export function EcraDeUtilizadores() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {aRepor && (
+        <Modal
+          titulo={`Repor a password de ${aRepor.nome}`}
+          aoFechar={() => {
+            reporPassword.reset();
+            setARepor(null);
+          }}
+        >
+          <FormularioDePassword
+            aGravar={reporPassword.isPending}
+            erro={reporPassword.error}
+            aoCancelar={() => {
+              reporPassword.reset();
+              setARepor(null);
+            }}
+            aoGravar={(password) =>
+              reporPassword.mutate(
+                { id: aRepor.id, password },
+                {
+                  onSuccess: () => {
+                    reporPassword.reset();
+                    setARepor(null);
+                  },
+                },
+              )
+            }
+          />
+        </Modal>
       )}
 
       {aRegistar && (
@@ -267,6 +308,83 @@ function FormularioDeAcesso({
           disabled={aGravar || !prontoAGravar}
         >
           {aGravar ? 'A guardar…' : 'Dar acesso'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * A password nova de alguém da equipa.
+ *
+ * Escreve-se duas vezes de propósito: esta password é dita em voz alta a quem
+ * a vai usar, e uma letra trocada tranca a pessoa de fora sem ninguém
+ * perceber porquê. Não se mostra a antiga — não há como, nem faria falta.
+ */
+function FormularioDePassword({
+  aGravar,
+  erro,
+  aoGravar,
+  aoCancelar,
+}: {
+  aGravar: boolean;
+  erro: unknown;
+  aoGravar: (password: string) => void;
+  aoCancelar: () => void;
+}) {
+  const [password, setPassword] = useState('');
+  const [repetida, setRepetida] = useState('');
+
+  const curta = password !== '' && password.length < MINIMO_DA_PASSWORD;
+  const diferente = repetida !== '' && repetida !== password;
+  const pronto = password.length >= MINIMO_DA_PASSWORD && repetida === password;
+
+  return (
+    <form
+      className="formulario"
+      noValidate
+      onSubmit={(evento) => {
+        evento.preventDefault();
+        if (pronto) {
+          aoGravar(password);
+        }
+      }}
+    >
+      <label className="campo">
+        <span className="campo__etiqueta">Password nova</span>
+        <input
+          value={password}
+          type="password"
+          autoFocus
+          autoComplete="new-password"
+          aria-invalid={curta}
+          onChange={(evento) => setPassword(evento.target.value)}
+        />
+        <span className={curta ? 'campo__erro' : 'campo__dica'}>
+          Pelo menos {MINIMO_DA_PASSWORD} caracteres. Diga-lha em pessoa.
+        </span>
+      </label>
+
+      <label className="campo">
+        <span className="campo__etiqueta">Outra vez</span>
+        <input
+          value={repetida}
+          type="password"
+          autoComplete="new-password"
+          aria-invalid={diferente}
+          onChange={(evento) => setRepetida(evento.target.value)}
+        />
+        {diferente && <span className="campo__erro">As duas não são iguais.</span>}
+      </label>
+
+      {erro ? <Aviso tipo="erro">{mensagemDoErro(erro)}</Aviso> : null}
+
+      <div className="formulario__botoes">
+        <button type="button" className="botao" onClick={aoCancelar} disabled={aGravar}>
+          Cancelar
+        </button>
+        <button type="submit" className="botao botao--principal" disabled={aGravar || !pronto}>
+          {aGravar ? 'A repor…' : 'Repor password'}
         </button>
       </div>
     </form>

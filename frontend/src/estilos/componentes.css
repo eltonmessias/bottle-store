@@ -212,10 +212,15 @@
   padding-left: var(--e-10);
 }
 
+/*
+ * O ícone é centrado a partir da altura do campo, e não de um valor escrito à
+ * mão. Com o dedo o campo cresce para 44px (ver `toque.css`) e um `bottom`
+ * fixo deixava o ícone dois pixéis acima do texto.
+ */
 .campo__icone {
   position: absolute;
   left: var(--e-3);
-  bottom: 0.625rem;
+  bottom: calc((var(--altura-campo) - 1.25rem) / 2);
   width: 1.25rem;
   height: 1.25rem;
   color: var(--texto-suave);

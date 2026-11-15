@@ -17,10 +17,29 @@ const CHAVE_DE_SERVICO = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
 const MINIMO_DA_PASSWORD = 10;
 
+// O browser pergunta antes de chamar.
+//
+// O `functions.invoke` manda `Authorization`, `apikey` e `Content-Type`, e com
+// cabecalhos destes o browser faz primeiro um OPTIONS. Sem resposta a esse
+// OPTIONS -- e sem os cabecalhos de origem na resposta a serio -- a chamada
+// nunca chega ca dentro: o browser recusa-a sozinho, antes de sair.
+//
+// A origem e `*` de proposito: esta funcao nao abre nada por si. Quem a chama
+// tem de trazer o token de alguem que e dono da loja, e sem esse token a
+// resposta e a mesma de sempre. A app e um PWA que pode estar servido de
+// varios sitios, e fixar uma origem era trocar um problema real por uma lista
+// para manter a mao.
+const CABECALHOS_DE_ORIGEM = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Max-Age': '86400',
+};
+
 function resposta(corpo: unknown, estado = 200): Response {
   return new Response(JSON.stringify(corpo), {
     status: estado,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { ...CABECALHOS_DE_ORIGEM, 'Content-Type': 'application/json' },
   });
 }
 
@@ -29,6 +48,9 @@ function recusar(codigo: string, mensagem: string, estado = 400): Response {
 }
 
 Deno.serve(async (pedidoHttp) => {
+  if (pedidoHttp.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: CABECALHOS_DE_ORIGEM });
+  }
   if (pedidoHttp.method !== 'POST') {
     return recusar('METODO_INVALIDO', 'Use POST.', 405);
   }

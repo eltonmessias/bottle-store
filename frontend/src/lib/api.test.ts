@@ -132,6 +132,54 @@ describe('o encaminhador', () => {
     expect(rpc).not.toHaveBeenCalledWith('criar_utilizador', expect.anything());
   });
 
+  /*
+   * Quando o estado não é 2xx, o supabase-js põe `data` a nulo e mete a
+   * resposta inteira no `context` do erro. Ler de `data` dava sempre vazio, e
+   * o dono via a mensagem genérica em vez da que a função escreveu.
+   */
+  function recusaDaFuncao(estado: number, corpo: unknown) {
+    return {
+      data: null,
+      error: Object.assign(new Error('Edge Function returned a non-2xx status code'), {
+        context: new Response(JSON.stringify(corpo), { status: estado }),
+      }),
+    };
+  }
+
+  it('a recusa da Edge Function chega ao ecrã com as palavras dela', async () => {
+    invoke.mockResolvedValue(
+      recusaDaFuncao(409, {
+        codigo: 'EMAIL_EM_USO',
+        mensagem: 'Já existe uma conta com este email.',
+      }),
+    );
+
+    const erro = (await pedir('/profiles', {
+      metodo: 'POST',
+      corpo: { email: 'ana@loja.co.mz', password: 'umaPasswordLonga', nome: 'Ana' },
+    }).catch((causa) => causa)) as ErroDaApiError;
+
+    expect(erro).toBeInstanceOf(ErroDaApiError);
+    expect(erro.estado).toBe(409);
+    expect(erro.codigo).toBe('EMAIL_EM_USO');
+    expect(erro.message).toBe('Já existe uma conta com este email.');
+  });
+
+  it('e uma função que não está publicada diz isso, em vez de um erro qualquer', async () => {
+    // O 404 da plataforma não traz {codigo, mensagem}: traz o JSON dela.
+    invoke.mockResolvedValue(
+      recusaDaFuncao(404, { code: 'NOT_FOUND', message: 'Requested function was not found' }),
+    );
+
+    const erro = (await pedir('/profiles', {
+      metodo: 'POST',
+      corpo: { email: 'ana@loja.co.mz', password: 'umaPasswordLonga', nome: 'Ana' },
+    }).catch((causa) => causa)) as ErroDaApiError;
+
+    expect(erro.codigo).toBe('FUNCAO_NAO_PUBLICADA');
+    expect(erro.message).toContain('criar-utilizador');
+  });
+
   it('um caminho não ligado dá um erro que diz qual é', async () => {
     const erro = (await pedir('/inventado').catch((causa) => causa)) as ErroDaApiError;
 

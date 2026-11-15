@@ -71,3 +71,19 @@ export function useDevolverAcesso() {
     },
   });
 }
+
+/**
+ * Repõe a password de alguém da equipa.
+ *
+ * O ecrã já dizia que isto se fazia aqui, e não havia por onde: o caminho e a
+ * Edge Function existiam, mas ninguém lhes chamava. Quem se esquecesse da
+ * password ficava de fora até alguém ir ao painel do Supabase.
+ *
+ * Não mexe na lista — o que muda é a password, e essa não se mostra.
+ */
+export function useReporPassword() {
+  return useMutation({
+    mutationFn: ({ id, password }: { id: string; password: string }) =>
+      pedir<{ ok: boolean }>(`/profiles/${id}/password`, { metodo: 'PUT', corpo: { password } }),
+  });
+}
