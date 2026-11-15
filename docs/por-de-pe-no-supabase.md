@@ -148,6 +148,18 @@ seguir, que não verifica nada.
 Precisa de uma só coisa tua: um *access token* (*Account → Access Tokens*, no painel). Qual
 é o projeto sai do `frontend/.env.local`, que já está preenchido.
 
+No Windows, na janela do PowerShell que abre por omissão:
+
+```powershell
+$env:SUPABASE_ACCESS_TOKEN = "o-teu-token"
+```
+
+```powershell
+.\supabase\publicar-funcoes.ps1
+```
+
+No macOS, no Linux, ou numa linha de comandos com `bash`:
+
 ```bash
 SUPABASE_ACCESS_TOKEN=o-teu-token bash supabase/publicar-funcoes.sh
 ```
