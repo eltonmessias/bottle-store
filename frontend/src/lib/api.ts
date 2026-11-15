@@ -429,8 +429,24 @@ async function recusaDaFuncao(
   const contexto = (erro as { context?: unknown }).context;
   if (contexto instanceof Response) {
     try {
-      const corpo = (await contexto.clone().json()) as { codigo?: string; mensagem?: string };
-      return { estado: contexto.status, ...corpo };
+      const corpo = (await contexto.clone().json()) as {
+        codigo?: string;
+        mensagem?: string;
+        error?: string;
+        message?: string;
+      };
+      if (corpo.mensagem) {
+        return { estado: contexto.status, codigo: corpo.codigo, mensagem: corpo.mensagem };
+      }
+      // Não é uma recusa nossa — é a plataforma, ou a função a rebentar antes
+      // de poder responder. Dizer o estado e o que lá vier é melhor do que o
+      // "não foi possível" que não deixa ninguém seguir em frente.
+      const dito = corpo.error ?? corpo.message;
+      return {
+        estado: contexto.status,
+        codigo: corpo.codigo,
+        mensagem: dito ? `${dito} (${contexto.status})` : undefined,
+      };
     } catch {
       // Uma recusa da plataforma (função não publicada, por exemplo) não traz
       // JSON nenhum; fica-se pelo estado, que já diz alguma coisa.
@@ -451,14 +467,20 @@ async function naFuncao(nome: string, corpo: Record<string, unknown>): Promise<u
 
   if (resposta.error) {
     const recusa = await recusaDaFuncao(resposta.error, resposta.data);
+    // O 404 vem da plataforma, não da função: o "Requested function was not
+    // found" dela não diz a ninguém o que fazer a seguir, e isto diz.
     const naoPublicada = recusa.estado === 404 && !recusa.codigo;
+    if (naoPublicada) {
+      throw new ErroDaApiError(
+        404,
+        'FUNCAO_NAO_PUBLICADA',
+        `A função "${nome}" ainda não está publicada no Supabase. Veja o guia em docs/.`,
+      );
+    }
     throw new ErroDaApiError(
       recusa.estado,
-      recusa.codigo ?? (naoPublicada ? 'FUNCAO_NAO_PUBLICADA' : 'ERRO_DESCONHECIDO'),
-      recusa.mensagem ??
-        (naoPublicada
-          ? `A função "${nome}" ainda não está publicada no Supabase. Veja o guia em docs/.`
-          : 'Não foi possível completar a operação. Tente novamente.'),
+      recusa.codigo ?? 'ERRO_DESCONHECIDO',
+      recusa.mensagem ?? 'Não foi possível completar a operação. Tente novamente.',
     );
   }
   return resposta.data;

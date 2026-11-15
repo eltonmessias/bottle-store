@@ -68,7 +68,25 @@ const PAPEIS: Record<string, string> = {
   caixa: 'cashier',
 };
 
+// O que rebenta tambem tem de ser legivel.
+//
+// Uma excecao que escape daqui sai como um 500 da plataforma, com um corpo
+// que nao tem {codigo, mensagem} -- e a app, que procura a mensagem ai, fica
+// com "nao foi possivel completar a operacao" e mais nada. Um erro que nao se
+// consegue ler custa mais do que o erro.
 Deno.serve(async (pedidoHttp) => {
+  try {
+    return await tratar(pedidoHttp);
+  } catch (causa) {
+    return recusar(
+      'ERRO_INESPERADO',
+      `A função falhou: ${causa instanceof Error ? causa.message : String(causa)}`,
+      500,
+    );
+  }
+});
+
+async function tratar(pedidoHttp: Request): Promise<Response> {
   if (pedidoHttp.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: CABECALHOS_DE_ORIGEM });
   }
@@ -92,6 +110,9 @@ Deno.serve(async (pedidoHttp) => {
   }
   if (!quem || quem.dono !== true) {
     return recusar('SEM_PERMISSAO', 'Só o dono dá acesso a alguém.', 403);
+  }
+  if (!quem.loja?.id) {
+    return recusar('SEM_LOJA', 'A sua conta não está ligada a nenhuma loja.', 403);
   }
 
   let corpo: Pedido;
@@ -139,7 +160,9 @@ Deno.serve(async (pedidoHttp) => {
       jaExiste ? 'EMAIL_EM_USO' : 'ERRO_AO_CRIAR',
       jaExiste
         ? 'Já existe uma conta com este email.'
-        : 'Não foi possível criar a conta. Tente outra vez.',
+        // Quem chega aqui e o dono da loja, e ja foi confirmado como tal.
+        // Esconder-lhe a razao so lhe tira a hipotese de a resolver.
+        : `Não foi possível criar a conta: ${erroDeCriar.message}`,
       jaExiste ? 409 : 400,
     );
   }
@@ -156,7 +179,7 @@ Deno.serve(async (pedidoHttp) => {
     .from('users')
     .insert({
       id: criado.user.id,
-      tenant_id: quem.loja.id,
+      tenant_id: quem.loja?.id,
       name: nome,
       role: papel,
       email,
@@ -170,8 +193,10 @@ Deno.serve(async (pedidoHttp) => {
     // Desfaz-se, senao o dono tenta outra vez e leva EMAIL_EM_USO por uma
     // conta que ninguem consegue usar.
     await comoServico.auth.admin.deleteUser(criado.user.id);
-    return recusar('ERRO_AO_CRIAR',
-      'A conta foi criada mas não ficou ligada à loja. Tente outra vez.');
+    return recusar(
+      'ERRO_AO_CRIAR',
+      `A conta foi criada mas não ficou ligada à loja: ${erroDaLinha?.message ?? 'sem linha'}`,
+    );
   }
 
   return resposta({
@@ -183,4 +208,4 @@ Deno.serve(async (pedidoHttp) => {
     email: linha.email,
     criadoEm: linha.created_at,
   }, 201);
-});
+}
