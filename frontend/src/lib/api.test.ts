@@ -180,6 +180,25 @@ describe('o encaminhador', () => {
     expect(erro.message).toContain('criar-utilizador');
   });
 
+  it('um pedido que o browser recusa diz que nunca chegou a sair', async () => {
+    /*
+     * O `functions.invoke` nao lanca quando o `fetch` falha: devolve o erro
+     * sem `context`, porque nao houve resposta nenhuma. Era aqui que a app
+     * dizia "nao foi possivel completar a operacao" -- e um pedido travado
+     * pelo browser nao aparece nos logs do servidor, por isso essa frase nao
+     * deixava ninguem seguir em frente.
+     */
+    invoke.mockResolvedValue({ data: null, error: new TypeError('Failed to fetch') });
+
+    const erro = (await pedir('/profiles', {
+      metodo: 'POST',
+      corpo: { email: 'ana@loja.co.mz', password: 'umaPasswordLonga', nome: 'Ana' },
+    }).catch((causa) => causa)) as ErroDaApiError;
+
+    expect(erro.codigo).toBe('PEDIDO_NAO_SAIU');
+    expect(erro.message).toContain('nunca o recebeu');
+  });
+
   it('um caminho não ligado dá um erro que diz qual é', async () => {
     const erro = (await pedir('/inventado').catch((causa) => causa)) as ErroDaApiError;
 

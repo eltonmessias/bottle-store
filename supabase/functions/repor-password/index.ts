@@ -29,12 +29,24 @@ const MINIMO_DA_PASSWORD = 10;
 // resposta e a mesma de sempre. A app e um PWA que pode estar servido de
 // varios sitios, e fixar uma origem era trocar um problema real por uma lista
 // para manter a mao.
-const CABECALHOS_DE_ORIGEM = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Max-Age': '86400',
-};
+//
+// A lista de cabecalhos permitidos e devolvida a partir do que o browser
+// pergunta, e nao escrita a mao. Uma lista a mao fica desactualizada em
+// silencio: basta a biblioteca passar a mandar mais um cabecalho e o browser
+// recusa o pedido sozinho -- nao chega ca nada, nao aparece nada nos logs, e
+// a app so sabe que "falhou". Devolver o que foi pedido nao abre nada: quem
+// chama continua a precisar do token de um dono.
+function cabecalhosDeOrigem(pedidoHttp?: Request): Record<string, string> {
+  const pedidos = pedidoHttp?.headers.get('Access-Control-Request-Headers');
+  return {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': pedidos ?? 'authorization, apikey, content-type, x-client-info',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Max-Age': '86400',
+  };
+}
+
+const CABECALHOS_DE_ORIGEM = cabecalhosDeOrigem();
 
 function resposta(corpo: unknown, estado = 200): Response {
   return new Response(JSON.stringify(corpo), {
@@ -49,7 +61,7 @@ function recusar(codigo: string, mensagem: string, estado = 400): Response {
 
 Deno.serve(async (pedidoHttp) => {
   if (pedidoHttp.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: CABECALHOS_DE_ORIGEM });
+    return new Response(null, { status: 204, headers: cabecalhosDeOrigem(pedidoHttp) });
   }
   if (pedidoHttp.method !== 'POST') {
     return recusar('METODO_INVALIDO', 'Use POST.', 405);

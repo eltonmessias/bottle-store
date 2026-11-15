@@ -453,7 +453,23 @@ async function recusaDaFuncao(
       return { estado: contexto.status };
     }
   }
-  return { estado: 400, ...((dados ?? {}) as { codigo?: string; mensagem?: string }) };
+  /*
+   * Sem `context` nao houve resposta nenhuma: o pedido nao chegou a sair do
+   * aparelho. E quase sempre o browser a recusa-lo por causa da pergunta que
+   * faz antes (o OPTIONS), e nesse caso nada aparece nos logs do servidor --
+   * o que torna isto muito dificil de perceber se a app so disser "falhou".
+   */
+  const corpo = (dados ?? {}) as { codigo?: string; mensagem?: string };
+  if (!corpo.mensagem) {
+    return {
+      estado: 0,
+      codigo: 'PEDIDO_NAO_SAIU',
+      mensagem:
+        'O pedido não chegou a sair deste aparelho — o servidor nunca o recebeu. ' +
+        'Verifique a ligação; se ela estiver boa, é a função que o browser está a recusar.',
+    };
+  }
+  return { estado: 400, ...corpo };
 }
 
 /** Chama uma Edge Function, que é onde vive o que precisa da chave de serviço. */
