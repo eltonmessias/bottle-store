@@ -228,7 +228,12 @@ export function FechoDaVenda({
           <dt>Total a pagar</dt>
           <dd>{formatMT(carrinho.total)}</dd>
         </div>
-        {carrinho.formaPagamento === 'dinheiro' && (
+        {/*
+         * O troco só existe depois de haver dinheiro em cima do balcão. Antes
+         * disso era uma linha a dizer "0,00 MT" — altura que fazia falta às
+         * linhas do carrinho, e um número que ninguém precisa de ler.
+         */}
+        {carrinho.formaPagamento === 'dinheiro' && carrinho.valorRecebido > 0 && (
           <div className="totais__linha totais__linha--destaque">
             <dt>Troco</dt>
             <dd>{formatMT(carrinho.troco)}</dd>

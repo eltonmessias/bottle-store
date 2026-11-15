@@ -152,22 +152,23 @@ describe('a tradução dos erros', () => {
 
   it('o código de negócio vem no hint', async () => {
     rpc.mockResolvedValue(
-      erroDoPostgres('P0001',
+      erroDoPostgres(
+        'P0001',
         'Stock insuficiente para Cigarros SM: existem 10 unidade e foram pedidas 200.',
-        'STOCK_INSUFICIENTE'),
+        'STOCK_INSUFICIENTE',
+      ),
     );
 
-    const erro = (await pedir('/sales', { metodo: 'POST', corpo: {} })
-      .catch((causa) => causa)) as ErroDaApiError;
+    const erro = (await pedir('/sales', { metodo: 'POST', corpo: {} }).catch(
+      (causa) => causa,
+    )) as ErroDaApiError;
 
     expect(erro.eStockInsuficiente).toBe(true);
     expect(erro.message).toContain('Stock insuficiente para Cigarros SM');
   });
 
   it('o 42501 é uma recusa de permissão, e sai 403', async () => {
-    rpc.mockResolvedValue(
-      erroDoPostgres('42501', 'Os relatorios sao do dono.', 'SEM_PERMISSAO'),
-    );
+    rpc.mockResolvedValue(erroDoPostgres('42501', 'Os relatorios sao do dono.', 'SEM_PERMISSAO'));
 
     const erro = (await pedir('/reports/daily').catch((causa) => causa)) as ErroDaApiError;
 
@@ -177,12 +178,12 @@ describe('a tradução dos erros', () => {
 
   it('a caixa fechada é 403 e não 401', async () => {
     rpc.mockResolvedValue(
-      erroDoPostgres('42501', 'A caixa está fechada. Peça ao dono para a abrir.',
-        'CAIXA_FECHADA'),
+      erroDoPostgres('42501', 'A caixa está fechada. Peça ao dono para a abrir.', 'CAIXA_FECHADA'),
     );
 
-    const erro = (await pedir('/sales', { metodo: 'POST', corpo: {} })
-      .catch((causa) => causa)) as ErroDaApiError;
+    const erro = (await pedir('/sales', { metodo: 'POST', corpo: {} }).catch(
+      (causa) => causa,
+    )) as ErroDaApiError;
 
     // Um 401 punha o ecrã a tentar autenticar outra vez, em ciclo, por uma
     // porta que não se abre com credenciais nenhumas.

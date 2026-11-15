@@ -9,8 +9,11 @@
 export function traduzirErroDeLogin(mensagem: string): string {
   const original = mensagem.toLowerCase();
 
-  if (original.includes('sem ligação') || original.includes('failed to fetch')
-      || original.includes('network')) {
+  if (
+    original.includes('sem ligação') ||
+    original.includes('failed to fetch') ||
+    original.includes('network')
+  ) {
     return 'Sem ligação ao servidor. Verifique a rede e tente outra vez.';
   }
   // O backend manda a mensagem certa (email ou password errados, demasiadas

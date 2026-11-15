@@ -20,6 +20,8 @@ export function Carrinho({ carrinho }: { carrinho: EstadoDoCarrinho }) {
       <ul className="carrinho__linhas">
         {carrinho.linhas.map((linha) => {
           const chave = chaveDaLinha(linha.produtoId, linha.nivelId);
+          const maximo = carrinho.maximoPorLinha.get(chave) ?? null;
+          const noTeto = maximo !== null && linha.quantidade >= maximo;
           return (
             <li key={chave} className="carrinho__linha">
               <div className="carrinho__descricao">
@@ -43,6 +45,7 @@ export function Carrinho({ carrinho }: { carrinho: EstadoDoCarrinho }) {
                   type="number"
                   className="carrinho__campo"
                   min={0}
+                  max={maximo ?? undefined}
                   step={1}
                   inputMode="numeric"
                   pattern="[0-9]*"
@@ -56,6 +59,8 @@ export function Carrinho({ carrinho }: { carrinho: EstadoDoCarrinho }) {
                   type="button"
                   className="botao botao--quadrado botao--pequeno"
                   aria-label={`Mais um ${linha.nivelNome} de ${linha.produtoNome}`}
+                  disabled={noTeto}
+                  title={noTeto ? 'Não há mais stock' : undefined}
                   onClick={() => carrinho.mudarQuantidade(chave, linha.quantidade + 1)}
                 >
                   <IconeMais className="botao__icone" />
@@ -76,6 +81,17 @@ export function Carrinho({ carrinho }: { carrinho: EstadoDoCarrinho }) {
           );
         })}
       </ul>
+
+      {/*
+       * O travão diz porque parou. Vive em `status` e não em `alert`: é uma
+       * informação de rotina ao balcão — acabou o stock daquele nível — e um
+       * alerta a cada toque a mais cansa quem usa leitor de ecrã.
+       */}
+      {carrinho.limiteDeStock && (
+        <p className="carrinho__limite" role="status">
+          {carrinho.limiteDeStock}
+        </p>
+      )}
 
       {carrinho.problemas.length > 0 && (
         <Aviso tipo="erro">

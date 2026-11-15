@@ -209,8 +209,11 @@ async function encaminhar(
       const { password } = corpo as { password: string };
       const { error } = await supabase.auth.updateUser({ password });
       if (error) {
-        throw new ErroDaApiError(error.status ?? 400, 'PASSWORD_RECUSADA',
-          'Não foi possível mudar a password. Use pelo menos 10 caracteres.');
+        throw new ErroDaApiError(
+          error.status ?? 400,
+          'PASSWORD_RECUSADA',
+          'Não foi possível mudar a password. Use pelo menos 10 caracteres.',
+        );
       }
       return undefined;
     }
@@ -372,7 +375,7 @@ async function encaminhar(
       // Criar um utilizador precisa da chave de serviço, que nunca pode estar
       // aqui. Vai à Edge Function, que a tem e que confirma do lado dela que
       // quem pede é dono.
-      return naFuncao('criar-utilizador', corpo);
+      return naFuncao('criar-utilizador', comoCorpo(corpo));
 
     case 'PUT /profiles/:id/papel':
       return chamar('mudar_papel', { utilizador_id: idDe(caminho), papel: texto(p.papel) });
@@ -400,8 +403,18 @@ async function encaminhar(
   }
 }
 
+/**
+ * O corpo do pedido como objeto.
+ *
+ * O `pedir` recebe o corpo como `unknown`, porque cada caminho tem a sua
+ * forma; quem chama uma Edge Function é que sabe que ali vai um objeto.
+ */
+function comoCorpo(corpo: unknown): Record<string, unknown> {
+  return corpo && typeof corpo === 'object' ? (corpo as Record<string, unknown>) : {};
+}
+
 /** Chama uma Edge Function, que é onde vive o que precisa da chave de serviço. */
-async function naFuncao(nome: string, corpo: unknown): Promise<unknown> {
+async function naFuncao(nome: string, corpo: Record<string, unknown>): Promise<unknown> {
   let resposta;
   try {
     resposta = await supabase.functions.invoke(nome, { body: corpo });
@@ -452,8 +465,11 @@ export async function descarregar(
   parametros?: Opcoes['parametros'],
 ): Promise<void> {
   if (!caminho.startsWith('/reports/export')) {
-    throw new ErroDaApiError(500, 'CAMINHO_NAO_ENCAMINHADO',
-      `Não há descarga ligada a ${caminho}.`);
+    throw new ErroDaApiError(
+      500,
+      'CAMINHO_NAO_ENCAMINHADO',
+      `Não há descarga ligada a ${caminho}.`,
+    );
   }
 
   const p = parametros ?? {};

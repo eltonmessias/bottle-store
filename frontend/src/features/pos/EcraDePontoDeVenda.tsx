@@ -142,6 +142,9 @@ export function EcraDePontoDeVenda() {
         procura={procura}
         aoMudarProcura={setProcura}
         aoEscolher={(produto, nivel) => carrinho.adicionar(produto, nivel)}
+        espacoPara={(produto, nivel) =>
+          carrinho.espacoParaNivel(produto.id, nivel.id, nivel.fatorBase)
+        }
       />
 
       {estreito ? (
@@ -182,9 +185,7 @@ export function EcraDePontoDeVenda() {
               </span>
 
               <span className="balcao__barra-rodape">
-                <span className="balcao__barra-artigos">
-                  {carrinho.totalDeArtigos} no carrinho
-                </span>
+                <span className="balcao__barra-artigos">{carrinho.totalDeArtigos} no carrinho</span>
                 <span className="balcao__barra-total">{formatMT(carrinho.total)}</span>
                 <span className="balcao__barra-acao">Cobrar</span>
               </span>

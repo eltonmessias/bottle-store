@@ -60,11 +60,16 @@ const armazenamento = {
  * teste — também limpa. É a pergunta certa: a cache não vale por ser recente,
  * vale por ser do mesmo sítio.
  */
-const DE_ONDE_VEM = `supabase:${import.meta.env.VITE_SUPABASE_URL ?? 'sem-url'}`;
+export const DE_ONDE_VEM = `supabase:${import.meta.env.VITE_SUPABASE_URL ?? 'sem-url'}`;
 
+/*
+ * O `buster` não é opção do persister — é do `persistOptions`, onde o
+ * `PersistQueryClientProvider` o lê. Estava aqui, e aqui não faz nada: o
+ * persister destrutura as opções que conhece e ignora o resto, sem erro
+ * nenhum. Ou seja, a cache do servidor antigo continuava a ser restaurada.
+ */
 export const persistenciaLocal = createAsyncStoragePersister({
   storage: armazenamento,
   key: CHAVE,
   throttleTime: 1000,
-  buster: DE_ONDE_VEM,
 });

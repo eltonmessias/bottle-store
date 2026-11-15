@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   arredondar,
   faltaParaConfirmar,
+  maximoDoNivel,
   podeConfirmar,
   problemasDeStock,
+  quantidadeQueCabe,
   subtotalDe,
   totalDaLinha,
   totalDaVenda,
@@ -194,5 +196,122 @@ describe('podeConfirmar', () => {
 
   it('aceita o fiado com cliente, sem pedir dinheiro nenhum', () => {
     expect(podeConfirmar({ ...base, formaPagamento: 'fiado', clienteId: 'alberto' })).toBe(true);
+  });
+});
+
+describe('maximoDoNivel', () => {
+  const stock = (unidades: number) => new Map([['cigarros', unidades]]);
+
+  it('conta quantos níveis inteiros o stock dá', () => {
+    expect(
+      maximoDoNivel({
+        linhas: [],
+        produtoId: 'cigarros',
+        nivelId: 'caixa',
+        fatorBase: 200,
+        stockPorProduto: stock(450),
+      }),
+    ).toBe(2);
+  });
+
+  it('não perde um nível nas sobras das vírgulas flutuantes', () => {
+    /*
+     * Uma dose de 0,05 garrafas é o caso real do whisky. Com uma garrafa em
+     * stock e uma dose já no carrinho sobram 0,95 garrafas, e em JavaScript
+     * 0.95 / 0.05 dá 18,999999999999996 — o floor disso tirava uma dose ao
+     * balcão. São 19 doses, e as 19 vendem-se.
+     */
+    const dose: LinhaDoCarrinho = {
+      produtoId: 'whisky',
+      produtoNome: 'Whisky',
+      unidadeBase: 'garrafa',
+      nivelId: 'dose',
+      nivelNome: 'Dose',
+      fatorBase: 0.05,
+      precoVenda: 250,
+      quantidade: 1,
+    };
+
+    expect(
+      maximoDoNivel({
+        linhas: [dose],
+        produtoId: 'whisky',
+        // Outro nível do mesmo produto, para a dose já no carrinho contar.
+        nivelId: 'dose-dupla',
+        fatorBase: 0.05,
+        stockPorProduto: new Map([['whisky', 1]]),
+      }),
+    ).toBe(19);
+  });
+
+  it('sem stock conhecido não há máximo', () => {
+    expect(
+      maximoDoNivel({
+        linhas: [],
+        produtoId: 'cigarros',
+        nivelId: 'caixa',
+        fatorBase: 200,
+        stockPorProduto: new Map(),
+      }),
+    ).toBeNull();
+  });
+
+  it('um nível que não vale nada não tem máximo que se calcule', () => {
+    // Dividir por zero daria Infinity, e por um negativo daria um máximo ao
+    // contrário. Nos dois casos quem decide passa a ser o servidor.
+    for (const fatorBase of [0, -1]) {
+      expect(
+        maximoDoNivel({
+          linhas: [],
+          produtoId: 'cigarros',
+          nivelId: 'estranho',
+          fatorBase,
+          stockPorProduto: stock(100),
+        }),
+      ).toBeNull();
+    }
+  });
+});
+
+describe('quantidadeQueCabe', () => {
+  const stock = (unidades: number) => new Map([['cigarros', unidades]]);
+  const pedido = (pedida: number, unidades: number) =>
+    quantidadeQueCabe({
+      pedida,
+      linhas: [],
+      produtoId: 'cigarros',
+      nivelId: 'caixa',
+      nivelNome: 'Caixa',
+      fatorBase: 200,
+      stockPorProduto: stock(unidades),
+    });
+
+  it('deixa passar o que cabe, sem dizer nada', () => {
+    expect(pedido(2, 450)).toEqual({ quantidade: 2, aviso: null });
+  });
+
+  it('corta no que cabe e diz quanto é', () => {
+    expect(pedido(3, 450)).toEqual({ quantidade: 2, aviso: 'Só dá para 2 caixas.' });
+  });
+
+  it('não deixa passar nada quando não há, e diz porquê', () => {
+    expect(pedido(1, 150)).toEqual({
+      quantidade: 0,
+      aviso: 'Não há mais stock para vender à caixa.',
+    });
+  });
+
+  it('a frase concorda com o género da unidade', () => {
+    const { aviso } = quantidadeQueCabe({
+      pedida: 1,
+      linhas: [],
+      produtoId: 'cigarros',
+      nivelId: 'maco',
+      nivelNome: 'Maço',
+      fatorBase: 20,
+      stockPorProduto: stock(5),
+    });
+
+    expect(aviso).toBe('Não há mais stock para vender ao maço.');
   });
 });

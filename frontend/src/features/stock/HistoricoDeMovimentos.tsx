@@ -7,6 +7,9 @@ import type { TipoMovimento } from '../../types/dominio';
 import { useMovimentos } from './useStock';
 
 const NOMES: Record<TipoMovimento, string> = {
+  // O stock inicial é um movimento como os outros — é a primeira linha do
+  // ledger de um produto, e sem nome aparecia em branco.
+  abertura: 'Stock inicial',
   entrada: 'Entrada',
   venda: 'Venda',
   devolucao: 'Devolução',

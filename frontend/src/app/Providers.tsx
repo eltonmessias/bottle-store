@@ -3,7 +3,7 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { useState, type ReactNode } from 'react';
 import { SessaoProvider } from '../features/auth/SessaoProvider';
 import { ErroDaApiError } from '../lib/api';
-import { persistenciaLocal, VALIDADE_DA_CACHE } from '../sync/persistencia';
+import { DE_ONDE_VEM, persistenciaLocal, VALIDADE_DA_CACHE } from '../sync/persistencia';
 import { SincronizacaoProvider } from '../sync/SincronizacaoProvider';
 
 /**
@@ -46,7 +46,12 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <PersistQueryClientProvider
       client={cache}
-      persistOptions={{ persister: persistenciaLocal, maxAge: VALIDADE_DA_CACHE }}
+      persistOptions={{
+        persister: persistenciaLocal,
+        maxAge: VALIDADE_DA_CACHE,
+        // A cache só se restaura se for do mesmo servidor. Ver persistencia.ts.
+        buster: DE_ONDE_VEM,
+      }}
     >
       <SincronizacaoProvider>
         <SessaoProvider>{children}</SessaoProvider>

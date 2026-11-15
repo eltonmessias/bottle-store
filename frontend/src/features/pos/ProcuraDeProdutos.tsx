@@ -20,10 +20,16 @@ export function ProcuraDeProdutos({
   procura,
   aoMudarProcura,
   aoEscolher,
+  espacoPara,
 }: {
   procura: string;
   aoMudarProcura: (texto: string) => void;
   aoEscolher: (produto: Produto, nivel: NivelDeVenda) => void;
+  /**
+   * Quantos deste nível ainda cabem, contando o que já está no carrinho.
+   * `null` quer dizer que não se sabe, e aí não se trava.
+   */
+  espacoPara?: (produto: Produto, nivel: NivelDeVenda) => number | null;
 }) {
   const campo = useId();
   const { data, isPending, error, refetch, isFetching } = useProdutos({ procura });
@@ -99,7 +105,14 @@ export function ProcuraDeProdutos({
 
             <div className="niveis-botoes">
               {produto.niveis.map((nivel) => {
-                const semStock = produto.stockAtual < nivel.fatorBase;
+                /*
+                 * O espaço conta o carrinho; o stock do catálogo, sozinho, não
+                 * conta. Ficaram 3 embalagens e já estão as 3 no carrinho: o
+                 * botão tem de parar, senão sai mercadoria que não existe.
+                 */
+                const espaco = espacoPara?.(produto, nivel) ?? null;
+                const semStock =
+                  espaco === null ? produto.stockAtual < nivel.fatorBase : espaco <= 0;
                 return (
                   <button
                     key={nivel.id}
@@ -107,7 +120,7 @@ export function ProcuraDeProdutos({
                     className="nivel-botao"
                     onClick={() => aoEscolher(produto, nivel)}
                     disabled={semStock}
-                    title={semStock ? `Não há stock para 1 ${nivel.nome}` : undefined}
+                    title={semStock ? `Não há mais stock para 1 ${nivel.nome}` : undefined}
                   >
                     <span className="nivel-botao__nome">
                       {nivel.nome}
@@ -116,7 +129,10 @@ export function ProcuraDeProdutos({
                         {plural(produto.unidadeBase, nivel.fatorBase)}
                       </span>
                     </span>
-                    <span className="nivel-botao__preco">{formatMT(nivel.precoVenda)}</span>
+                    {/* Com o dedo não há `title` nenhum: se não dá, diz-se. */}
+                    <span className="nivel-botao__preco">
+                      {semStock ? 'Sem stock' : formatMT(nivel.precoVenda)}
+                    </span>
                   </button>
                 );
               })}

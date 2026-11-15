@@ -181,23 +181,98 @@ describe('useCarrinho', () => {
 
   // ----------------------------------------------------------------- stock
 
-  it('avisa quando o carrinho passa o stock', () => {
+  /*
+   * O stock deixou de ser um aviso na altura de confirmar e passou a ser um
+   * travão na entrada. Ao balcão, deixar escrever 4 quando só há 3 custa a
+   * quantidade já dita em voz alta e um desfazer à frente da fila.
+   */
+
+  it('não deixa pôr um nível que o stock não dá', () => {
     const { result } = comStock(150);
 
+    // A caixa vale 200 unidades e só há 150.
     act(() => result.current.adicionar(CIGARROS, CAIXA));
 
-    expect(result.current.problemas).toHaveLength(1);
-    expect(result.current.problemas[0]).toMatchObject({ pedido: 200, disponivel: 150 });
-    expect(result.current.prontoAConfirmar).toBe(false);
+    expect(result.current.linhas).toHaveLength(0);
+    expect(result.current.limiteDeStock).toBe('Não há mais stock para vender à caixa.');
   });
 
-  it('conta as duas linhas do mesmo produto para o aviso de stock', () => {
+  it('corta a quantidade no que o stock dá, em vez de recusar tudo', () => {
+    const { result } = comStock(450);
+
+    // Pedidas 3 caixas (600 unidades); só dão 2.
+    act(() => result.current.adicionar(CIGARROS, CAIXA, 3));
+
+    expect(result.current.linhas[0]?.quantidade).toBe(2);
+    expect(result.current.limiteDeStock).toBe('Só dá para 2 caixas.');
+  });
+
+  it('o stock é do produto e não do nível: uma linha tira espaço à outra', () => {
     const { result } = comStock(250);
 
     act(() => result.current.adicionar(CIGARROS, CAIXA));
+    // A caixa já levou 200; sobram 50 unidades, não 60.
     act(() => result.current.adicionar(CIGARROS, UNIDADE, 60));
 
-    expect(result.current.problemas[0]?.pedido).toBe(260);
+    expect(result.current.linhas[1]?.quantidade).toBe(50);
+    expect(result.current.limiteDeStock).toBe('Só dá para 50 unidades.');
+    // E nunca se chega ao aviso de confirmação, porque o carrinho nunca passa.
+    expect(result.current.problemas).toHaveLength(0);
+  });
+
+  it('o campo da quantidade também não passa do stock', () => {
+    const { result } = comStock(250);
+    act(() => result.current.adicionar(CIGARROS, UNIDADE));
+    const chave = chaveDaLinha(CIGARROS.id, UNIDADE.id);
+
+    act(() => result.current.mudarQuantidade(chave, 900));
+
+    expect(result.current.linhas[0]?.quantidade).toBe(250);
+  });
+
+  it('o mais pára no teto, e o máximo de cada linha diz onde é', () => {
+    const { result } = comStock(3);
+    act(() => result.current.adicionar(CIGARROS, UNIDADE, 3));
+    const chave = chaveDaLinha(CIGARROS.id, UNIDADE.id);
+
+    expect(result.current.maximoPorLinha.get(chave)).toBe(3);
+
+    act(() => result.current.mudarQuantidade(chave, 4));
+
+    expect(result.current.linhas[0]?.quantidade).toBe(3);
+  });
+
+  it('o espaço de um nível conta o que já está no carrinho', () => {
+    const { result } = comStock(250);
+
+    expect(result.current.espacoParaNivel(CIGARROS.id, UNIDADE.id, 1)).toBe(250);
+
+    act(() => result.current.adicionar(CIGARROS, CAIXA));
+
+    expect(result.current.espacoParaNivel(CIGARROS.id, UNIDADE.id, 1)).toBe(50);
+    // Já não há espaço para outra caixa, e é isto que desliga o botão.
+    expect(result.current.espacoParaNivel(CIGARROS.id, CAIXA.id, 200)).toBe(0);
+  });
+
+  it('sem catálogo não se trava nada', () => {
+    // Stock desconhecido: a venda segue e quem decide é o servidor. Travar
+    // aqui fechava o balcão sempre que o catálogo não tivesse chegado.
+    const { result } = renderHook(() => useCarrinho(new Map()));
+
+    act(() => result.current.adicionar(CIGARROS, CAIXA, 99));
+
+    expect(result.current.linhas[0]?.quantidade).toBe(99);
+    expect(result.current.limiteDeStock).toBeNull();
+  });
+
+  it('tirar do carrinho limpa o aviso do travão', () => {
+    const { result } = comStock(150);
+    act(() => result.current.adicionar(CIGARROS, CAIXA));
+    expect(result.current.limiteDeStock).not.toBeNull();
+
+    act(() => result.current.remover(chaveDaLinha(CIGARROS.id, CAIXA.id)));
+
+    expect(result.current.limiteDeStock).toBeNull();
   });
 
   // ---------------------------------------------------------------- pedido

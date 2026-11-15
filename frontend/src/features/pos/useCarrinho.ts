@@ -2,7 +2,9 @@ import { useCallback, useMemo, useReducer, useState } from 'react';
 import type { FormaPagamento, NivelDeVenda, Produto, VendaParaGravar } from '../../types/dominio';
 import {
   faltaParaConfirmar,
+  maximoDoNivel,
   problemasDeStock,
+  quantidadeQueCabe,
   subtotalDe,
   totalDaVenda,
   trocoDe,
@@ -104,6 +106,16 @@ export interface Carrinho {
   faltaParaConfirmar: string | null;
   vazio: boolean;
 
+  /**
+   * A última vez que o stock travou a quantidade, dita em palavras. Fica até
+   * alguém mexer outra vez no carrinho.
+   */
+  limiteDeStock: string | null;
+  /** Quanto ainda cabe em cada linha; `null` quando o stock é desconhecido. */
+  maximoPorLinha: Map<string, number | null>;
+  /** Quanto ainda cabe de um nível que talvez nem esteja no carrinho. */
+  espacoParaNivel: (produtoId: string, nivelId: string, fatorBase: number) => number | null;
+
   adicionar: (produto: Produto, nivel: NivelDeVenda, quantidade?: number) => void;
   mudarQuantidade: (chave: string, quantidade: number) => void;
   remover: (chave: string) => void;
@@ -127,6 +139,7 @@ export function useCarrinho(stockPorProduto: Map<string, number> = new Map()): C
   const [formaPagamento, setFormaPagamento] = useState<FormaPagamento>('dinheiro');
   const [valorRecebido, setValorRecebido] = useState(0);
   const [clienteId, setClienteId] = useState<string | null>(null);
+  const [limiteDeStock, setLimite] = useState<string | null>(null);
 
   const subtotal = useMemo(() => subtotalDe(linhas), [linhas]);
   const total = useMemo(() => totalDaVenda(subtotal, desconto), [subtotal, desconto]);
@@ -154,21 +167,102 @@ export function useCarrinho(stockPorProduto: Map<string, number> = new Map()): C
     [linhas, desconto, subtotal, total, formaPagamento, valorRecebido, problemas, clienteId],
   );
 
+  /*
+   * O travão fica aqui, e não dentro do reducer, para o reducer continuar a
+   * ser uma função do estado e da acção — sem ter de saber o stock, que vem
+   * de fora e muda sozinho.
+   */
   const adicionar = useCallback(
-    (produto: Produto, nivel: NivelDeVenda, quantidade = 1) =>
-      despachar({ tipo: 'adicionar', produto, nivel, quantidade }),
-    [],
+    (produto: Produto, nivel: NivelDeVenda, quantidade = 1) => {
+      const chave = chaveDaLinha(produto.id, nivel.id);
+      const jaNoCarrinho = linhas.find(
+        (linha) => chaveDaLinha(linha.produtoId, linha.nivelId) === chave,
+      );
+      const cabe = quantidadeQueCabe({
+        pedida: (jaNoCarrinho?.quantidade ?? 0) + quantidade,
+        linhas,
+        produtoId: produto.id,
+        nivelId: nivel.id,
+        nivelNome: nivel.nome,
+        fatorBase: nivel.fatorBase,
+        stockPorProduto,
+      });
+      setLimite(cabe.aviso);
+
+      // Nada cabe: não se cria uma linha de zero, que o balcão lê como ter
+      // acertado no produto errado.
+      const aJuntar = cabe.quantidade - (jaNoCarrinho?.quantidade ?? 0);
+      if (aJuntar <= 0) {
+        return;
+      }
+      despachar({ tipo: 'adicionar', produto, nivel, quantidade: aJuntar });
+    },
+    [linhas, stockPorProduto],
   );
 
   const mudarQuantidade = useCallback(
-    (chave: string, quantidade: number) =>
-      despachar({ tipo: 'mudarQuantidade', chave, quantidade }),
-    [],
+    (chave: string, quantidade: number) => {
+      const linha = linhas.find(
+        (candidata) => chaveDaLinha(candidata.produtoId, candidata.nivelId) === chave,
+      );
+      if (!linha || quantidade <= 0) {
+        setLimite(null);
+        despachar({ tipo: 'mudarQuantidade', chave, quantidade });
+        return;
+      }
+      const cabe = quantidadeQueCabe({
+        pedida: quantidade,
+        linhas,
+        produtoId: linha.produtoId,
+        nivelId: linha.nivelId,
+        nivelNome: linha.nivelNome,
+        fatorBase: linha.fatorBase,
+        stockPorProduto,
+      });
+      setLimite(cabe.aviso);
+      despachar({ tipo: 'mudarQuantidade', chave, quantidade: cabe.quantidade });
+    },
+    [linhas, stockPorProduto],
   );
 
-  const remover = useCallback((chave: string) => despachar({ tipo: 'remover', chave }), []);
+  const remover = useCallback((chave: string) => {
+    setLimite(null);
+    despachar({ tipo: 'remover', chave });
+  }, []);
+
+  const maximoPorLinha = useMemo(() => {
+    const maximos = new Map<string, number | null>();
+    for (const linha of linhas) {
+      maximos.set(
+        chaveDaLinha(linha.produtoId, linha.nivelId),
+        maximoDoNivel({
+          linhas,
+          produtoId: linha.produtoId,
+          nivelId: linha.nivelId,
+          fatorBase: linha.fatorBase,
+          stockPorProduto,
+        }),
+      );
+    }
+    return maximos;
+  }, [linhas, stockPorProduto]);
+
+  const espacoParaNivel = useCallback(
+    (produtoId: string, nivelId: string, fatorBase: number) => {
+      const maximo = maximoDoNivel({ linhas, produtoId, nivelId, fatorBase, stockPorProduto });
+      if (maximo === null) {
+        return null;
+      }
+      const jaNoCarrinho = linhas.find(
+        (linha) => linha.produtoId === produtoId && linha.nivelId === nivelId,
+      );
+      return Math.max(maximo - (jaNoCarrinho?.quantidade ?? 0), 0);
+    },
+    [linhas, stockPorProduto],
+  );
 
   const limpar = useCallback(() => {
+    setLimite(null);
     despachar({ tipo: 'limpar' });
     setDesconto(0);
     setValorRecebido(0);
@@ -213,6 +307,9 @@ export function useCarrinho(stockPorProduto: Map<string, number> = new Map()): C
     prontoAConfirmar: falta === null,
     faltaParaConfirmar: falta,
     vazio: linhas.length === 0,
+    limiteDeStock,
+    maximoPorLinha,
+    espacoParaNivel,
     adicionar,
     mudarQuantidade,
     remover,

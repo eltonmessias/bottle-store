@@ -5,13 +5,7 @@ import { Aviso } from '../../components/Aviso';
 import { CampoDeEscolha } from '../../components/CampoDeEscolha';
 import { CampoDeUnidade } from '../../components/CampoDeUnidade';
 import { mensagemDoErro } from '../../lib/api';
-import {
-  aoA,
-  NOMES_DE_NIVEL,
-  niveisQueNaoBatemCerto,
-  plural,
-  quantos,
-} from '../../lib/unidades';
+import { aoA, NOMES_DE_NIVEL, niveisQueNaoBatemCerto, plural, quantos } from '../../lib/unidades';
 import type { Produto, ProdutoParaGravar } from '../../types/dominio';
 import { useCategorias } from './useCategorias';
 
@@ -226,9 +220,8 @@ export function FormularioDeProduto({
         <p className="campo__dica">
           Uma linha por cada maneira de vender, até três. Exemplo: conta o stock em{' '}
           <strong>{plural(unidadeEscolhida)}</strong> e vende {aoA(unidadeEscolhida)}{' '}
-          <strong>{unidadeEscolhida}</strong> (leva 1) e à <strong>Caixa</strong>{' '}
-          (leva 24). Quem compra uma caixa leva 24 {plural(unidadeEscolhida)}, e o
-          stock desce 24.
+          <strong>{unidadeEscolhida}</strong> (leva 1) e à <strong>Caixa</strong> (leva 24). Quem
+          compra uma caixa leva 24 {plural(unidadeEscolhida)}, e o stock desce 24.
         </p>
 
         {fields.map((campo, posicao) => (

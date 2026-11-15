@@ -8,6 +8,7 @@ import { EcraDeRelatorios } from '../features/reports/EcraDeRelatorios';
 import { EcraDeVendas } from '../features/sales/EcraDeVendas';
 import { EcraDeStock } from '../features/stock/EcraDeStock';
 import { EcraDeUtilizadores } from '../features/users/EcraDeUtilizadores';
+import { BalcaoDeExemplo } from '../estilos/BalcaoDeExemplo';
 import { EcraDeEstilos } from '../estilos/EcraDeEstilos';
 import { Layout } from './Layout';
 import { RotaProtegida } from './RotaProtegida';
@@ -101,6 +102,21 @@ export function App() {
             </div>
           }
         />
+      )}
+
+      {/* O balcão com produtos inventados, para se poder olhar para ele no
+          telemóvel sem entrar na loja de ninguém. Só em desenvolvimento. */}
+      {import.meta.env.DEV && (
+        <Route
+          path="/exemplo"
+          element={
+            <BalcaoDeExemplo>
+              <Layout />
+            </BalcaoDeExemplo>
+          }
+        >
+          <Route index element={<EcraDePontoDeVenda />} />
+        </Route>
       )}
 
       <Route path="*" element={<Navigate to="/" replace />} />

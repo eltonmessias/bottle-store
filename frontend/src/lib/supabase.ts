@@ -20,8 +20,8 @@ if (!URL_BASE || !CHAVE_ANONIMA) {
   // Falhar aqui, no arranque, em vez de deixar cada ecrã falhar à sua
   // maneira mais tarde com "fetch failed" e nenhuma pista do porquê.
   throw new Error(
-    'Faltam VITE_SUPABASE_URL ou VITE_SUPABASE_ANON_KEY. '
-      + 'Copie o frontend/.env.example para .env.local e preencha-as.',
+    'Faltam VITE_SUPABASE_URL ou VITE_SUPABASE_ANON_KEY. ' +
+      'Copie o frontend/.env.example para .env.local e preencha-as.',
   );
 }
 

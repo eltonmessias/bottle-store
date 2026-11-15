@@ -255,6 +255,22 @@
   white-space: nowrap;
 }
 
+/*
+ * O travão do stock, dito em palavras, debaixo das linhas.
+ *
+ * Não é um erro — é o balcão a saber que aquele nível acabou — por isso não
+ * leva a moldura vermelha do aviso.
+ */
+.carrinho__limite {
+  margin: 0;
+  padding: var(--e-2) var(--e-3);
+  background: var(--alerta-suave);
+  border-radius: var(--r-sm);
+  color: var(--alerta);
+  font-size: var(--t-sm);
+  font-weight: var(--peso-medio);
+}
+
 /* ---------------------------------------------------------------- carrinho */
 
 .carrinho {

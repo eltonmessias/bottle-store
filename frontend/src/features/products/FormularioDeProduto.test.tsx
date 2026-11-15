@@ -130,9 +130,7 @@ describe('FormularioDeProduto', () => {
     await escrever(utilizador, /Quant[ao]s .* leva/, '0');
     await utilizador.click(screen.getByRole('button', { name: 'Guardar' }));
 
-    expect(
-      await screen.findByText('Tem de levar mais do que zero.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Tem de levar mais do que zero.')).toBeInTheDocument();
     expect(aoGravar).not.toHaveBeenCalled();
   });
 

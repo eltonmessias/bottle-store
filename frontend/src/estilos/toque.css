@@ -141,3 +141,136 @@
     width: 100%;
   }
 }
+
+/*
+ * O catálogo no telemóvel: mais produtos por ecrã.
+ *
+ * Medido a 375x812, com a barra de cima e a navegação de baixo: cada cartão
+ * ocupava 207px e cabiam menos de três produtos. Numa loja cheia, procurar
+ * um produto a rolar é tempo com o cliente à espera — e é tempo que se paga
+ * sempre, porque o balcão faz isto a cada venda.
+ *
+ * Nada do que se perde é informação: o que muda é o ar à volta dela, e os
+ * níveis passam a ficar lado a lado em vez de um debaixo do outro.
+ */
+@media (max-width: 47.999rem) {
+  .produtos-grelha {
+    gap: var(--e-2);
+  }
+
+  .produto-cartao {
+    gap: var(--e-2);
+    padding: var(--e-3);
+  }
+
+  /*
+   * Dois níveis lado a lado — "Garrafa" e "Caixa" é o caso normal. Abaixo de
+   * 8.5rem o preço parte-se, por isso só se divide quando há espaço mesmo.
+   */
+  .niveis-botoes {
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  }
+
+  /* De linha a bloco: nome em cima, preço em baixo, e o dedo acerta na mesma. */
+  .nivel-botao {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 0;
+    min-height: 2.75rem;
+    padding: var(--e-2) var(--e-3);
+  }
+
+  .nivel-botao__nome {
+    font-size: var(--t-sm);
+  }
+
+  .nivel-botao__preco {
+    font-size: var(--t-base);
+  }
+}
+
+/*
+ * A procura fica colada ao topo.
+ *
+ * Com quarenta produtos, o campo sai de vista ao terceiro cartão, e voltar lá
+ * acima é rolar o catálogo todo ao contrário. Escrever o nome é o caminho
+ * mais curto para o produto, e tem de estar sempre à mão.
+ *
+ * A etiqueta sai da vista mas não do ecrã: o ícone e o texto de exemplo dizem
+ * o que o campo é, e quem usa leitor de ecrã continua a ouvi-la.
+ */
+@media (max-width: 47.999rem) {
+  .balcao__catalogo .campo--com-icone {
+    position: sticky;
+    /* Debaixo da barra de cima, que também é sticky e passa à frente. Com
+       top: 0 o campo cola-se mas fica escondido por ela. */
+    top: calc(var(--topo-altura) + env(safe-area-inset-top));
+    z-index: 5;
+    margin: calc(var(--e-4) * -1) calc(var(--e-4) * -1) 0;
+    padding: var(--e-3) var(--e-4);
+    background: var(--fundo);
+  }
+
+  .balcao__catalogo .campo--com-icone .campo__etiqueta {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* O ícone estava posicionado a contar com a etiqueta por cima. */
+  .balcao__catalogo .campo--com-icone .campo__icone {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+}
+
+/*
+ * A venda no telemóvel: mais linhas à vista antes de rolar.
+ *
+ * Medido na folha a 375x812: cada linha ocupava 119px e a lista tinha 246px,
+ * ou seja duas linhas. Uma venda de cinco linhas obrigava a rolar dentro da
+ * folha para conferir o que o cliente leva — e conferir é precisamente o que
+ * se faz com a fila à espera.
+ *
+ * Os botões de mais e menos ficam nos 44px do toque: o que encolhe é o ar à
+ * volta deles, nunca o alvo do dedo.
+ */
+@media (max-width: 47.999rem) {
+  .carrinho__linha {
+    gap: var(--e-1) var(--e-2);
+    padding: var(--e-2);
+  }
+
+  .carrinho__linhas {
+    gap: var(--e-1);
+  }
+}
+
+/*
+ * O fundo da página no telemóvel já tem a navegação por baixo; 48px de
+ * respiração a seguir ao último cartão é só rolo a mais.
+ */
+@media (max-width: 47.999rem) {
+  .conteudo {
+    padding-top: var(--e-4);
+  }
+
+  /*
+   * Menos o balcão com venda em curso: ali a barra é fixa, não ocupa espaço
+   * nenhum, e sem o lugar guardado taparia o fim do catálogo. Essa regra vem
+   * antes nesta folha, e com a mesma especificidade ganhava esta.
+   */
+  .conteudo:not(:has(.balcao__barra)) {
+    padding-bottom: var(--e-6);
+  }
+
+  .pagina__cabecalho {
+    margin-bottom: var(--e-4);
+  }
+}

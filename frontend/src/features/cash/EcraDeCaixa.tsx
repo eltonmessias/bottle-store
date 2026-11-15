@@ -26,11 +26,15 @@ function explicar(sessao: SessaoDeCaixa): string {
     )}.`;
   }
   if (sessao.estado === 'expirada') {
-    return 'Passou a hora de fecho e ninguém está a vender. Dá-lhe mais horas, '
-      + 'ou fecha-a e abre outra amanhã.';
+    return (
+      'Passou a hora de fecho e ninguém está a vender. Dá-lhe mais horas, ' +
+      'ou fecha-a e abre outra amanhã.'
+    );
   }
-  return 'Ninguém além de ti consegue entrar. O caixa e o gerente ficam de fora '
-    + 'até abrires a caixa.';
+  return (
+    'Ninguém além de ti consegue entrar. O caixa e o gerente ficam de fora ' +
+    'até abrires a caixa.'
+  );
 }
 
 /**
@@ -57,7 +61,13 @@ export function EcraDeCaixa() {
     return <Carregando texto="A ver a caixa…" />;
   }
   if (error || !sessao) {
-    return <AvisoDeErro mensagem={mensagemDoErro(error)} aoTentarOutraVez={() => void refetch()} />;
+    return (
+      <AvisoDeErro
+        erro={error ?? new Error('A caixa não respondeu. Tente outra vez.')}
+        aoTentar={() => void refetch()}
+        aTentar={isFetching}
+      />
+    );
   }
 
   const etiqueta = ETIQUETA[sessao.estado];
@@ -65,11 +75,7 @@ export function EcraDeCaixa() {
 
   return (
     <section>
-      <CabecalhoDePagina
-        titulo="Caixa"
-        subtitulo="Quem vende, e até que horas"
-        aCarregar={isFetching}
-      />
+      <CabecalhoDePagina titulo="Caixa" subtitulo="Quem vende, e até que horas" />
 
       <div className="cartao cartao--acolchoado">
         <div className="formulario__par">

@@ -247,15 +247,14 @@ describe('Ecrã de ponto de venda', () => {
     expect(screen.getByRole('button', { name: /Unidade/ })).toBeEnabled();
   });
 
-  it('avisa quando as linhas juntas passam o stock, antes de enviar', async () => {
+  it('não deixa escrever mais do que o stock dá, e diz quanto dá', async () => {
     const utilizador = userEvent.setup();
-    // 250 unidades: a caixa (200) cabe, mas mais 60 unidades já não.
+    // 250 unidades: a caixa (200) cabe, mas depois dela só sobram 50.
     mostrar([{ ...CIGARROS, stockAtual: 250 }]);
 
     await juntarUmaCaixa(utilizador);
     await utilizador.click(screen.getByRole('button', { name: /Unidade/ }));
 
-    // 1 caixa (200) + 60 unidades = 260, mas só há 250.
     const quantidade = screen.getByRole('spinbutton', {
       name: /Quantidade de Unidade de Cigarros SM/,
     });
@@ -264,11 +263,29 @@ describe('Ecrã de ponto de venda', () => {
     await utilizador.tripleClick(quantidade);
     await utilizador.type(quantidade, '60');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      /Stock insuficiente para Cigarros SM/,
-    );
-    expect(screen.getByRole('button', { name: /Confirmar venda/ })).toBeDisabled();
-    expect(pedir).not.toHaveBeenCalledWith('/sales', expect.anything());
+    // O campo fica nos 50 que existem, e o ecrã explica porquê.
+    expect(quantidade).toHaveValue(50);
+    expect(await screen.findByText('Só dá para 50 unidades.')).toBeInTheDocument();
+    // A venda continua a poder fechar: o carrinho nunca passou o stock.
+    expect(screen.queryByText(/Stock insuficiente/)).not.toBeInTheDocument();
+  });
+
+  it('o nível sem stock fica desligado em vez de deixar vender a mais', async () => {
+    const utilizador = userEvent.setup();
+    // 200 unidades dão exactamente uma caixa, e mais nada.
+    mostrar([{ ...CIGARROS, stockAtual: 200 }]);
+
+    await juntarUmaCaixa(utilizador);
+
+    // Os botões do cartão do catálogo, e não os do carrinho.
+    const cartao = (await screen.findByRole('heading', { name: 'Cigarros SM' })).closest(
+      'li',
+    ) as HTMLElement;
+    expect(within(cartao).getByRole('button', { name: /Caixa/ })).toBeDisabled();
+    expect(within(cartao).getByRole('button', { name: /Unidade/ })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: `Mais um Caixa de ${CIGARROS.nome}` }),
+    ).toBeDisabled();
   });
 
   it('regista a venda e mostra o recibo', async () => {

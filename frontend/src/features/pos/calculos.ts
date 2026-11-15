@@ -1,4 +1,6 @@
-import { formatMT } from '../../lib/moeda';
+import { formatMT, formatarQuantidade } from '../../lib/moeda';
+import { plural } from '../../lib/niveis';
+import { aoA } from '../../lib/unidades';
 import type { FormaPagamento } from '../../types/dominio';
 
 /**
@@ -80,6 +82,111 @@ export function unidadesBasePorProduto(linhas: LinhaDoCarrinho[]): Map<string, n
     porProduto.set(linha.produtoId, arredondar(jaPedido + unidadesBaseDaLinha(linha), 3));
   }
   return porProduto;
+}
+
+/**
+ * Quantas unidades base de um produto o carrinho já leva, tirando uma linha.
+ *
+ * O stock é do produto, não do nível: quem já tem 1 caixa no carrinho tem
+ * menos 24 garrafas para vender à garrafa. Sem descontar as outras linhas, o
+ * limite de cada nível seria calculado como se fosse o único.
+ */
+export function unidadesBaseDasOutrasLinhas(
+  linhas: LinhaDoCarrinho[],
+  produtoId: string,
+  nivelId: string,
+): number {
+  let soma = 0;
+  for (const linha of linhas) {
+    if (linha.produtoId !== produtoId || linha.nivelId === nivelId) {
+      continue;
+    }
+    soma += unidadesBaseDaLinha(linha);
+  }
+  return arredondar(soma, 3);
+}
+
+/**
+ * Quantas unidades deste nível o stock ainda dá, contando o que já está no
+ * carrinho. `null` quer dizer "não se sabe" — o catálogo ainda não chegou, e
+ * aí não se trava nada.
+ *
+ * Isto é o travão do balcão: ficaram 3 embalagens, não se deixa pôr 4. Havia
+ * já um aviso, mas só na altura de confirmar — e ao balcão isso é tarde: a
+ * quantidade foi dita em voz alta, o cliente já a ouviu, e desfazer à frente
+ * da fila é pior do que nunca ter deixado escrever.
+ */
+export function maximoDoNivel(opcoes: {
+  linhas: LinhaDoCarrinho[];
+  produtoId: string;
+  nivelId: string;
+  fatorBase: number;
+  stockPorProduto: Map<string, number>;
+}): number | null {
+  const { linhas, produtoId, nivelId, fatorBase, stockPorProduto } = opcoes;
+
+  const stock = stockPorProduto.get(produtoId);
+  if (stock === undefined) {
+    return null;
+  }
+  // Um nível que não vale nada não tem limite que se possa calcular: dividir
+  // por zero daria Infinity, e por um negativo daria um máximo ao contrário.
+  if (!(fatorBase > 0)) {
+    return null;
+  }
+
+  const livre = arredondar(stock - unidadesBaseDasOutrasLinhas(linhas, produtoId, nivelId), 3);
+  if (livre <= 0) {
+    return 0;
+  }
+  // A margem tapa o resto das vírgulas flutuantes: 1.5 / 0.5 pode dar
+  // 2.9999999999999996, e o floor disso são 2 embalagens em vez de 3.
+  return Math.max(Math.floor(livre / fatorBase + 1e-9), 0);
+}
+
+/**
+ * A quantidade que se pode mesmo pôr, e a frase a dizer quando não dá toda.
+ *
+ * Devolver as duas coisas juntas é de propósito: um botão que para sem dizer
+ * nada lê-se como avaria, e ao balcão a pessoa carrega outra vez em vez de
+ * olhar para o stock.
+ */
+export function quantidadeQueCabe(opcoes: {
+  pedida: number;
+  linhas: LinhaDoCarrinho[];
+  produtoId: string;
+  nivelId: string;
+  nivelNome: string;
+  fatorBase: number;
+  stockPorProduto: Map<string, number>;
+}): { quantidade: number; aviso: string | null } {
+  const { pedida, nivelNome } = opcoes;
+  const maximo = maximoDoNivel(opcoes);
+
+  if (maximo === null || pedida <= maximo) {
+    return { quantidade: pedida, aviso: null };
+  }
+
+  if (maximo === 0) {
+    return {
+      quantidade: 0,
+      aviso: `Não há mais stock para vender ${aArtigo(nivelNome)}.`,
+    };
+  }
+  return {
+    quantidade: maximo,
+    aviso: `Só dá para ${comNivel(maximo, nivelNome)}.`,
+  };
+}
+
+/** "à garrafa" / "ao maço", para a frase do limite não ficar telegráfica. */
+function aArtigo(nivelNome: string): string {
+  return `${aoA(nivelNome)} ${nivelNome.toLowerCase()}`;
+}
+
+/** "3 embalagens" — o número com o nome do nível, no plural certo. */
+function comNivel(quantidade: number, nivelNome: string): string {
+  return `${formatarQuantidade(quantidade)} ${plural(nivelNome, quantidade).toLowerCase()}`;
 }
 
 /**

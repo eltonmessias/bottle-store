@@ -49,8 +49,8 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
       setErroDeAcesso(null);
     } catch (erro) {
       if (
-        erro instanceof ErroDeSessao
-        || (erro instanceof ErroDaApiError && erro.precisaDeIniciarSessao)
+        erro instanceof ErroDeSessao ||
+        (erro instanceof ErroDaApiError && erro.precisaDeIniciarSessao)
       ) {
         await esquecer();
         setErroDeAcesso(erro instanceof ErroDaApiError ? erro.message : null);
