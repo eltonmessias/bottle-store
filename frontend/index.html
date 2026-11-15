@@ -12,5 +12,34 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+
+    <!--
+      Se a app não chegar a arrancar, o ecrã fica branco e ninguém sabe
+      porquê. Acontece sobretudo num sítio novo onde falte alguma variável:
+      o módulo que fala com o Supabase rebenta ao ser carregado, antes de o
+      React existir, e por isso nenhum erro da aplicação o apanha.
+
+      Isto não é tratamento de erros — é a última linha, para o ecrã dizer
+      alguma coisa em vez de nada.
+    -->
+    <script>
+      window.addEventListener('load', function () {
+        setTimeout(function () {
+          var raiz = document.getElementById('root');
+          if (raiz && raiz.childElementCount === 0) {
+            raiz.innerHTML =
+              '<div style="font-family:system-ui,sans-serif;max-width:32rem;margin:15vh auto;' +
+              'padding:1.5rem;text-align:center;color:#344054">' +
+              '<h1 style="font-size:1.25rem;margin:0 0 .75rem">A aplicação não arrancou</h1>' +
+              '<p style="margin:0 0 .5rem">Falta a configuração do servidor, ou o ficheiro ' +
+              'não chegou inteiro.</p>' +
+              '<p style="margin:0;color:#667085;font-size:.875rem">Se acabou de a pôr online: ' +
+              'confirme que as variáveis VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY estão ' +
+              'preenchidas e volte a publicar — elas entram no pacote na altura em que ele é ' +
+              'construído.</p></div>';
+          }
+        }, 2500);
+      });
+    </script>
   </body>
 </html>

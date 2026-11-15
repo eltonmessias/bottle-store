@@ -91,6 +91,18 @@ npm install
 npm run dev
 ```
 
+### 4. Pôr online
+
+A app é só ficheiros estáticos — não há servidor de aplicação para manter de pé. O
+`frontend/vercel.json` traz o comando de construção, a pasta de saída, o reencaminhamento
+das rotas (sem ele, abrir `/vendas` directamente dá 404, porque as rotas são decididas no
+telemóvel) e a cache: os ficheiros com hash no nome guardam-se para sempre, o `sw.js` e o
+`index.html` nunca.
+
+Os passos, com as variáveis e o que confirmar no fim, estão em
+[`docs/por-a-app-online-na-vercel.md`](docs/por-a-app-online-na-vercel.md). O único campo
+que não sai do ficheiro é o **Root Directory**, que tem de ser `frontend`.
+
 ## Testes
 
 ### O SQL
