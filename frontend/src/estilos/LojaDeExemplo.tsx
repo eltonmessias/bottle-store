@@ -68,7 +68,22 @@ async function responder(url: string, opcoes: RequestInit | undefined): Promise<
   const chamada = url.match(/\/rest\/v1\/rpc\/([a-z_]+)/i);
   if (chamada?.[1]) {
     const nome = chamada[1];
-    const resposta = lojaDeExemplo().RESPOSTAS[nome];
+    let resposta = lojaDeExemplo().RESPOSTAS[nome];
+    if (
+      nome === 'sessao_de_caixa' &&
+      new URLSearchParams(window.location.search).get('caixa') === 'fechada'
+    ) {
+      resposta = {
+        id: null,
+        estado: 'fechada',
+        abertaPor: null,
+        abertaEm: null,
+        expiraEm: null,
+        fechadaPor: 'Dona da loja',
+        fechadaEm: new Date().toISOString(),
+        nota: null,
+      };
+    }
     if (resposta === undefined) {
       // Uma função sem resposta inventada é um erro visível, e não uma lista
       // vazia que se confunde com "a loja ainda não tem nada".
@@ -138,11 +153,24 @@ function ligarAoFetch(): void {
   };
 }
 
+/**
+ * O exemplo responde ao endereço.
+ *
+ * `?papel=caixa&caixa=fechada` mostra o que vê quem só tem o balcão quando a
+ * caixa está fechada. Sem isto, um estado que é regra na loja — a caixa
+ * fecha todos os dias — não havia maneira de o ver sem mudar código.
+ */
 function sessaoDeExemplo(): Sessao {
+  const papel = new URLSearchParams(window.location.search).get('papel');
+  const perfil = lojaDeExemplo().EU;
+
   return {
     aCarregar: false,
     autenticado: true,
-    perfil: lojaDeExemplo().EU,
+    perfil:
+      papel === 'caixa' || papel === 'gerente'
+        ? { ...perfil, papel, dono: false, nome: papel === 'caixa' ? 'Jorge' : 'Elsa' }
+        : perfil,
     erroDeAcesso: null,
     entrar: async () => {},
     sair: async () => {},

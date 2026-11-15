@@ -225,6 +225,21 @@ São três papéis:
 | Cancelar vendas | ✓ | ✓ | ✗ |
 | Relatórios e export CSV | ✓ | ✗ | ✗ |
 
+**Com a caixa fechada, quem só tem o balcão não entra.** O `exigir_caixa_aberta()` já
+recusava a venda, mas só ao confirmar — depois de o carrinho estar montado e a quantidade
+dita em voz alta ao cliente, que ao balcão é tarde. A porta fecha-se à entrada
+(`features/cash/PortaDoCaixa.tsx`): o caixa vê uma folha a dizer que a caixa está fechada
+e nada mais, e ela desaparece sozinha quando o dono a abrir.
+
+O gerente e o dono passam na mesma: o gerente tem produtos, stock, clientes e fiado para
+tratar com a caixa fechada, e o dono é quem a abre — barrá-los era trancar a chave do lado
+de dentro.
+
+Uma caixa que o servidor já considera expirada conta como fechada, e isso verifica-se pela
+hora e não só pelo estado: a resposta guardada continua a dizer "aberta" depois da hora de
+fecho. E **não se sabe não é fechada**: sem ligação, o balcão abre na mesma e a venda fica
+na fila — trancá-lo por causa da internet era fechar a loja na hora em que a rede falha.
+
 **Quem entra:** só quem tem linha na tabela `users`, activa. Uma conta autenticada no Auth
 sem essa linha é posta fora outra vez com `SEM_ACESSO` — a conta existe, a loja é que não
 a conhece. Não há registo automático: quem dá acesso é o dono.

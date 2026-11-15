@@ -7,8 +7,9 @@ const CHAVE = ['caixa'] as const;
 /**
  * Como está a caixa.
  *
- * Só o dono pode pedir isto — para os outros, a caixa fechada já os barra na
- * entrada e nunca chegam a este ecrã.
+ * Qualquer pessoa da loja pode perguntar; abrir e fechar é que é do dono. O
+ * caixa precisa da resposta porque é ela que lhe abre a porta da aplicação
+ * — ver `PortaDoCaixa`.
  */
 export function useCaixa() {
   return useQuery({

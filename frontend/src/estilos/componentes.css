@@ -1400,3 +1400,41 @@
   border: 0;
   box-shadow: none;
 }
+
+/* ------------------------------------------------- a porta da caixa */
+
+/*
+ * O que o caixa vê quando a caixa está fechada: uma coisa só, ao centro, sem
+ * navegação à volta. Não há nada para onde ir.
+ */
+.porta {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+}
+
+.porta__cartao {
+  display: grid;
+  justify-items: center;
+  gap: var(--e-4);
+  max-width: 26rem;
+  text-align: center;
+}
+
+.porta__texto {
+  margin: 0;
+  color: var(--texto-medio);
+}
+
+.porta__nota {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: var(--t-sm);
+}
+
+.porta__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--e-2);
+}

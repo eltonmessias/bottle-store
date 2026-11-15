@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Carregando } from '../components/Carregando';
 import { EcraDeLogin } from '../features/auth/EcraDeLogin';
+import { PortaDoCaixa } from '../features/cash/PortaDoCaixa';
 import { nomeDoPapel, pode, type Permissao } from '../features/auth/permissoes';
 import { useSessao } from '../features/auth/useSessao';
 
@@ -42,5 +43,7 @@ export function RotaProtegida({
     );
   }
 
-  return <>{children}</>;
+  // A porta fica aqui, e nao no balcao: um caixa que escreva /vendas no
+  // endereco bate na mesma porta.
+  return <PortaDoCaixa>{children}</PortaDoCaixa>;
 }

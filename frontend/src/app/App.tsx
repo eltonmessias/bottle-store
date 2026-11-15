@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { EcraDeCaixa } from '../features/cash/EcraDeCaixa';
+import { PortaDoCaixa } from '../features/cash/PortaDoCaixa';
 import { EcraDeFiado } from '../features/credit/EcraDeFiado';
 import { EcraDeClientes } from '../features/customers/EcraDeClientes';
 import { EcraDeProdutos } from '../features/products/EcraDeProdutos';
@@ -113,7 +114,10 @@ export function App() {
           path="/exemplo"
           element={
             <LojaDeExemplo>
-              <Layout />
+              {/* A mesma porta que a RotaProtegida fecha na loja a sério. */}
+              <PortaDoCaixa>
+                <Layout />
+              </PortaDoCaixa>
             </LojaDeExemplo>
           }
         >
