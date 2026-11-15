@@ -28,7 +28,10 @@ max_rows = 1000
 
 [db]
 port = 54322
-major_version = 16
+# A CLI recusa-se a ler o ficheiro inteiro com um valor que nao conhece --
+# "Invalid db.major_version: 16" -- e com isso nem o deploy das funcoes passa,
+# que nada tem que ver com a base. O Supabase nunca correu 16: sao 15 ou 17.
+major_version = 17
 
 [auth]
 enabled = true
