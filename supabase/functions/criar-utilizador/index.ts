@@ -144,6 +144,14 @@ Deno.serve(async (pedidoHttp) => {
     );
   }
 
+  // Sem erro e sem utilizador nao acontece; mas para o TypeScript o `criado`
+  // continua a poder ser nulo, e ler `criado.user` sem isto e um erro de
+  // tipos. O editor do painel verifica os tipos antes de publicar, por isso um
+  // erro destes nao da um aviso -- impede a funcao de ir.
+  if (!criado?.user) {
+    return recusar('ERRO_AO_CRIAR', 'A conta não chegou a ser criada. Tente outra vez.');
+  }
+
   const { data: linha, error: erroDaLinha } = await comoServico
     .from('users')
     .insert({
@@ -157,7 +165,7 @@ Deno.serve(async (pedidoHttp) => {
     .select('id, name, role, active, email, created_at')
     .single();
 
-  if (erroDaLinha) {
+  if (erroDaLinha || !linha) {
     // A conta ficou no Auth sem linha na loja: inutil, e a ocupar o email.
     // Desfaz-se, senao o dono tenta outra vez e leva EMAIL_EM_USO por uma
     // conta que ninguem consegue usar.
