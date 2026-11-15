@@ -1,0 +1,510 @@
+/**
+ * Uma loja inventada, para se poder olhar para a aplicação.
+ *
+ * Os ecrãs todos vivem atrás do login, e o login é da pessoa que tem a loja.
+ * Sem isto, afinar a interface no telemóvel era mexer em CSS às escuras e
+ * pedir a alguém que fosse ver — medir espaçamentos a olho, em código, não é
+ * medir.
+ *
+ * Nada aqui chega ao servidor: as respostas são inventadas e entregues no
+ * sítio onde o `supabase-js` faria o pedido. Só existe em desenvolvimento.
+ *
+ * Os filtros não são respeitados de propósito — procurar, paginar ou mudar de
+ * dia devolve sempre a mesma lista. Isto serve para ver a forma dos ecrãs,
+ * não para imitar a base de dados.
+ */
+
+import type {
+  Categoria,
+  Cliente,
+  DividaDoCliente,
+  LinhaDeStock,
+  MovimentoDeStock,
+  NivelDeVenda,
+  Pagina,
+  Perfil,
+  Produto,
+  ProdutoMaisVendido,
+  RelatorioDiario,
+  ResumoDeVendas,
+  SessaoDeCaixa,
+  ValorDoStock,
+  Venda,
+  VendaFiada,
+} from '../types/dominio';
+
+function pagina<T>(conteudo: T[]): Pagina<T> {
+  return { conteudo, pagina: 0, tamanho: 50, total: conteudo.length, totalPaginas: 1 };
+}
+
+/** Uma data a tantos dias de hoje, para os ecrãs não abrirem vazios. */
+function dia(atras: number, hora = '14:30'): string {
+  const data = new Date();
+  data.setDate(data.getDate() - atras);
+  return `${data.toISOString().slice(0, 10)}T${hora}:00.000Z`;
+}
+
+function soData(atras: number): string {
+  const data = new Date();
+  data.setDate(data.getDate() - atras);
+  return data.toISOString().slice(0, 10);
+}
+
+// ----------------------------------------------------------------- produtos
+
+function produto(
+  id: string,
+  nome: string,
+  categoria: string,
+  unidadeBase: string,
+  stock: number,
+  stockMinimo: number,
+  niveis: [string, number, number, number][],
+): Produto {
+  return {
+    id,
+    nome,
+    categoriaId: `cat-${categoria.toLowerCase()}`,
+    categoriaNome: categoria,
+    unidadeBase,
+    stockInicial: stock,
+    stockMinimo,
+    ativo: true,
+    stockAtual: stock,
+    abaixoDoMinimo: stock < stockMinimo,
+    niveis: niveis.map(([nomeNivel, fatorBase, precoCompra, precoVenda], indice) => ({
+      id: `${id}-n${indice}`,
+      nome: nomeNivel,
+      fatorBase,
+      precoCompra,
+      precoVenda,
+      ordem: indice + 1,
+    })),
+  };
+}
+
+/**
+ * A loja inventada, construída à chamada.
+ *
+ * Nada disto está em constantes no topo do módulo, e é de propósito: o
+ * Rollup não consegue provar que `produto(...)` ou um `.reduce` no topo não
+ * têm efeitos, por isso guardava o módulo inteiro na build de produção. O
+ * catálogo de estilos desaparece da build e este ficheiro não desaparecia —
+ * eram vendas e clientes inventados a viajar para o telemóvel da loja.
+ *
+ * Dentro de uma função o módulo não faz nada ao ser carregado, e sai da
+ * build com a rota que o usa.
+ */
+function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
+  const PRODUTOS: Produto[] = [
+    produto('p1', '2M 550ml', 'Cervejas', 'garrafa', 312, 48, [
+      ['Garrafa', 1, 68, 90],
+      ['Caixa', 24, 1632, 2000],
+    ]),
+    produto('p2', 'Laurentina Preta 550ml', 'Cervejas', 'garrafa', 3, 24, [
+      ['Garrafa', 1, 72, 95],
+      ['Caixa', 24, 1728, 2150],
+    ]),
+    produto('p3', 'Manica 550ml', 'Cervejas', 'garrafa', 0, 24, [
+      ['Garrafa', 1, 68, 90],
+      ['Caixa', 24, 1632, 2000],
+    ]),
+    produto('p4', 'Coca-Cola 500ml', 'Refrigerantes', 'garrafa', 96, 24, [
+      ['Garrafa', 1, 42, 60],
+      ['Pack', 6, 252, 340],
+    ]),
+    produto('p5', 'Tipo Tinto 1L', 'Vinhos', 'garrafa', 41, 12, [['Garrafa', 1, 320, 450]]),
+    produto('p6', 'Cigarros SM', 'Tabaco', 'unidade', 740, 200, [
+      ['Unidade', 1, 7, 10],
+      ['Maço', 20, 140, 180],
+    ]),
+    produto('p7', 'Água Namaacha 1.5L', 'Águas', 'garrafa', 58, 24, [
+      ['Garrafa', 1, 34, 50],
+      ['Caixa', 12, 408, 540],
+    ]),
+    produto('p8', 'Whisky Jameson 750ml', 'Espirituosas', 'garrafa', 7, 4, [
+      ['Dose', 0.05, 140, 250],
+      ['Garrafa', 1, 2800, 3900],
+    ]),
+  ];
+
+  const CATEGORIAS: Categoria[] = [
+    { id: 'cat-cervejas', nome: 'Cervejas' },
+    { id: 'cat-refrigerantes', nome: 'Refrigerantes' },
+    { id: 'cat-vinhos', nome: 'Vinhos' },
+    { id: 'cat-tabaco', nome: 'Tabaco' },
+    { id: 'cat-aguas', nome: 'Águas' },
+    { id: 'cat-espirituosas', nome: 'Espirituosas' },
+  ];
+
+  const STOCK: LinhaDeStock[] = PRODUTOS.map((p) => ({
+    produtoId: p.id,
+    nome: p.nome,
+    unidadeBase: p.unidadeBase,
+    stock: p.stockAtual,
+    stockMinimo: p.stockMinimo,
+    abaixoDoMinimo: p.abaixoDoMinimo,
+    ativo: p.ativo,
+  }));
+
+  const MOVIMENTOS: MovimentoDeStock[] = [
+    {
+      id: 'm4',
+      produtoId: 'p1',
+      tipo: 'ajuste',
+      qtdBase: -4,
+      vendaId: null,
+      nota: 'Partidas na arrumação',
+      criadoEm: dia(0, '11:05'),
+      stockAtual: 312,
+    },
+    {
+      id: 'm3',
+      produtoId: 'p1',
+      tipo: 'venda',
+      qtdBase: -24,
+      vendaId: 'v1',
+      nota: null,
+      criadoEm: dia(1, '18:42'),
+      stockAtual: 316,
+    },
+    {
+      id: 'm2',
+      produtoId: 'p1',
+      tipo: 'entrada',
+      qtdBase: 240,
+      vendaId: null,
+      nota: '10 caixas do fornecedor',
+      criadoEm: dia(6, '09:15'),
+      stockAtual: 340,
+    },
+    {
+      id: 'm1',
+      produtoId: 'p1',
+      tipo: 'abertura',
+      qtdBase: 100,
+      vendaId: null,
+      nota: 'Stock do dia em que a loja entrou na app',
+      criadoEm: dia(21, '08:00'),
+      stockAtual: 100,
+    },
+  ];
+
+  // ------------------------------------------------------------------- vendas
+
+  function venda(
+    id: string,
+    atras: number,
+    hora: string,
+    forma: Venda['formaPagamento'],
+    formaNome: string,
+    linhas: [string, string, string, number, number, number][],
+    estado: Venda['estado'] = 'ativa',
+    cliente: [string, string] | null = null,
+  ): Venda {
+    const itens = linhas.map(
+      ([itemId, produtoNome, nivelNome, quantidade, precoVenda, precoCompra], indice) => ({
+        id: itemId,
+        produtoId: `p${indice + 1}`,
+        produtoNome,
+        nivelId: `n${indice}`,
+        nivelNome,
+        fatorBase: 1,
+        quantidade,
+        precoVenda,
+        precoCompra,
+        totalLinha: quantidade * precoVenda,
+        lucroLinha: quantidade * (precoVenda - precoCompra),
+      }),
+    );
+    const subtotal = itens.reduce((soma, item) => soma + item.totalLinha, 0);
+    const arredondado = Math.ceil(subtotal / 500) * 500;
+    return {
+      id,
+      subtotal,
+      desconto: 0,
+      total: subtotal,
+      formaPagamento: forma,
+      formaPagamentoNome: formaNome,
+      clienteId: cliente?.[0] ?? null,
+      clienteNome: cliente?.[1] ?? null,
+      valorRecebido: forma === 'dinheiro' ? arredondado : null,
+      troco: forma === 'dinheiro' ? arredondado - subtotal : 0,
+      estado,
+      lucro: itens.reduce((soma, item) => soma + item.lucroLinha, 0),
+      criadoPor: 'Balcão de exemplo',
+      criadoEm: dia(atras, hora),
+      itens,
+    };
+  }
+
+  const VENDAS: Venda[] = [
+    venda('v1', 0, '19:40', 'dinheiro', 'Dinheiro', [
+      ['i1', '2M 550ml', 'Caixa', 1, 2000, 1632],
+      ['i2', 'Cigarros SM', 'Maço', 2, 180, 140],
+    ]),
+    venda('v2', 0, '18:12', 'mpesa', 'M-Pesa', [['i3', 'Coca-Cola 500ml', 'Pack', 3, 340, 252]]),
+    venda(
+      'v3',
+      0,
+      '17:05',
+      'fiado',
+      'Fiado',
+      [['i4', 'Whisky Jameson 750ml', 'Garrafa', 1, 3900, 2800]],
+      'ativa',
+      ['c1', 'Sr. Alberto'],
+    ),
+    venda('v4', 0, '15:48', 'dinheiro', 'Dinheiro', [
+      ['i5', 'Laurentina Preta 550ml', 'Garrafa', 4, 95, 72],
+    ]),
+    venda(
+      'v5',
+      0,
+      '14:20',
+      'emola',
+      'e-Mola',
+      [['i6', 'Água Namaacha 1.5L', 'Caixa', 2, 540, 408]],
+      'cancelada',
+    ),
+    venda('v6', 1, '20:10', 'cartao', 'Cartão', [['i7', 'Tipo Tinto 1L', 'Garrafa', 2, 450, 320]]),
+  ];
+
+  const RESUMO: ResumoDeVendas = {
+    vendas: 5,
+    recebido: VENDAS.filter((v) => v.estado === 'ativa').reduce((soma, v) => soma + v.total, 0),
+    vendaMedia: 1480,
+    canceladas: 1,
+  };
+
+  // --------------------------------------------------------- clientes e fiado
+
+  const CLIENTES: Cliente[] = [
+    {
+      id: 'c1',
+      nome: 'Sr. Alberto',
+      telefone: '84 123 4567',
+      nota: 'Leva sempre ao sábado',
+      ativo: true,
+      criadoEm: dia(120),
+    },
+    {
+      id: 'c2',
+      nome: 'Dona Fátima',
+      telefone: '82 765 4321',
+      nota: null,
+      ativo: true,
+      criadoEm: dia(80),
+    },
+    {
+      id: 'c3',
+      nome: 'Barraca do Zito',
+      telefone: null,
+      nota: null,
+      ativo: true,
+      criadoEm: dia(40),
+    },
+    {
+      id: 'c4',
+      nome: 'Sr. Chissano',
+      telefone: '86 222 1111',
+      nota: 'Já não aparece',
+      ativo: false,
+      criadoEm: dia(300),
+    },
+  ];
+
+  const DIVIDAS: DividaDoCliente[] = [
+    {
+      clienteId: 'c1',
+      nome: 'Sr. Alberto',
+      telefone: '84 123 4567',
+      emDivida: 6400,
+      vendas: 3,
+      maisAntiga: dia(26),
+    },
+    {
+      clienteId: 'c2',
+      nome: 'Dona Fátima',
+      telefone: '82 765 4321',
+      emDivida: 1250,
+      vendas: 1,
+      maisAntiga: dia(4),
+    },
+  ];
+
+  const VENDAS_FIADAS: VendaFiada[] = [
+    {
+      vendaId: 'v3',
+      vendidaEm: dia(26),
+      total: 3900,
+      recebido: 1500,
+      emDivida: 2400,
+      recebimentos: [
+        {
+          id: 'r1',
+          vendaId: 'v3',
+          valor: 1500,
+          formaPagamento: 'dinheiro',
+          formaPagamentoNome: 'Dinheiro',
+          nota: 'Entregou no sábado',
+          criadoPor: 'Balcão de exemplo',
+          criadoEm: dia(12),
+        },
+      ],
+    },
+    {
+      vendaId: 'v7',
+      vendidaEm: dia(9),
+      total: 4000,
+      recebido: 0,
+      emDivida: 4000,
+      recebimentos: [],
+    },
+  ];
+
+  // --------------------------------------------------------------- relatórios
+
+  const RELATORIO: RelatorioDiario = {
+    de: soData(6),
+    ate: soData(0),
+    // [dias atrás, vendas, receita, desconto, lucro]
+    dias: (
+      [
+        [6, 14, 12400, 0, 2100],
+        [5, 11, 9800, 150, 1650],
+        [4, 18, 16500, 0, 2850],
+        [3, 9, 7200, 0, 1200],
+        [2, 21, 19400, 300, 3300],
+        [1, 16, 14100, 0, 2400],
+        [0, 12, 10600, 50, 1800],
+      ] as const
+    ).map(([atras, vendas, receita, desconto, lucro]) => ({
+      dia: soData(atras),
+      vendas,
+      receita,
+      desconto,
+      lucro,
+    })),
+    totais: { vendas: 101, receita: 90000, desconto: 500, lucro: 15300 },
+    porFormaPagamento: [
+      { formaPagamento: 'mpesa', nome: 'M-Pesa', vendas: 48, receita: 42800 },
+      { formaPagamento: 'dinheiro', nome: 'Dinheiro', vendas: 36, receita: 31600 },
+      { formaPagamento: 'fiado', nome: 'Fiado', vendas: 9, receita: 9800 },
+      { formaPagamento: 'emola', nome: 'e-Mola', vendas: 5, receita: 3900 },
+      { formaPagamento: 'cartao', nome: 'Cartão', vendas: 3, receita: 1900 },
+    ],
+  };
+
+  // [unidades base, receita, lucro, vendas], um por produto do topo.
+  const NUMEROS_DO_TOPO = [
+    [840, 75600, 18480, 62],
+    [612, 58140, 14076, 48],
+    [480, 28800, 8640, 39],
+    [365, 21900, 5475, 27],
+    [240, 14400, 3600, 19],
+    [96, 9600, 2880, 11],
+  ] as const;
+
+  const MAIS_VENDIDOS: ProdutoMaisVendido[] = PRODUTOS.slice(0, NUMEROS_DO_TOPO.length).map(
+    (p, indice) => {
+      const [unidadesBase, receita, lucro, vendas] =
+        NUMEROS_DO_TOPO[indice] ?? ([0, 0, 0, 0] as const);
+      return {
+        produtoId: p.id,
+        nome: p.nome,
+        unidadeBase: p.unidadeBase,
+        unidadesBase,
+        receita,
+        lucro,
+        vendas,
+      };
+    },
+  );
+
+  /** O nível mais pequeno, que é o que vale uma unidade base. */
+  function nivelBase(p: Produto): NivelDeVenda {
+    const nivel = p.niveis[0];
+    if (!nivel) {
+      throw new Error(`O produto ${p.nome} do exemplo ficou sem níveis.`);
+    }
+    return nivel;
+  }
+
+  const VALOR_DO_STOCK: ValorDoStock = {
+    totalDeCusto: PRODUTOS.reduce((soma, p) => soma + p.stockAtual * nivelBase(p).precoCompra, 0),
+    totalDeVenda: PRODUTOS.reduce((soma, p) => soma + p.stockAtual * nivelBase(p).precoVenda, 0),
+    produtos: pagina(
+      PRODUTOS.map((p) => ({
+        produtoId: p.id,
+        nome: p.nome,
+        unidadeBase: p.unidadeBase,
+        stock: p.stockAtual,
+        custoUnitario: nivelBase(p).precoCompra,
+        vendaUnitaria: nivelBase(p).precoVenda,
+        valorDeCusto: p.stockAtual * nivelBase(p).precoCompra,
+        valorDeVenda: p.stockAtual * nivelBase(p).precoVenda,
+      })),
+    ),
+  };
+
+  // ------------------------------------------------------------ caixa e gente
+
+  const CAIXA: SessaoDeCaixa = {
+    id: 'caixa-1',
+    estado: 'aberta',
+    abertaPor: 'Balcão de exemplo',
+    abertaEm: dia(0, '08:00'),
+    expiraEm: dia(0, '20:00'),
+    fechadaPor: null,
+    fechadaEm: null,
+    nota: 'Turno da tarde',
+  };
+
+  const EU: Perfil = {
+    id: 'u1',
+    nome: 'Balcão de exemplo',
+    papel: 'dono',
+    dono: true,
+    ativo: true,
+    criadoEm: dia(365),
+  };
+
+  const PERFIS: Perfil[] = [
+    EU,
+    { id: 'u2', nome: 'Elsa', papel: 'gerente', dono: false, ativo: true, criadoEm: dia(200) },
+    { id: 'u3', nome: 'Jorge', papel: 'caixa', dono: false, ativo: true, criadoEm: dia(90) },
+    { id: 'u4', nome: 'Paulo', papel: 'caixa', dono: false, ativo: false, criadoEm: dia(400) },
+  ];
+
+  /** O que cada função do Supabase devolve nesta loja inventada. */
+  const RESPOSTAS: Record<string, unknown> = {
+    eu: EU,
+    listar_produtos: pagina(PRODUTOS),
+    produto_por_id: PRODUTOS[0],
+    listar_categorias: pagina(CATEGORIAS),
+    listar_clientes: pagina(CLIENTES),
+    cliente_por_id: CLIENTES[0],
+    listar_vendas: pagina(VENDAS),
+    venda_por_id: VENDAS[0],
+    resumo_de_vendas: RESUMO,
+    listar_stock: pagina(STOCK),
+    movimentos_do_produto: pagina(MOVIMENTOS),
+    dividas: DIVIDAS,
+    divida_do_cliente: VENDAS_FIADAS,
+    relatorio_diario: RELATORIO,
+    produtos_mais_vendidos: MAIS_VENDIDOS,
+    valor_do_stock: VALOR_DO_STOCK,
+    sessao_de_caixa: CAIXA,
+    listar_perfis: pagina(PERFIS),
+  };
+
+  return { EU, RESPOSTAS };
+}
+
+let feita: { EU: Perfil; RESPOSTAS: Record<string, unknown> } | null = null;
+
+/** A loja de exemplo, construída uma vez. */
+export function lojaDeExemplo(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
+  feita ??= construir();
+  return feita;
+}

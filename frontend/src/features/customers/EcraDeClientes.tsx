@@ -5,7 +5,7 @@ import { Carregando } from '../../components/Carregando';
 import { IconeMais, IconeProcurar } from '../../components/Icone';
 import { Modal } from '../../components/Modal';
 import { Vazio } from '../../components/Vazio';
-import { formatarDia } from '../../lib/datas';
+import { formatarData } from '../../lib/datas';
 import type { Cliente } from '../../types/dominio';
 import {
   useClientes,
@@ -134,7 +134,7 @@ export function EcraDeClientes() {
                   </th>
                   <td data-etiqueta="Telefone">{cliente.telefone ?? '—'}</td>
                   <td data-etiqueta="Nota">{cliente.nota ?? '—'}</td>
-                  <td data-etiqueta="Cliente desde">{formatarDia(cliente.criadoEm)}</td>
+                  <td data-etiqueta="Cliente desde">{formatarData(cliente.criadoEm)}</td>
                   <td className="tabela__acoes">
                     <button
                       type="button"

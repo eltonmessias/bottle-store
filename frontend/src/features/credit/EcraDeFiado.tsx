@@ -4,7 +4,7 @@ import { CabecalhoDePagina } from '../../components/CabecalhoDePagina';
 import { Carregando } from '../../components/Carregando';
 import { Modal } from '../../components/Modal';
 import { Vazio } from '../../components/Vazio';
-import { formatarDataHora, formatarDia } from '../../lib/datas';
+import { formatarData, formatarDataHora } from '../../lib/datas';
 import { formatMT } from '../../lib/moeda';
 import type { DividaDoCliente } from '../../types/dominio';
 import { FormularioDeRecebimento } from './FormularioDeRecebimento';
@@ -86,7 +86,7 @@ export function EcraDeFiado() {
                   <th scope="row">{divida.nome}</th>
                   <td data-etiqueta="Telefone">{divida.telefone ?? '—'}</td>
                   <td data-etiqueta="Vendas">{divida.vendas}</td>
-                  <td data-etiqueta="Desde">{formatarDia(divida.maisAntiga)}</td>
+                  <td data-etiqueta="Desde">{formatarData(divida.maisAntiga)}</td>
                   <td data-etiqueta="Em dívida" className="coluna--forte">
                     {formatMT(divida.emDivida)}
                   </td>
@@ -115,7 +115,7 @@ export function EcraDeFiado() {
             <div key={venda.vendaId} className="fiado-venda">
               <div className="fiado-venda__topo">
                 <div>
-                  <strong>{formatarDia(venda.vendidaEm)}</strong>
+                  <strong>{formatarData(venda.vendidaEm)}</strong>
                   <span className="pequeno texto-suave">
                     {' '}
                     · total {formatMT(venda.total)} · recebido {formatMT(venda.recebido)}

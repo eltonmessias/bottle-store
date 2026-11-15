@@ -274,3 +274,16 @@
     margin-bottom: var(--e-4);
   }
 }
+
+/*
+ * Um campo de procura espremido ao lado de um filtro não se lê.
+ *
+ * A grelha dos filtros punha "Procurar" e "Categoria" lado a lado a 375px, e
+ * do nome do produto só se via "Nome do pr". Procurar é o que mais se faz
+ * nestes ecrãs; fica com a linha toda.
+ */
+@media (max-width: 47.999rem) {
+  .filtros .campo--com-icone {
+    flex: 1 0 100%;
+  }
+}

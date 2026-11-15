@@ -409,6 +409,14 @@ Modo claro e escuro, ambos tratados. Em desenvolvimento, **`/estilos`** mostra o
 de todas as peças num sítio só — serve para ver o sistema sem passar pelo login e para
 manter a coerência quando se acrescentam ecrãs. A rota não existe na build de produção.
 
+E **`/exemplo`** é a aplicação inteira com uma loja inventada: os ecrãs todos, com
+produtos, vendas, clientes e dívidas, sem sessão e sem servidor. O corte é no `fetch`, por
+isso passa-se pela camada que traduz os caminhos em funções do Supabase, pelos hooks e pela
+cache tal como na loja a sério — um ecrã novo aparece ali sem se lhe mexer. Serve para
+afinar a interface no telemóvel sem entrar na loja de ninguém, e foi assim que se
+encontraram as datas que apareciam como travessão em Clientes e em Fiado. Também não entra
+na build de produção; `supabase/dados` continua a ser o sítio dos dados a sério.
+
 ### Ecrãs
 
 | Ecrã | Quem | O que faz |

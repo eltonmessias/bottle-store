@@ -8,7 +8,7 @@ import { EcraDeRelatorios } from '../features/reports/EcraDeRelatorios';
 import { EcraDeVendas } from '../features/sales/EcraDeVendas';
 import { EcraDeStock } from '../features/stock/EcraDeStock';
 import { EcraDeUtilizadores } from '../features/users/EcraDeUtilizadores';
-import { BalcaoDeExemplo } from '../estilos/BalcaoDeExemplo';
+import { LojaDeExemplo } from '../estilos/LojaDeExemplo';
 import { EcraDeEstilos } from '../estilos/EcraDeEstilos';
 import { Layout } from './Layout';
 import { RotaProtegida } from './RotaProtegida';
@@ -104,18 +104,28 @@ export function App() {
         />
       )}
 
-      {/* O balcão com produtos inventados, para se poder olhar para ele no
-          telemóvel sem entrar na loja de ninguém. Só em desenvolvimento. */}
+      {/* A aplicação inteira com uma loja inventada, para se poder olhar
+          para ela no telemóvel sem entrar na loja de ninguém. Só em
+          desenvolvimento, e com as mesmas rotas de cima para os ecrãs serem
+          mesmo os ecrãs. */}
       {import.meta.env.DEV && (
         <Route
           path="/exemplo"
           element={
-            <BalcaoDeExemplo>
+            <LojaDeExemplo>
               <Layout />
-            </BalcaoDeExemplo>
+            </LojaDeExemplo>
           }
         >
           <Route index element={<EcraDePontoDeVenda />} />
+          <Route path="vendas" element={<EcraDeVendas />} />
+          <Route path="produtos" element={<EcraDeProdutos />} />
+          <Route path="stock" element={<EcraDeStock />} />
+          <Route path="clientes" element={<EcraDeClientes />} />
+          <Route path="fiado" element={<EcraDeFiado />} />
+          <Route path="relatorios" element={<EcraDeRelatorios />} />
+          <Route path="utilizadores" element={<EcraDeUtilizadores />} />
+          <Route path="caixa" element={<EcraDeCaixa />} />
         </Route>
       )}
 

@@ -40,6 +40,16 @@ describe('formatarDia', () => {
     expect(formatarDia(undefined)).toBe('—');
     expect(formatarDia('outubro')).toBe('—');
   });
+
+  it('não serve para um instante, e é por isso que há o formatarData', () => {
+    /*
+     * Três ecrãs davam-lhe um timestamptz e mostravam "—" em todas as linhas:
+     * o "Cliente desde" de cada cliente e as duas datas do fiado. Não dava
+     * erro nenhum, por isso ninguém reparou até se olhar para o ecrã.
+     */
+    expect(formatarDia('2026-07-18T14:30:00.000Z')).toBe('—');
+    expect(formatarData('2026-07-18T14:30:00.000Z')).toBe('18/07/26');
+  });
 });
 
 describe('hoje e haDias', () => {

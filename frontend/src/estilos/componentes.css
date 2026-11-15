@@ -1171,7 +1171,19 @@
     width: auto;
   }
 
+  /*
+   * Os valores fluem lado a lado em vez de um por linha.
+   *
+   * Uma venda tem quatro colunas, e uma por linha dava um cartão de 231px —
+   * três vendas enchiam o telemóvel, e um dia tem dezenas. Em fila, com o
+   * nome da coluna colado ao valor, cabem duas ou três por linha e o cartão
+   * desce para perto de metade. Não se escondeu coluna nenhuma.
+   */
   .tabela--adaptavel tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--e-1) var(--e-4);
     padding: var(--e-3) var(--e-4);
     border-bottom: 1px solid var(--borda);
   }
@@ -1180,8 +1192,10 @@
     border-bottom: 0;
   }
 
+  /* O título fica sempre numa linha só dele, e é o que se lê primeiro. */
   .tabela--adaptavel tbody th[scope='row'] {
-    padding: 0 0 var(--e-2);
+    flex: 1 0 100%;
+    padding: 0 0 var(--e-1);
     border: 0;
     font-size: var(--t-base);
     font-weight: var(--peso-forte);
@@ -1190,11 +1204,11 @@
   .tabela--adaptavel tbody td {
     display: flex;
     align-items: baseline;
-    justify-content: space-between;
-    gap: var(--e-4);
-    padding: var(--e-1) 0;
+    justify-content: flex-start;
+    gap: var(--e-2);
+    padding: 0;
     border: 0;
-    text-align: right;
+    text-align: left;
   }
 
   .tabela--adaptavel tbody td[data-etiqueta]::before {
@@ -1212,10 +1226,11 @@
 
   /* As ações ficam numa linha só delas, com alvo que se acerta com o dedo. */
   .tabela--adaptavel tbody td.tabela__acoes {
+    flex: 1 0 100%;
     justify-content: flex-start;
     flex-wrap: wrap;
     gap: var(--e-2);
-    padding-top: var(--e-3);
+    padding-top: var(--e-2);
   }
 
   .tabela--adaptavel tbody td.tabela__acoes .botao {
@@ -1324,4 +1339,59 @@
 
 .lado .marca__descricao {
   color: var(--cinza-500);
+}
+
+/* ------------------------------------------------- filtros no telemóvel */
+
+/*
+ * A linha que substitui os filtros num ecrã estreito: diz como está filtrado
+ * e abre os campos numa folha. Ver `Filtros.tsx` para o porquê.
+ */
+.filtros-resumo {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  width: 100%;
+  min-height: var(--altura-campo);
+  margin-bottom: var(--e-4);
+  padding: 0 var(--e-3);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--r-md);
+  box-shadow: var(--sombra-xs);
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.filtros-resumo__icone {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--texto-suave);
+}
+
+.filtros-resumo__texto {
+  overflow: hidden;
+  flex: 1;
+  font-weight: var(--peso-medio);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filtros-resumo__acao {
+  flex: none;
+  color: var(--primaria);
+  font-size: var(--t-sm);
+  font-weight: var(--peso-forte);
+}
+
+/* Dentro da folha os filtros empilham-se: a largura é a do telemóvel. */
+.filtros--folha {
+  margin-bottom: var(--e-4);
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
 }

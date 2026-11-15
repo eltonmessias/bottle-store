@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { AvisoDeErro } from '../../components/AvisoDeErro';
 import { CabecalhoDePagina } from '../../components/CabecalhoDePagina';
 import { Carregando } from '../../components/Carregando';
+import { Filtros } from '../../components/Filtros';
 import { Paginacao } from '../../components/Paginacao';
 import { Segmentado } from '../../components/Segmentado';
 import { Vazio } from '../../components/Vazio';
-import { formatarDataHora, haDias, hoje } from '../../lib/datas';
+import { formatarData, formatarDataHora, haDias, hoje } from '../../lib/datas';
 import { formatMT } from '../../lib/moeda';
 import type { EstadoVenda, Venda } from '../../types/dominio';
 import { usePode } from '../auth/useSessao';
@@ -13,6 +14,23 @@ import { Recibo } from '../pos/Recibo';
 import { useCancelarVenda, useResumoDeVendas, useVendas } from './useVendas';
 
 const TAMANHO_DA_PAGINA = 25;
+
+const NOME_DO_ESTADO: Record<FiltroDeEstado, string> = {
+  todas: 'Todas',
+  ativa: 'Ativas',
+  cancelada: 'Canceladas',
+};
+
+/** O período em poucas palavras, para a linha dos filtros no telemóvel. */
+function periodoEmPalavras(de: string, ate: string): string {
+  if (de === ate) {
+    return de === hoje() ? 'Hoje' : formatarData(de);
+  }
+  if (de === haDias(6) && ate === hoje()) {
+    return 'Últimos 7 dias';
+  }
+  return `${formatarData(de)} a ${formatarData(ate)}`;
+}
 
 type FiltroDeEstado = 'todas' | EstadoVenda;
 
@@ -101,7 +119,7 @@ export function EcraDeVendas() {
         </div>
       </div>
 
-      <div className="filtros">
+      <Filtros resumo={`${periodoEmPalavras(de, ate)} · ${NOME_DO_ESTADO[estado]}`}>
         <label className="campo">
           <span className="campo__etiqueta">De</span>
           <input
@@ -159,7 +177,7 @@ export function EcraDeVendas() {
             Últimos 7 dias
           </button>
         </div>
-      </div>
+      </Filtros>
 
       <AvisoDeErro erro={error} aoTentar={() => void refetch()} aTentar={isFetching} />
       <AvisoDeErro erro={cancelar.error} />

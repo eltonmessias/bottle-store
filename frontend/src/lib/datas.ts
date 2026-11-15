@@ -49,6 +49,13 @@ export function formatarData(valor: string | number | Date | null | undefined): 
 /**
  * Formata um dia que vem como `aaaa-mm-dd` (os relatórios já vêm no fuso do
  * negócio, por isso não se converte outra vez).
+ *
+ * Só serve para isso. Dar-lhe um instante — `2026-07-18T14:30:00Z` — devolve
+ * um travessão, porque `'18T14:30:00Z'` não é número nenhum. Três ecrãs
+ * faziam isso e mostravam "—" em todas as linhas: os clientes não tinham data
+ * desde quando o eram, e o fiado não dizia de quando era a dívida. Para um
+ * instante é o `formatarData`, que converte para o fuso da loja — e aqui essa
+ * conversão não se pode fazer, senão o dia do relatório mudava.
  */
 export function formatarDia(dia: string | null | undefined): string {
   if (!dia) {

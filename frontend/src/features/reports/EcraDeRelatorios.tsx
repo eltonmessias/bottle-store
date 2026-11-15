@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { Aviso } from '../../components/Aviso';
 import { BarraDeProporcao } from '../../components/BarraDeProporcao';
 import { CabecalhoDePagina } from '../../components/CabecalhoDePagina';
+import { Filtros } from '../../components/Filtros';
 import { Carregando } from '../../components/Carregando';
 import { GraficoDeBarras, type PontoDoGrafico } from '../../components/GraficoDeBarras';
 import { IconeDescarregar } from '../../components/Icone';
 import { Segmentado } from '../../components/Segmentado';
 import { Vazio } from '../../components/Vazio';
 import { mensagemDoErro } from '../../lib/api';
-import { formatarDia, haDias, hoje } from '../../lib/datas';
+import { formatarData, formatarDia, haDias, hoje } from '../../lib/datas';
 import { plural } from '../../lib/niveis';
 import { formatMT, formatarQuantidade } from '../../lib/moeda';
 import {
@@ -20,6 +21,22 @@ import {
 } from './useRelatorios';
 
 type Periodo = 'hoje' | 'semana' | 'mes' | 'personalizado';
+
+const NOME_DO_PERIODO: Record<Exclude<Periodo, 'personalizado'>, string> = {
+  hoje: 'Hoje',
+  semana: 'Últimos 7 dias',
+  mes: 'Últimos 30 dias',
+};
+
+/** O período em poucas palavras, para a linha dos filtros no telemóvel. */
+function periodoEmPalavras(periodo: Periodo, intervalo: Intervalo): string {
+  if (periodo === 'personalizado') {
+    return intervalo.de === intervalo.ate
+      ? formatarData(intervalo.de)
+      : `${formatarData(intervalo.de)} a ${formatarData(intervalo.ate)}`;
+  }
+  return NOME_DO_PERIODO[periodo];
+}
 
 function intervaloDe(periodo: Periodo, atual: Intervalo): Intervalo {
   switch (periodo) {
@@ -116,7 +133,7 @@ export function EcraDeRelatorios() {
         }
       />
 
-      <div className="filtros">
+      <Filtros resumo={periodoEmPalavras(periodo, intervalo)}>
         <Segmentado
           etiqueta="Período"
           valor={periodo}
@@ -154,7 +171,7 @@ export function EcraDeRelatorios() {
             }}
           />
         </label>
-      </div>
+      </Filtros>
 
       {erroDoCsv && <Aviso tipo="erro">{erroDoCsv}</Aviso>}
       {diario.error && <Aviso tipo="erro">{mensagemDoErro(diario.error)}</Aviso>}
