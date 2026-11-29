@@ -355,6 +355,12 @@ mostra as duas leituras lado a lado: a repartida e a conta em unidades base.
   categoria, por hora do dia (hora de Maputo) e por quem registou a venda, e o mesmo
   período imediatamente antes para comparar. Tudo numa chamada: o telemóvel da loja nem
   sempre tem rede, e sete pedidos são sete oportunidades de falhar a meio.
+- **Partilhar** entrega o PDF à folha de partilha do sistema — WhatsApp, email, o que o
+  telemóvel tiver — com um resumo de poucas linhas no corpo, que se lê na lista de conversas
+  sem abrir o anexo. Não há botão do WhatsApp: quem sabe que aplicações existem é o
+  telemóvel, e um botão só dele deixava de fora quem manda ao contabilista por email. Num
+  aparelho que não anexa ficheiros vai só o resumo; no computador, onde não há folha de
+  partilha, o resumo é copiado. Cancelar não é erro e não mostra aviso nenhum.
 - O **PDF** é gerado no telemóvel, não no servidor. A biblioteca fica fora do pacote
   instalado — são perto de 800 KB que só servem para isto — por isso o primeiro PDF precisa
   de ligação. O separador de milhares da aplicação é um espaço fino (U+202F) que as fontes

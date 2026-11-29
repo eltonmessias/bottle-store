@@ -148,6 +148,18 @@ export function IconeDescarregar(props: Props) {
   );
 }
 
+/** Três pontos ligados: o gesto de mandar isto a alguém. */
+export function IconePartilhar(props: Props) {
+  return (
+    <Base {...props}>
+      <circle cx="18" cy="5" r="3" />
+      <circle cx="6" cy="12" r="3" />
+      <circle cx="18" cy="19" r="3" />
+      <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
+    </Base>
+  );
+}
+
 export function IconeAlerta(props: Props) {
   return (
     <Base {...props}>

@@ -568,6 +568,7 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
   const EU: Perfil = {
     id: id('dddd', 1),
     nome: 'Balcão de exemplo',
+    loja: { id: id('eeef', 1), nome: 'Big Brother' },
     papel: 'dono',
     dono: true,
     ativo: true,

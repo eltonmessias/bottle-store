@@ -5,7 +5,7 @@ import { CabecalhoDePagina } from '../../components/CabecalhoDePagina';
 import { Filtros } from '../../components/Filtros';
 import { Carregando } from '../../components/Carregando';
 import { GraficoDeBarras, type PontoDoGrafico } from '../../components/GraficoDeBarras';
-import { IconeDescarregar } from '../../components/Icone';
+import { IconeDescarregar, IconePartilhar } from '../../components/Icone';
 import { Segmentado } from '../../components/Segmentado';
 import { Vazio } from '../../components/Vazio';
 import { mensagemDoErro } from '../../lib/api';
@@ -14,6 +14,7 @@ import { plural } from '../../lib/niveis';
 import { formatMT, formatarQuantidade } from '../../lib/moeda';
 import { useSessao } from '../auth/useSessao';
 import { descarregarRelatorioEmPdf, margem as margemEmPalavras, variacao } from './pdfDoRelatorio';
+import { partilharRelatorio } from './partilhaDoRelatorio';
 import {
   exportarCsv,
   useRelatorioCompleto,
@@ -101,6 +102,8 @@ export function EcraDeRelatorios() {
 
   const [erroDoPdf, setErroDoPdf] = useState<string | null>(null);
   const [aFazerPdf, setAFazerPdf] = useState(false);
+  const [aPartilhar, setAPartilhar] = useState(false);
+  const [notaDaPartilha, setNotaDaPartilha] = useState<string | null>(null);
   const { perfil } = useSessao();
 
   const diario = useRelatorioDiario(intervalo);
@@ -139,6 +142,41 @@ export function EcraDeRelatorios() {
       );
     } finally {
       setAFazerPdf(false);
+    }
+  }
+
+  /**
+   * O relatório para onde o dono quiser: WhatsApp, email, o que o telemóvel
+   * tiver. Quem escolhe é a folha de partilha do sistema, não a aplicação.
+   */
+  async function partilhar() {
+    setErroDoPdf(null);
+    setNotaDaPartilha(null);
+    if (!completo.data) {
+      return;
+    }
+    setAPartilhar(true);
+    try {
+      const nomeDaLoja = perfil?.loja?.nome ?? 'A minha loja';
+      const como = await partilharRelatorio(completo.data, nomeDaLoja);
+
+      if (como.tipo === 'partilhado' && !como.comPdf) {
+        setNotaDaPartilha('Este aparelho não anexa ficheiros, por isso foi só o resumo.');
+      } else if (como.tipo === 'copiado') {
+        setNotaDaPartilha('Resumo copiado. Cole-o no WhatsApp ou no email.');
+      } else if (como.tipo === 'semSaida') {
+        setNotaDaPartilha('Este browser não sabe partilhar. Descarregue o PDF e anexe-o.');
+      }
+      // Cancelar não é falhar: quem fechou a folha fê-lo de propósito, e um
+      // aviso a seguir é a aplicação a ralhar com quem mudou de ideias.
+    } catch (erro) {
+      setErroDoPdf(
+        navigator.onLine
+          ? mensagemDoErro(erro)
+          : 'A partilha precisa de ligação da primeira vez, para preparar o PDF.',
+      );
+    } finally {
+      setAPartilhar(false);
     }
   }
 
@@ -184,11 +222,20 @@ export function EcraDeRelatorios() {
             <button
               type="button"
               className="botao botao--principal"
+              disabled={aPartilhar || !completo.data}
+              onClick={() => void partilhar()}
+            >
+              <IconePartilhar className="botao__icone" />
+              {aPartilhar ? 'A preparar…' : 'Partilhar'}
+            </button>
+            <button
+              type="button"
+              className="botao"
               disabled={aFazerPdf || !completo.data}
               onClick={() => void descarregarPdf()}
             >
               <IconeDescarregar className="botao__icone" />
-              {aFazerPdf ? 'A preparar…' : 'Descarregar PDF'}
+              {aFazerPdf ? 'A preparar…' : 'PDF'}
             </button>
             <button
               type="button"
@@ -244,6 +291,7 @@ export function EcraDeRelatorios() {
 
       {erroDoCsv && <Aviso tipo="erro">{erroDoCsv}</Aviso>}
       {erroDoPdf && <Aviso tipo="erro">{erroDoPdf}</Aviso>}
+      {notaDaPartilha && <Aviso>{notaDaPartilha}</Aviso>}
       {diario.error && <Aviso tipo="erro">{mensagemDoErro(diario.error)}</Aviso>}
       {completo.error && <Aviso tipo="erro">{mensagemDoErro(completo.error)}</Aviso>}
 
