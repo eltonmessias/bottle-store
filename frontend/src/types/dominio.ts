@@ -59,6 +59,12 @@ export interface Perfil {
   id: string;
   nome: string;
   papel: Papel;
+  /**
+   * A loja a que esta conta pertence. O `eu()` sempre a mandou junto — para
+   * poupar um pedido só para ir buscar o nome — e o frontend deitava-a fora.
+   * É opcional porque uma conta sem linha na loja não chega a ter nenhuma.
+   */
+  loja?: { id: string; nome: string };
   dono: boolean;
   /** Falso quando o dono lhe retirou a entrada na loja. */
   ativo: boolean;
@@ -184,6 +190,73 @@ export interface ProdutoMaisVendido {
   receita: number;
   lucro: number;
   vendas: number;
+}
+
+/**
+ * O relatório por onde se vê tudo o que o período deu.
+ *
+ * Conta **mercadoria que saiu**: todas as vendas concluídas, fiado incluído,
+ * no dia em que saíram da loja. O `RelatorioDiario` conta outra coisa —
+ * **dinheiro que entrou** — e os dois não batem certo de propósito. A
+ * diferença entre vender e receber é o fiado por saldar.
+ */
+export interface RelatorioCompleto {
+  periodo: { de: string; ate: string; dias: number };
+  totais: TotaisDoPeriodo;
+  anterior: { de: string; ate: string; vendas: number; liquido: number; lucro: number };
+  canceladas: { vendas: number; valor: number };
+  produtos: ProdutoVendido[];
+  porCategoria: CategoriaVendida[];
+  porHora: { hora: number; vendas: number; liquido: number }[];
+  porPessoa: {
+    utilizadorId: string | null;
+    nome: string;
+    vendas: number;
+    liquido: number;
+    desconto: number;
+  }[];
+}
+
+export interface TotaisDoPeriodo {
+  vendas: number;
+  /** Em unidades base: a única medida comparável entre níveis. */
+  unidades: number;
+  linhas: number;
+  /** A soma das linhas, antes do desconto da venda. */
+  bruto: number;
+  desconto: number;
+  /** O que o cliente pagou: bruto menos desconto. */
+  liquido: number;
+  custo: number;
+  lucro: number;
+  ticketMedio: number;
+}
+
+export interface ProdutoVendido {
+  produtoId: string;
+  nome: string;
+  unidadeBase: string;
+  categoriaNome: string;
+  /** Em unidades base. */
+  quantidade: number;
+  vendas: number;
+  /**
+   * A soma das linhas. O desconto da venda não se reparte pelos produtos —
+   * não há forma justa de o fazer — por isso a soma das receitas dá o bruto
+   * do período e não o líquido.
+   */
+  receita: number;
+  custo: number;
+  lucro: number;
+  niveis: { nome: string; quantidade: number }[];
+}
+
+export interface CategoriaVendida {
+  nome: string;
+  produtos: number;
+  quantidade: number;
+  receita: number;
+  lucro: number;
 }
 
 export interface ProdutoEmStock {

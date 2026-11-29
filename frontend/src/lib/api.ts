@@ -338,6 +338,9 @@ async function encaminhar(
     case 'GET /reports/daily':
       return chamar('relatorio_diario', { de: texto(p.de), ate: texto(p.ate) });
 
+    case 'GET /reports/full':
+      return chamar('relatorio_completo', { de: texto(p.de), ate: texto(p.ate) });
+
     case 'GET /reports/top-products':
       return chamar('produtos_mais_vendidos', {
         de: texto(p.de),

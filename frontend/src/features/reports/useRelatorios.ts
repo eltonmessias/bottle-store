@@ -1,6 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { descarregar, pedir } from '../../lib/api';
-import type { ProdutoMaisVendido, RelatorioDiario, ValorDoStock } from '../../types/dominio';
+import type {
+  ProdutoMaisVendido,
+  RelatorioCompleto,
+  RelatorioDiario,
+  ValorDoStock,
+} from '../../types/dominio';
 
 /** Intervalo de dias pedido ao relatório. */
 export interface Intervalo {
@@ -12,6 +17,20 @@ export function useRelatorioDiario({ de, ate }: Intervalo) {
   return useQuery({
     queryKey: ['relatorios', 'diario', de, ate],
     queryFn: () => pedir<RelatorioDiario>('/reports/daily', { parametros: { de, ate } }),
+  });
+}
+
+/**
+ * Tudo o que o período deu, numa chamada.
+ *
+ * São sete cortes do mesmo intervalo, e o telemóvel da loja nem sempre tem
+ * rede: sete pedidos seriam sete oportunidades de falhar a meio e deixar o
+ * ecrã meio desenhado.
+ */
+export function useRelatorioCompleto({ de, ate }: Intervalo) {
+  return useQuery({
+    queryKey: ['relatorios', 'completo', de, ate],
+    queryFn: () => pedir<RelatorioCompleto>('/reports/full', { parametros: { de, ate } }),
   });
 }
 

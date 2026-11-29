@@ -28,6 +28,26 @@ export default defineConfig({
         // Só os ficheiros da app. Os dados vêm da API e ficam na base local,
         // por isso não se guardam respostas da API em cache do service worker.
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        /*
+         * A biblioteca do PDF fica de fora da instalacao.
+         *
+         * Sao perto de 800 KB que so servem para o dono tirar um relatorio,
+         * e o `globPatterns` acima arrastava-os para dentro do pacote que
+         * TODOS os telemoveis descarregam -- incluindo o do caixa, que nem
+         * ve o ecra de Relatorios. A instalacao passava de 800 KB para
+         * 1,6 MB, e o carregamento a pedido deixava de servir para nada.
+         *
+         * O preco e que o primeiro PDF precisa de ligacao. E uma troca
+         * justa: tira-se um relatorio uma vez por mes, e abre-se a aplicacao
+         * dezenas de vezes por dia.
+         */
+        globIgnores: [
+          '**/jspdf*.js',
+          '**/jspdf*.js.map',
+          '**/html2canvas-*.js',
+          '**/purify*.js',
+          '**/index.es-*.js',
+        ],
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
       },

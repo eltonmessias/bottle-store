@@ -449,6 +449,92 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
     return nivel;
   }
 
+  /*
+   * O relatorio completo da loja inventada. Os numeros saem dos produtos
+   * acima, para o ecra nao mostrar contas que nao fecham: a soma dos
+   * produtos tem de dar o bruto, como na loja a serio.
+   */
+  const PRODUTOS_VENDIDOS = PRODUTOS.slice(0, 6).map((produto, indice) => {
+    const base = nivelBase(produto);
+    const quantidade = [312, 168, 96, 72, 48, 24][indice] ?? 24;
+    const receita = quantidade * base.precoVenda;
+    const custo = quantidade * base.precoCompra;
+    return {
+      produtoId: produto.id,
+      nome: produto.nome,
+      unidadeBase: produto.unidadeBase,
+      categoriaNome: produto.categoriaNome ?? 'Sem categoria',
+      quantidade,
+      vendas: Math.max(Math.round(quantidade / 8), 1),
+      receita,
+      custo,
+      lucro: receita - custo,
+      niveis: produto.niveis.map((nivel, ordem) => ({
+        nome: nivel.nome,
+        quantidade: ordem === 0 ? Math.round(quantidade / 2) : Math.round(quantidade / 24),
+      })),
+    };
+  });
+
+  const BRUTO = PRODUTOS_VENDIDOS.reduce((soma, p) => soma + p.receita, 0);
+  const CUSTO = PRODUTOS_VENDIDOS.reduce((soma, p) => soma + p.custo, 0);
+  const DESCONTO = 1250;
+  const QUANTAS_VENDAS = 148;
+
+  const CATEGORIAS_VENDIDAS = [...new Set(PRODUTOS_VENDIDOS.map((p) => p.categoriaNome))].map(
+    (nome) => {
+      const dela = PRODUTOS_VENDIDOS.filter((p) => p.categoriaNome === nome);
+      return {
+        nome,
+        produtos: dela.length,
+        quantidade: dela.reduce((soma, p) => soma + p.quantidade, 0),
+        receita: dela.reduce((soma, p) => soma + p.receita, 0),
+        lucro: dela.reduce((soma, p) => soma + p.lucro, 0),
+      };
+    },
+  );
+
+  const RELATORIO_COMPLETO = {
+    periodo: { de: soData(6), ate: soData(0), dias: 7 },
+    totais: {
+      vendas: QUANTAS_VENDAS,
+      unidades: PRODUTOS_VENDIDOS.reduce((soma, p) => soma + p.quantidade, 0),
+      linhas: 214,
+      bruto: BRUTO,
+      desconto: DESCONTO,
+      liquido: BRUTO - DESCONTO,
+      custo: CUSTO,
+      lucro: BRUTO - DESCONTO - CUSTO,
+      ticketMedio: Math.round(((BRUTO - DESCONTO) / QUANTAS_VENDAS) * 100) / 100,
+    },
+    anterior: {
+      de: soData(13),
+      ate: soData(7),
+      vendas: 131,
+      liquido: Math.round((BRUTO - DESCONTO) * 0.88),
+      lucro: Math.round((BRUTO - DESCONTO - CUSTO) * 0.84),
+    },
+    canceladas: { vendas: 2, valor: 1640 },
+    produtos: PRODUTOS_VENDIDOS,
+    porCategoria: CATEGORIAS_VENDIDAS.sort((a, b) => b.receita - a.receita),
+    porHora: [9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21].map((hora, indice) => ({
+      hora,
+      vendas: [6, 9, 12, 15, 11, 14, 18, 22, 19, 14, 8][indice] ?? 5,
+      liquido: ([6, 9, 12, 15, 11, 14, 18, 22, 19, 14, 8][indice] ?? 5) * 740,
+    })),
+    porPessoa: [
+      {
+        utilizadorId: id('dddd', 1),
+        nome: 'Balcão de exemplo',
+        vendas: 64,
+        liquido: 41200,
+        desconto: 600,
+      },
+      { utilizadorId: id('dddd', 2), nome: 'Elsa', vendas: 51, liquido: 33800, desconto: 450 },
+      { utilizadorId: id('dddd', 3), nome: 'Jorge', vendas: 33, liquido: 19900, desconto: 200 },
+    ],
+  };
+
   const VALOR_DO_STOCK: ValorDoStock = {
     totalDeCusto: PRODUTOS.reduce((soma, p) => soma + p.stockAtual * nivelBase(p).precoCompra, 0),
     totalDeVenda: PRODUTOS.reduce((soma, p) => soma + p.stockAtual * nivelBase(p).precoVenda, 0),
@@ -532,6 +618,7 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
     dividas: DIVIDAS,
     divida_do_cliente: VENDAS_FIADAS,
     relatorio_diario: RELATORIO,
+    relatorio_completo: RELATORIO_COMPLETO,
     produtos_mais_vendidos: MAIS_VENDIDOS,
     valor_do_stock: VALOR_DO_STOCK,
     sessao_de_caixa: CAIXA,

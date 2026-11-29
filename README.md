@@ -345,6 +345,21 @@ mostra as duas leituras lado a lado: a repartida e a conta em unidades base.
 - Em **produtos mais vendidos**, a ordem é pela quantidade em unidades base — a única
   medida comparável entre quem vende à caixa e quem vende à unidade. A receita por produto
   não distribui o desconto da venda, porque não há forma justa de o repartir.
+- Há **duas bases de contagem**, e não batem certo de propósito. O `relatorio_diario` conta
+  **dinheiro que entrou**: vendas pagas na hora mais os recebimentos de fiado, no dia em que
+  o dinheiro chegou. O `relatorio_completo` conta **mercadoria que saiu**: todas as vendas
+  concluídas, fiado incluído, no dia em que saíram da loja. A diferença entre as duas é o
+  fiado por saldar, e vê-se no ecrã de Fiado. O ecrã de Relatórios diz qual é qual em cada
+  número que mostra.
+- O `relatorio_completo` traz **todos** os produtos, sem limite, mais os cortes por
+  categoria, por hora do dia (hora de Maputo) e por quem registou a venda, e o mesmo
+  período imediatamente antes para comparar. Tudo numa chamada: o telemóvel da loja nem
+  sempre tem rede, e sete pedidos são sete oportunidades de falhar a meio.
+- O **PDF** é gerado no telemóvel, não no servidor. A biblioteca fica fora do pacote
+  instalado — são perto de 800 KB que só servem para isto — por isso o primeiro PDF precisa
+  de ligação. O separador de milhares da aplicação é um espaço fino (U+202F) que as fontes
+  de série do PDF não têm: sem o trocar por um espaço normal, **todos** os valores acima de
+  999 saíam em branco (`features/reports/pdfDoRelatorio.ts`).
 - O **CSV** tem uma linha por item vendido, separador `;`, decimais com vírgula e BOM UTF-8,
   para abrir direto no Excel em Português. Inclui as vendas canceladas, com o estado na linha.
 

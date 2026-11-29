@@ -12,9 +12,11 @@ import { mensagemDoErro } from '../../lib/api';
 import { formatarData, formatarDia, haDias, hoje } from '../../lib/datas';
 import { plural } from '../../lib/niveis';
 import { formatMT, formatarQuantidade } from '../../lib/moeda';
+import { useSessao } from '../auth/useSessao';
+import { descarregarRelatorioEmPdf, margem as margemEmPalavras, variacao } from './pdfDoRelatorio';
 import {
   exportarCsv,
-  useMaisVendidos,
+  useRelatorioCompleto,
   useRelatorioDiario,
   useValorDoStock,
   type Intervalo,
@@ -57,14 +59,32 @@ function diaCurto(dia: string): string {
   return `${data}/${mes}`;
 }
 
-/** Relatórios: receita, lucro, mais vendidos, valor do stock e CSV. */
-type Assunto = 'movimento' | 'produtos' | 'stock';
+/** Relatórios: movimento, produtos, categorias, horas, equipa e stock. */
+type Assunto = 'movimento' | 'produtos' | 'categorias' | 'horas' | 'equipa' | 'stock';
 
 const ASSUNTOS: { valor: Assunto; nome: string }[] = [
-  { valor: 'movimento', nome: 'O movimento' },
+  { valor: 'movimento', nome: 'Movimento' },
   { valor: 'produtos', nome: 'Produtos' },
-  { valor: 'stock', nome: 'Valor do stock' },
+  { valor: 'categorias', nome: 'Categorias' },
+  { valor: 'horas', nome: 'Horas' },
+  { valor: 'equipa', nome: 'Equipa' },
+  { valor: 'stock', nome: 'Stock' },
 ];
+
+/** Como a mercadoria saiu: "1 grade · 6 unidades". */
+function comoSaiu(niveis: { nome: string; quantidade: number }[]): string {
+  if (niveis.length === 0) {
+    return '—';
+  }
+  return niveis
+    .map((n) => `${formatarQuantidade(n.quantidade)} ${plural(n.nome, n.quantidade).toLowerCase()}`)
+    .join(' · ');
+}
+
+/** A hora como se escreve numa escala: 9 dá "09:00". */
+function horaCerta(hora: number): string {
+  return `${String(hora).padStart(2, '0')}:00`;
+}
 
 export function EcraDeRelatorios() {
   const [periodo, setPeriodo] = useState<Periodo>('hoje');
@@ -79,13 +99,47 @@ export function EcraDeRelatorios() {
    */
   const [assunto, setAssunto] = useState<Assunto>('movimento');
 
+  const [erroDoPdf, setErroDoPdf] = useState<string | null>(null);
+  const [aFazerPdf, setAFazerPdf] = useState(false);
+  const { perfil } = useSessao();
+
   const diario = useRelatorioDiario(intervalo);
-  const maisVendidos = useMaisVendidos(intervalo);
+  const completo = useRelatorioCompleto(intervalo);
   const valorDoStock = useValorDoStock();
 
   function escolherPeriodo(novo: Periodo) {
     setPeriodo(novo);
     setIntervalo((atual) => intervaloDe(novo, atual));
+  }
+
+  async function descarregarPdf() {
+    setErroDoPdf(null);
+    if (!completo.data) {
+      return;
+    }
+    // A biblioteca do PDF só é descarregada ao primeiro toque. Numa rede
+    // fraca isso demora, e por isso o botão diz que está a trabalhar.
+    setAFazerPdf(true);
+    try {
+      // O nome da loja, e não o da pessoa: é um relatório da loja. Vem no
+      // `eu()` e não custa um pedido.
+      await descarregarRelatorioEmPdf(completo.data, perfil?.loja?.nome ?? 'A minha loja');
+    } catch (erro) {
+      /*
+       * A biblioteca do PDF não vem dentro da aplicação instalada — são
+       * perto de 800 KB que só servem para isto. Da primeira vez tem de
+       * ser descarregada, e sem rede isso falha com um erro de módulo que
+       * não diz nada a ninguém.
+       */
+      setErroDoPdf(
+        navigator.onLine
+          ? mensagemDoErro(erro)
+          : 'O PDF precisa de ligação da primeira vez. Ligue-se e tente outra vez — ' +
+              'depois disso fica guardado no telemóvel.',
+      );
+    } finally {
+      setAFazerPdf(false);
+    }
   }
 
   async function descarregarCsv() {
@@ -103,8 +157,6 @@ export function EcraDeRelatorios() {
   const totais = diario.data?.totais;
   const receita = totais?.receita ?? 0;
   const lucro = totais?.lucro ?? 0;
-  // Quanto de cada 100 MT vendidos fica na loja.
-  const margem = receita > 0 ? Math.round((lucro / receita) * 100) : 0;
   const receitaPorForma = diario.data?.porFormaPagamento ?? [];
   const totalPorForma = receitaPorForma.reduce((soma, forma) => soma + forma.receita, 0);
 
@@ -115,21 +167,38 @@ export function EcraDeRelatorios() {
     segundo: dia.lucro,
   }));
 
+  const pontosDasHoras: PontoDoGrafico[] = (completo.data?.porHora ?? []).map((h) => ({
+    etiqueta: horaCerta(h.hora),
+    descricao: `${horaCerta(h.hora)} — ${h.vendas} ${h.vendas === 1 ? 'venda' : 'vendas'}`,
+    primeiro: h.liquido,
+    segundo: h.vendas,
+  }));
+
   return (
     <section>
       <CabecalhoDePagina
         titulo="Relatórios"
         subtitulo="Receita, lucro e stock. Só contam vendas ativas — as canceladas ficam de fora."
         acoes={
-          <button
-            type="button"
-            className="botao botao--principal"
-            disabled={aExportar}
-            onClick={() => void descarregarCsv()}
-          >
-            <IconeDescarregar className="botao__icone" />
-            {aExportar ? 'A exportar…' : 'Exportar CSV'}
-          </button>
+          <>
+            <button
+              type="button"
+              className="botao botao--principal"
+              disabled={aFazerPdf || !completo.data}
+              onClick={() => void descarregarPdf()}
+            >
+              <IconeDescarregar className="botao__icone" />
+              {aFazerPdf ? 'A preparar…' : 'Descarregar PDF'}
+            </button>
+            <button
+              type="button"
+              className="botao"
+              disabled={aExportar}
+              onClick={() => void descarregarCsv()}
+            >
+              {aExportar ? 'A exportar…' : 'Exportar CSV'}
+            </button>
+          </>
         }
       />
 
@@ -174,7 +243,9 @@ export function EcraDeRelatorios() {
       </Filtros>
 
       {erroDoCsv && <Aviso tipo="erro">{erroDoCsv}</Aviso>}
+      {erroDoPdf && <Aviso tipo="erro">{erroDoPdf}</Aviso>}
       {diario.error && <Aviso tipo="erro">{mensagemDoErro(diario.error)}</Aviso>}
+      {completo.error && <Aviso tipo="erro">{mensagemDoErro(completo.error)}</Aviso>}
 
       {/* ----------------------------------------------------- indicadores */}
 
@@ -196,8 +267,26 @@ export function EcraDeRelatorios() {
         </div>
         <div className="resumo">
           <span className="resumo__titulo">Margem</span>
-          <strong className="resumo__valor">{margem}%</strong>
+          <strong className="resumo__valor">{margemEmPalavras(lucro, receita)}</strong>
           <span className="resumo__nota">do que vende, fica na loja</span>
+        </div>
+        {/*
+         * Esta compara mercadoria que saiu, e nao dinheiro que entrou -- e a
+         * unica das duas de que ha o periodo anterior para comparar. A nota
+         * di-lo, porque o numero sozinho parecia contradizer os de cima.
+         */}
+        <div className="resumo">
+          <span className="resumo__titulo">Face ao anterior</span>
+          <strong className="resumo__valor">
+            {completo.data
+              ? variacao(completo.data.totais.liquido, completo.data.anterior.liquido)
+              : '—'}
+          </strong>
+          <span className="resumo__nota">
+            {completo.data
+              ? `saiu ${formatMT(completo.data.totais.liquido)}, contra ${formatMT(completo.data.anterior.liquido)}`
+              : 'no que saiu da loja'}
+          </span>
         </div>
       </div>
 
@@ -288,46 +377,186 @@ export function EcraDeRelatorios() {
       )}
 
       {assunto === 'produtos' && (
-        <div className="painel">
+        <div className="painel seccao">
           <div className="painel__cabecalho">
             <div>
-              <h2 className="painel__titulo">Produtos mais vendidos</h2>
-              <p className="painel__legenda">Por quantidade, em unidades base</p>
+              <h2 className="painel__titulo">Quanto se vendeu de cada produto</h2>
+              <p className="painel__legenda">
+                Todos os que saíram no período, do que mais rendeu para o que menos. A receita é a
+                soma das linhas, antes do desconto da venda.
+              </p>
             </div>
           </div>
 
-          {maisVendidos.isPending && <Carregando texto="A calcular…" />}
-          {maisVendidos.error && (
-            <div className="painel__corpo">
-              <Aviso tipo="erro">{mensagemDoErro(maisVendidos.error)}</Aviso>
-            </div>
-          )}
-          {maisVendidos.data?.length === 0 && <Vazio titulo="Sem vendas neste período" />}
+          {completo.isPending && <Carregando texto="A calcular…" />}
+          {completo.data?.produtos.length === 0 && <Vazio titulo="Sem vendas neste período" />}
 
-          {(maisVendidos.data?.length ?? 0) > 0 && (
+          {(completo.data?.produtos.length ?? 0) > 0 && (
             <div className="tabela-envolvente">
               <table className="tabela tabela--numerica tabela--adaptavel">
                 <caption className="so-leitor">
-                  Produtos mais vendidos, por quantidade em unidades base
+                  Quantidade e valor de cada produto vendido no período
                 </caption>
                 <thead>
                   <tr>
                     <th scope="col">Produto</th>
+                    <th scope="col">Como saiu</th>
                     <th scope="col">Quantidade</th>
+                    <th scope="col">Vendas</th>
                     <th scope="col">Receita</th>
                     <th scope="col">Lucro</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {maisVendidos.data?.map((produto) => (
+                  {completo.data?.produtos.map((produto) => (
                     <tr key={produto.produtoId}>
                       <th scope="row">{produto.nome}</th>
+                      {/*
+                       * "1 grade e 6 unidades" e o que se reconhece da
+                       * prateleira; "30 unidades" e so a conta.
+                       */}
+                      <td data-etiqueta="Como saiu">{comoSaiu(produto.niveis)}</td>
                       <td data-etiqueta="Quantidade">
-                        {formatarQuantidade(produto.unidadesBase)}{' '}
-                        {plural(produto.unidadeBase, produto.unidadesBase)}
+                        {formatarQuantidade(produto.quantidade)}{' '}
+                        {plural(produto.unidadeBase, produto.quantidade)}
                       </td>
+                      <td data-etiqueta="Vendas">{produto.vendas}</td>
                       <td data-etiqueta="Receita">{formatMT(produto.receita)}</td>
                       <td data-etiqueta="Lucro">{formatMT(produto.lucro)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                {completo.data && (
+                  <tfoot>
+                    <tr>
+                      <th scope="row">Total</th>
+                      <td />
+                      <td data-etiqueta="Quantidade">
+                        {formatarQuantidade(completo.data.totais.unidades)} un. base
+                      </td>
+                      <td data-etiqueta="Vendas">{completo.data.totais.vendas}</td>
+                      <td data-etiqueta="Receita">{formatMT(completo.data.totais.bruto)}</td>
+                      <td data-etiqueta="Lucro">
+                        {formatMT(completo.data.totais.bruto - completo.data.totais.custo)}
+                      </td>
+                    </tr>
+                  </tfoot>
+                )}
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {assunto === 'categorias' && (
+        <div className="painel seccao">
+          <div className="painel__cabecalho">
+            <h2 className="painel__titulo">Por categoria</h2>
+          </div>
+
+          {completo.isPending && <Carregando texto="A calcular…" />}
+          {completo.data?.porCategoria.length === 0 && <Vazio titulo="Sem vendas neste período" />}
+
+          {(completo.data?.porCategoria.length ?? 0) > 0 && (
+            <div className="painel__corpo">
+              <div className="proporcoes">
+                {completo.data?.porCategoria.map((categoria) => (
+                  <BarraDeProporcao
+                    key={categoria.nome}
+                    nome={categoria.nome}
+                    valor={categoria.receita}
+                    total={completo.data?.totais.bruto ?? 0}
+                    nota={`${categoria.produtos} ${
+                      categoria.produtos === 1 ? 'produto' : 'produtos'
+                    } · ${formatMT(categoria.lucro)} de lucro`}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {assunto === 'horas' && (
+        <div className="painel seccao">
+          <div className="painel__cabecalho">
+            <div>
+              <h2 className="painel__titulo">A que horas se vende</h2>
+              <p className="painel__legenda">Hora da loja. Serve para decidir turnos.</p>
+            </div>
+          </div>
+
+          {completo.isPending && <Carregando texto="A calcular…" />}
+          {completo.data?.porHora.length === 0 && <Vazio titulo="Sem vendas neste período" />}
+
+          {(completo.data?.porHora.length ?? 0) > 0 && (
+            <>
+              <div className="painel__corpo">
+                <GraficoDeBarras
+                  pontos={pontosDasHoras}
+                  nomePrimeiro="Vendido"
+                  nomeSegundo="Vendas"
+                  titulo="Vendido por hora do dia"
+                />
+              </div>
+
+              <div className="tabela-envolvente">
+                <table className="tabela tabela--numerica tabela--adaptavel">
+                  <caption className="so-leitor">Vendas e valor por hora do dia</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Hora</th>
+                      <th scope="col">Vendas</th>
+                      <th scope="col">Vendido</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {completo.data?.porHora.map((h) => (
+                      <tr key={h.hora}>
+                        <th scope="row">{horaCerta(h.hora)}</th>
+                        <td data-etiqueta="Vendas">{h.vendas}</td>
+                        <td data-etiqueta="Vendido">{formatMT(h.liquido)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {assunto === 'equipa' && (
+        <div className="painel seccao">
+          <div className="painel__cabecalho">
+            <div>
+              <h2 className="painel__titulo">Quem vendeu</h2>
+              <p className="painel__legenda">Quanto cada pessoa registou, e quanto desconto deu.</p>
+            </div>
+          </div>
+
+          {completo.isPending && <Carregando texto="A calcular…" />}
+          {completo.data?.porPessoa.length === 0 && <Vazio titulo="Sem vendas neste período" />}
+
+          {(completo.data?.porPessoa.length ?? 0) > 0 && (
+            <div className="tabela-envolvente">
+              <table className="tabela tabela--numerica tabela--adaptavel">
+                <caption className="so-leitor">Vendas por pessoa da equipa</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Pessoa</th>
+                    <th scope="col">Vendas</th>
+                    <th scope="col">Vendido</th>
+                    <th scope="col">Desconto dado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {completo.data?.porPessoa.map((pessoa) => (
+                    <tr key={pessoa.utilizadorId ?? pessoa.nome}>
+                      <th scope="row">{pessoa.nome}</th>
+                      <td data-etiqueta="Vendas">{pessoa.vendas}</td>
+                      <td data-etiqueta="Vendido">{formatMT(pessoa.liquido)}</td>
+                      <td data-etiqueta="Desconto dado">{formatMT(pessoa.desconto)}</td>
                     </tr>
                   ))}
                 </tbody>
