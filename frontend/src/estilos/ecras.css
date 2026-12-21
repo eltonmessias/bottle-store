@@ -79,10 +79,39 @@
   }
 }
 
-/* As linhas da venda: o que o cliente leva, em voz alta. */
+/*
+ * As linhas da venda: o que o cliente leva, em voz alta.
+ *
+ * Rolam, e por isso são uma lista e não um pedaço do botão: dentro de um
+ * botão, arrastar para ver o resto conta como um toque.
+ *
+ * O tecto são cerca de três linhas e meia, de propósito. A meia linha à vista
+ * é o que diz que há mais para baixo — com três inteiras, uma venda de cinco
+ * linhas parece uma venda de três. E sem tecto nenhum, uma venda de dez comia
+ * o catálogo que se está a usar para a fazer.
+ */
 .balcao__barra-linhas {
   display: grid;
   gap: var(--e-1);
+  max-height: 7.5rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  /* O catálogo não se mexe quando esta lista chega ao fim. */
+  overscroll-behavior: contain;
+}
+
+/*
+ * Quando há linhas escondidas por cima, a de cima desvanece.
+ *
+ * É o único sinal que funciona nos dois temas: uma sombra é preta, e sobre
+ * o fundo escuro não se vê nada. A classe é posta pelo React quando a lista
+ * passa a ter mais do que cabe — sempre ligada, desvanecia a primeira linha
+ * de uma venda de duas, que não tem nada escondido.
+ */
+.balcao__barra-linhas--rola {
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0%) 0, rgb(0 0 0 / 100%) 1.5rem);
 }
 
 .balcao__barra-linha {
@@ -114,16 +143,22 @@
   white-space: nowrap;
 }
 
-.balcao__barra-mais {
-  color: var(--texto-suave);
-  font-size: var(--t-xs);
+/* O rodapé é o botão: um alvo da largura do ecrã, por baixo das linhas. */
+.balcao__barra-rodape {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .balcao__barra-rodape {
   display: flex;
   align-items: center;
   gap: var(--e-3);
-  padding-top: var(--e-2);
+  padding: var(--e-2) 0 0;
   border-top: 1px solid var(--borda);
 }
 

@@ -140,6 +140,15 @@ async function juntarUmaCaixa(utilizador: ReturnType<typeof userEvent.setup>) {
   await utilizador.click(within(cartao as HTMLElement).getByRole('button', { name: /Caixa/ }));
 }
 
+/** Quatro produtos: um a mais do que a barra mostrava antes de rolar. */
+const QUATRO_PRODUTOS: Produto[] = ['Cigarros SM', 'Laurentina', 'Manica', 'Coca-Cola'].map(
+  (nome, indice) => ({
+    ...CIGARROS,
+    id: `produto-${indice}`,
+    nome,
+  }),
+);
+
 describe('Ecrã de ponto de venda', () => {
   beforeEach(() => {
     pedir.mockReset();
@@ -404,18 +413,24 @@ describe('Ecrã de ponto de venda', () => {
       expect(screen.queryByText('Cobrar')).not.toBeInTheDocument();
     });
 
+    /** A lista que rola, dentro da barra. */
+    function linhasDaBarra() {
+      return screen.getByRole('list', { name: 'O que o cliente leva' });
+    }
+
     it('a barra diz o que o cliente leva, não só quanto custa', async () => {
       ecraEstreito();
       const utilizador = userEvent.setup();
       mostrar();
       await juntarUmaCaixa(utilizador);
 
-      const barra = screen.getByRole('button', { name: /Cobrar/ });
       // O nome e a quantidade conferem-se em voz alta antes de se cobrar.
-      expect(barra).toHaveTextContent('Cigarros SM');
-      expect(barra).toHaveTextContent('1 caixa');
-      expect(barra).toHaveTextContent('1 no carrinho');
-      expect(barra).toHaveTextContent('8');
+      expect(linhasDaBarra()).toHaveTextContent('Cigarros SM');
+      expect(linhasDaBarra()).toHaveTextContent('1 caixa');
+
+      const cobrar = screen.getByRole('button', { name: /Cobrar/ });
+      expect(cobrar).toHaveTextContent('1 no carrinho');
+      expect(cobrar).toHaveTextContent('8');
 
       // A venda está fora do ecrã até se pedir.
       expect(screen.queryByRole('button', { name: /Confirmar venda/ })).not.toBeInTheDocument();
@@ -428,9 +443,49 @@ describe('Ecrã de ponto de venda', () => {
       await juntarUmaCaixa(utilizador);
       await juntarUmaCaixa(utilizador);
 
-      const barra = screen.getByRole('button', { name: /Cobrar/ });
-      expect(barra).toHaveTextContent('2 caixas');
-      expect(barra).toHaveTextContent('2 no carrinho');
+      expect(linhasDaBarra()).toHaveTextContent('2 caixas');
+      expect(screen.getByRole('button', { name: /Cobrar/ })).toHaveTextContent('2 no carrinho');
+    });
+
+    /*
+     * A barra mostrava as três primeiras linhas e escondia o resto atrás de
+     * "e mais 4 — toque para ver". Mas é a meio de juntar produtos que se
+     * confere o que o cliente leva, e para isso era preciso abrir a folha,
+     * conferir, e fechá-la outra vez para continuar a juntar.
+     */
+    it('mostra a venda toda, e não só as três primeiras linhas', async () => {
+      ecraEstreito();
+      const utilizador = userEvent.setup();
+      mostrar(QUATRO_PRODUTOS);
+
+      for (const produto of QUATRO_PRODUTOS) {
+        const cartao = (await screen.findByRole('heading', { name: produto.nome })).closest(
+          'li',
+        ) as HTMLElement;
+        await utilizador.click(within(cartao).getAllByRole('button')[0] as HTMLElement);
+      }
+
+      const linhas = linhasDaBarra();
+      for (const produto of QUATRO_PRODUTOS) {
+        expect(linhas).toHaveTextContent(produto.nome);
+      }
+      expect(within(linhas).getAllByRole('listitem')).toHaveLength(4);
+      expect(screen.queryByText(/e mais/)).toBeNull();
+    });
+
+    /*
+     * Arrastar para ver o resto, dentro de um botão, conta como um toque e
+     * abria a folha a meio do gesto. Por isso a lista é irmã do botão, e não
+     * parte dele.
+     */
+    it('e a lista não está dentro do botão, senão rolar abria a venda', async () => {
+      ecraEstreito();
+      const utilizador = userEvent.setup();
+      mostrar();
+      await juntarUmaCaixa(utilizador);
+
+      const cobrar = screen.getByRole('button', { name: /Cobrar/ });
+      expect(cobrar.contains(linhasDaBarra())).toBe(false);
     });
 
     it('o total e o Confirmar ficam fora da lista que rola', async () => {

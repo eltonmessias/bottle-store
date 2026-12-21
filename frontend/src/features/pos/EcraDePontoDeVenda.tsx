@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Aviso } from '../../components/Aviso';
 import { Modal } from '../../components/Modal';
 import { ErroDaApiError, ErroDeRede, mensagemDoErro } from '../../lib/api';
@@ -19,12 +19,17 @@ import { novoIdDeVenda, useRegistarVenda } from './useRegistarVenda';
 import { vendaLocal } from './vendaLocal';
 
 /**
- * Quantas linhas da venda cabem na barra antes de valer mais a pena abri-la.
+ * A barra mostra a venda toda, e rola.
  *
- * Três é o que uma venda de balcão costuma ter; a partir daí a barra comia o
- * catálogo e a conferência faz-se na folha.
+ * Mostrava as três primeiras linhas e escondia o resto atrás de "e mais 4 —
+ * toque para ver". Mas é a meio de juntar produtos que se confere o que o
+ * cliente leva, e para isso era preciso abrir a folha, conferir, e fechá-la
+ * outra vez para continuar a juntar.
+ *
+ * A altura é limitada na folha de estilo (`.balcao__barra-linhas`): sem
+ * limite, uma venda de dez linhas comia o catálogo que se está a usar para a
+ * fazer.
  */
-const LINHAS_NA_BARRA = 3;
 
 /**
  * O balcão: procurar produto, escolher nível, carrinho, desconto, pagamento,
@@ -61,6 +66,27 @@ export function EcraDePontoDeVenda() {
   }, [catalogo]);
 
   const carrinho = useCarrinho(stockPorProduto);
+
+  /*
+   * Juntar um produto rola a barra até ele.
+   *
+   * Sem isto, a partir da quarta linha o que se acabou de juntar nascia fora
+   * de vista — e o balcão ficava a juntar às cegas, que é precisamente o que
+   * esta barra existe para evitar.
+   */
+  const listaDaBarra = useRef<HTMLUListElement>(null);
+  const [listaRola, setListaRola] = useState(false);
+  const quantasLinhas = carrinho.linhas.length;
+  useEffect(() => {
+    const lista = listaDaBarra.current;
+    if (!lista) {
+      return;
+    }
+    lista.scrollTop = lista.scrollHeight;
+    // E diz-se se ficou alguma coisa escondida, para a primeira linha
+    // desvanecer e se perceber que há mais.
+    setListaRola(lista.scrollHeight > lista.clientHeight);
+  }, [quantasLinhas]);
   const registar = useRegistarVenda();
 
   /*
@@ -150,19 +176,27 @@ export function EcraDePontoDeVenda() {
       {estreito ? (
         <>
           {!carrinho.vazio && (
-            <button
-              type="button"
-              className="balcao__barra"
-              onClick={() => setFolhaAberta(true)}
-              aria-haspopup="dialog"
-            >
+            <div className="balcao__barra">
               {/*
                * O que o cliente está a levar, antes de se cobrar seja o que
                * for. Um total sozinho não se confere em voz alta.
+               *
+               * A lista é uma região que rola, e não o próprio botão: dentro
+               * de um botão, arrastar para ver o resto conta como um toque e
+               * abria a folha a meio do gesto.
                */}
-              <span className="balcao__barra-linhas">
-                {carrinho.linhas.slice(0, LINHAS_NA_BARRA).map((linha) => (
-                  <span
+              <ul
+                className={
+                  listaRola
+                    ? 'balcao__barra-linhas balcao__barra-linhas--rola'
+                    : 'balcao__barra-linhas'
+                }
+                ref={listaDaBarra}
+                tabIndex={0}
+                aria-label="O que o cliente leva"
+              >
+                {carrinho.linhas.map((linha) => (
+                  <li
                     className="balcao__barra-linha"
                     key={chaveDaLinha(linha.produtoId, linha.nivelId)}
                   >
@@ -174,22 +208,22 @@ export function EcraDePontoDeVenda() {
                     <span className="balcao__barra-linha-total">
                       {formatMT(totalDaLinha(linha))}
                     </span>
-                  </span>
+                  </li>
                 ))}
+              </ul>
 
-                {carrinho.linhas.length > LINHAS_NA_BARRA && (
-                  <span className="balcao__barra-mais">
-                    e mais {carrinho.linhas.length - LINHAS_NA_BARRA} — toque para ver
-                  </span>
-                )}
-              </span>
-
-              <span className="balcao__barra-rodape">
+              {/* O rodapé inteiro é o botão: um alvo da largura do ecrã. */}
+              <button
+                type="button"
+                className="balcao__barra-rodape"
+                onClick={() => setFolhaAberta(true)}
+                aria-haspopup="dialog"
+              >
                 <span className="balcao__barra-artigos">{carrinho.totalDeArtigos} no carrinho</span>
                 <span className="balcao__barra-total">{formatMT(carrinho.total)}</span>
                 <span className="balcao__barra-acao">Cobrar</span>
-              </span>
-            </button>
+              </button>
+            </div>
           )}
 
           {folhaAberta && (
