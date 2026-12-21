@@ -92,8 +92,14 @@
  */
 .balcao__barra-linhas {
   display: grid;
-  gap: var(--e-1);
-  max-height: 7.5rem;
+  /*
+   * 6px, e não 4: com o × a valer 44px de alvo numa linha de 38, um passo
+   * mais curto punha os alvos de duas linhas a encostar um no outro, e um
+   * toque na fronteira tirava o produto de baixo. Falhar um toque não custa
+   * nada; tirar o produto errado custa, e nem sempre se dá por isso.
+   */
+  gap: 0.375rem;
+  max-height: 8.25rem;
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -116,7 +122,7 @@
 
 .balcao__barra-linha {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: baseline;
   gap: 0 var(--e-3);
   font-size: var(--t-sm);
@@ -141,6 +147,38 @@
   align-self: center;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/*
+ * O × de tirar a linha.
+ *
+ * Ocupa as duas filas da linha e tem os 44px do toque, apesar de a linha ser
+ * mais baixa: o alvo passa por cima e por baixo do texto, que é espaço que
+ * não está a ser usado para mais nada. Fica a seguir ao total e separado
+ * dele, porque o dedo que vem a tocar nos níveis não devia apanhar isto de
+ * raspão.
+ */
+.balcao__barra-tirar {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -0.5rem -0.5rem -0.5rem 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+.balcao__barra-tirar:hover {
+  background: var(--superficie-forte);
+  color: var(--erro);
 }
 
 /* O rodapé é o botão: um alvo da largura do ecrã, por baixo das linhas. */

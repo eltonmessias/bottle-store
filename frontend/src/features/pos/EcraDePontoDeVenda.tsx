@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Aviso } from '../../components/Aviso';
+import { IconeFechar } from '../../components/Icone';
 import { Modal } from '../../components/Modal';
 import { ErroDaApiError, ErroDeRede, mensagemDoErro } from '../../lib/api';
 import { formatMT, formatarQuantidade } from '../../lib/moeda';
@@ -77,15 +78,34 @@ export function EcraDePontoDeVenda() {
   const listaDaBarra = useRef<HTMLUListElement>(null);
   const [listaRola, setListaRola] = useState(false);
   const quantasLinhas = carrinho.linhas.length;
+  const linhasAntes = useRef(0);
   useEffect(() => {
     const lista = listaDaBarra.current;
     if (!lista) {
+      linhasAntes.current = quantasLinhas;
       return;
     }
-    lista.scrollTop = lista.scrollHeight;
-    // E diz-se se ficou alguma coisa escondida, para a primeira linha
-    // desvanecer e se perceber que há mais.
-    setListaRola(lista.scrollHeight > lista.clientHeight);
+    /*
+     * Só se rola quando a venda CRESCE. A tirar uma linha do meio, saltar
+     * para o fim desorienta: o que se quer ver é o sítio de onde ela saiu,
+     * para confirmar que saiu a certa.
+     */
+    if (quantasLinhas > linhasAntes.current) {
+      lista.scrollTop = lista.scrollHeight;
+    }
+    linhasAntes.current = quantasLinhas;
+
+    /*
+     * E diz-se se ficou alguma coisa escondida, para a primeira linha
+     * desvanecer e se perceber que há mais.
+     *
+     * Com folga: três linhas quase cabem, e sobravam três pixéis que
+     * chegavam para ligar isto e esbater uma linha que está toda à vista.
+     * Abaixo de um quarto de linha não há nada escondido que valha dizer,
+     * nem sequer se consegue rolar.
+     */
+    const SOBRA_QUE_CONTA = 12;
+    setListaRola(lista.scrollHeight > lista.clientHeight + SOBRA_QUE_CONTA);
   }, [quantasLinhas]);
   const registar = useRegistarVenda();
 
@@ -208,6 +228,21 @@ export function EcraDePontoDeVenda() {
                     <span className="balcao__barra-linha-total">
                       {formatMT(totalDaLinha(linha))}
                     </span>
+                    {/*
+                     * Tirar sem abrir a folha. Quem se engana a juntar
+                     * percebe-o logo a seguir, a olhar para esta lista —
+                     * obrigar a abrir a venda, tirar, e fechá-la outra vez
+                     * para continuar a juntar é o caminho longo para o erro
+                     * mais comum do balcão.
+                     */}
+                    <button
+                      type="button"
+                      className="balcao__barra-tirar"
+                      aria-label={`Tirar ${linha.produtoNome} da venda`}
+                      onClick={() => carrinho.remover(chaveDaLinha(linha.produtoId, linha.nivelId))}
+                    >
+                      <IconeFechar className="botao__icone" />
+                    </button>
                   </li>
                 ))}
               </ul>

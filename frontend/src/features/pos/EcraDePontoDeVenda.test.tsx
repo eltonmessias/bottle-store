@@ -474,6 +474,49 @@ describe('Ecrã de ponto de venda', () => {
     });
 
     /*
+     * Enganar-se a juntar é o erro mais comum do balcão, e percebe-se logo a
+     * seguir, a olhar para esta lista. Obrigar a abrir a venda, tirar, e
+     * fechá-la outra vez para continuar a juntar é o caminho longo para ele.
+     */
+    it('tira-se um produto da barra, sem abrir a venda', async () => {
+      ecraEstreito();
+      const utilizador = userEvent.setup();
+      mostrar(QUATRO_PRODUTOS);
+
+      for (const produto of QUATRO_PRODUTOS.slice(0, 3)) {
+        const cartao = (await screen.findByRole('heading', { name: produto.nome })).closest(
+          'li',
+        ) as HTMLElement;
+        await utilizador.click(within(cartao).getAllByRole('button')[0] as HTMLElement);
+      }
+
+      const linhas = linhasDaBarra();
+      expect(within(linhas).getAllByRole('listitem')).toHaveLength(3);
+
+      await utilizador.click(
+        within(linhas).getByRole('button', { name: 'Tirar Laurentina da venda' }),
+      );
+
+      expect(within(linhasDaBarra()).getAllByRole('listitem')).toHaveLength(2);
+      expect(linhasDaBarra()).not.toHaveTextContent('Laurentina');
+      // E a venda não se abriu por causa disso.
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('e tirar a última faz a barra desaparecer', async () => {
+      ecraEstreito();
+      const utilizador = userEvent.setup();
+      mostrar();
+      await juntarUmaCaixa(utilizador);
+
+      await utilizador.click(
+        within(linhasDaBarra()).getByRole('button', { name: 'Tirar Cigarros SM da venda' }),
+      );
+
+      expect(screen.queryByRole('button', { name: /Cobrar/ })).toBeNull();
+    });
+
+    /*
      * Arrastar para ver o resto, dentro de um botão, conta como um toque e
      * abria a folha a meio do gesto. Por isso a lista é irmã do botão, e não
      * parte dele.
