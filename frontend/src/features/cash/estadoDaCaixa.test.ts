@@ -14,6 +14,10 @@ function caixa(parcial: Partial<SessaoDeCaixa>): SessaoDeCaixa {
     fechadaPor: null,
     fechadaEm: null,
     nota: null,
+    fundo: 0,
+    esperado: 0,
+    contado: null,
+    diferenca: null,
     ...parcial,
   };
 }

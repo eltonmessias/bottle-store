@@ -22,6 +22,11 @@ function sessao(parcial: Partial<SessaoDeCaixa> = {}): SessaoDeCaixa {
     fechadaPor: null,
     fechadaEm: null,
     nota: null,
+    fundo: 500,
+    // 500 de fundo mais 1 200 vendidos em dinheiro.
+    esperado: 1700,
+    contado: null,
+    diferenca: null,
     ...parcial,
   };
 }
@@ -35,6 +40,10 @@ const FECHADA: SessaoDeCaixa = {
   fechadaPor: null,
   fechadaEm: null,
   nota: null,
+  fundo: 0,
+  esperado: 0,
+  contado: null,
+  diferenca: null,
 };
 
 function mostrar(estado: SessaoDeCaixa) {
@@ -117,7 +126,91 @@ describe('Ecrã da caixa', () => {
     await waitFor(() =>
       expect(pedir).toHaveBeenCalledWith('/cash-session/close', {
         metodo: 'POST',
-        parametros: { nota: undefined },
+        // Fechar sem contar e diferente de contar zero: o servidor guarda a
+        // diferenca entre as duas coisas.
+        parametros: { nota: undefined, contado: null },
+      }),
+    );
+  });
+
+  it('mostra o que devia estar na gaveta sem ser preciso fechar nada', async () => {
+    mostrar(sessao());
+
+    // 500 de fundo mais 1 200 vendidos em dinheiro.
+    expect(await screen.findByText('Devia estar na gaveta')).toBeInTheDocument();
+    expect(screen.getByText('1 700,00 MT')).toBeInTheDocument();
+  });
+
+  it('abrir a caixa leva o fundo de maneio', async () => {
+    const utilizador = userEvent.setup();
+    mostrar(FECHADA);
+
+    await utilizador.type(await screen.findByLabelText('Fundo de maneio (MT)'), '500');
+    await utilizador.click(screen.getByRole('button', { name: 'Abrir a caixa' }));
+
+    await waitFor(() =>
+      expect(pedir).toHaveBeenCalledWith('/cash-session', {
+        metodo: 'POST',
+        parametros: { nota: undefined, fundo: 500 },
+      }),
+    );
+  });
+
+  /*
+   * A diferenca aparece ANTES de fechar. Depois do fecho ja nao se pode fazer
+   * nada com ela a nao ser escreve-la; antes, ainda se pode recontar.
+   */
+  it('diz a diferenca antes de fechar, e nao depois', async () => {
+    const utilizador = userEvent.setup();
+    mostrar(sessao());
+
+    await utilizador.click(await screen.findByRole('button', { name: 'Fechar a caixa' }));
+    await utilizador.type(screen.getByLabelText('Quanto está na gaveta (MT)'), '1650');
+
+    expect(screen.getByText('Faltam 50,00 MT.')).toBeInTheDocument();
+    expect(pedir).not.toHaveBeenCalledWith('/cash-session/close', expect.anything());
+  });
+
+  it('e bater certo diz-se por extenso', async () => {
+    const utilizador = userEvent.setup();
+    mostrar(sessao());
+
+    await utilizador.click(await screen.findByRole('button', { name: 'Fechar a caixa' }));
+    await utilizador.type(screen.getByLabelText('Quanto está na gaveta (MT)'), '1700');
+
+    expect(screen.getByText('Bate certo.')).toBeInTheDocument();
+  });
+
+  /*
+   * E exactamente quando a gaveta nao bate certo que a explicacao vale --
+   * daqui a um mes ninguem se lembra do que aconteceu.
+   */
+  it('havendo diferenca, nao se fecha sem dizer porque', async () => {
+    const utilizador = userEvent.setup();
+    mostrar(sessao());
+
+    await utilizador.click(await screen.findByRole('button', { name: 'Fechar a caixa' }));
+    await utilizador.type(screen.getByLabelText('Quanto está na gaveta (MT)'), '1650');
+
+    expect(screen.getByRole('button', { name: 'Fechar agora' })).toBeDisabled();
+
+    await utilizador.type(screen.getByLabelText(/^Nota/), 'troco mal dado de manhã');
+
+    expect(screen.getByRole('button', { name: 'Fechar agora' })).toBeEnabled();
+  });
+
+  it('e o que foi contado vai no pedido', async () => {
+    const utilizador = userEvent.setup();
+    mostrar(sessao());
+
+    await utilizador.click(await screen.findByRole('button', { name: 'Fechar a caixa' }));
+    await utilizador.type(screen.getByLabelText('Quanto está na gaveta (MT)'), '1700');
+    await utilizador.click(screen.getByRole('button', { name: 'Fechar agora' }));
+
+    await waitFor(() =>
+      expect(pedir).toHaveBeenCalledWith('/cash-session/close', {
+        metodo: 'POST',
+        parametros: { nota: undefined, contado: 1700 },
       }),
     );
   });

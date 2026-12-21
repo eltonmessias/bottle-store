@@ -36,6 +36,15 @@ export interface OperacaoPendente {
    * utilizador.
    */
   recusada?: boolean;
+  /**
+   * O servidor recusou porque a caixa está fechada.
+   *
+   * Não é recusa: a venda é boa e entra assim que o dono abrir a caixa. Mas
+   * também não é "ainda não há rede" — ficava a tentar de minuto a minuto,
+   * para sempre, sem nada no ecrã a dizer porquê. Fica neste estado para o
+   * caixa poder ver que a venda está à espera de alguém, e de quem.
+   */
+  aEsperaDaCaixa?: boolean;
 }
 
 interface EsquemaLocal extends DBSchema {

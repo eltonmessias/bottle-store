@@ -4,7 +4,7 @@ import { Carregando } from '../components/Carregando';
 import { formatarDataHora } from '../lib/datas';
 import type { MovimentoParaGravar, VendaParaGravar } from '../types/dominio';
 import type { OperacaoPendente } from './baseLocal';
-import { descartar, operacoesNaFila } from './outbox';
+import { descartar, operacoesNaFila, voltarATentar } from './outbox';
 import { useSincronizacao } from './useSincronizacao';
 
 /** Descrição curta do que a operação faz. */
@@ -24,6 +24,17 @@ function descrever(operacao: OperacaoPendente): string {
  * Mostrar isto importa: uma venda que ficou no dispositivo não é uma venda
  * registada, e quem está ao balcão tem de poder ver a diferença.
  */
+/** A cara de cada linha: recusada, à espera da caixa, ou só à espera de rede. */
+function classeDaLinha(operacao: OperacaoPendente): string {
+  if (operacao.recusada) {
+    return 'fila__item fila__item--recusada';
+  }
+  if (operacao.aEsperaDaCaixa) {
+    return 'fila__item fila__item--a-espera';
+  }
+  return 'fila__item';
+}
+
 export function FilaDeOperacoes() {
   const [operacoes, setOperacoes] = useState<OperacaoPendente[] | null>(null);
   const { porEnviar, recusadas, aSincronizar, sincronizarAgora, atualizarContagem } =
@@ -62,10 +73,7 @@ export function FilaDeOperacoes() {
 
       <ul className="fila">
         {operacoes.map((operacao) => (
-          <li
-            key={operacao.id}
-            className={operacao.recusada ? 'fila__item fila__item--recusada' : 'fila__item'}
-          >
+          <li key={operacao.id} className={classeDaLinha(operacao)}>
             <div className="fila__topo">
               <h3 className="fila__titulo">{descrever(operacao)}</h3>
               {/* O total não vem no pedido: é o backend que o calcula ao gravar. */}
@@ -80,20 +88,59 @@ export function FilaDeOperacoes() {
             {operacao.recusada ? (
               <>
                 <Aviso tipo="erro">
-                  O servidor recusou: {operacao.erro} Esta operação não volta a ser tentada.
+                  O servidor recusou: {operacao.erro} Enquanto não resolver, não volta a ser
+                  tentada.
                 </Aviso>
-                <button
-                  type="button"
-                  className="botao botao--perigo botao--pequeno"
-                  onClick={async () => {
-                    await descartar(operacao.id);
-                    await atualizarContagem();
-                    await recarregar();
-                  }}
-                >
-                  Descartar
-                </button>
+
+                {/*
+                 * Deitar fora era a única saída, e a mercadoria já tinha saído
+                 * da loja. Recusada por falta de stock — porque outra pessoa
+                 * vendeu o mesmo entretanto — resolve-se dando entrada do que
+                 * faltava e carregando aqui.
+                 */}
+                <div className="fila__acoes">
+                  <button
+                    type="button"
+                    className="botao botao--pequeno"
+                    onClick={async () => {
+                      await voltarATentar(operacao.id);
+                      await atualizarContagem();
+                      await recarregar();
+                      await sincronizarAgora();
+                    }}
+                  >
+                    Tentar outra vez
+                  </button>
+                  <button
+                    type="button"
+                    className="botao botao--perigo botao--pequeno"
+                    onClick={async () => {
+                      // Apagar uma venda não devia ser um toque: o que se
+                      // perde aqui é mercadoria que já saiu.
+                      if (
+                        !window.confirm(
+                          `Deitar fora esta operação? ${descrever(operacao)} deixa de existir, ` +
+                            'e não há como a recuperar.',
+                        )
+                      ) {
+                        return;
+                      }
+                      await descartar(operacao.id);
+                      await atualizarContagem();
+                      await recarregar();
+                    }}
+                  >
+                    Descartar
+                  </button>
+                </div>
               </>
+            ) : operacao.aEsperaDaCaixa ? (
+              /*
+               * Não é recusa: a venda é boa e entra assim que o dono abrir a
+               * caixa. Dizê-la como erro mandava o caixa deitar fora uma
+               * venda que só precisava de esperar.
+               */
+              <Aviso>A caixa está fechada. Sobe assim que o dono a abrir.</Aviso>
             ) : (
               <p className="etiqueta">À espera de ligação.</p>
             )}

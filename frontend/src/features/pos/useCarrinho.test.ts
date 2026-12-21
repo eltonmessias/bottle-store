@@ -290,6 +290,7 @@ describe('useCarrinho', () => {
 
     expect(pedido).toEqual({
       id: 'venda-1',
+      vendidaEm: expect.any(String),
       itens: [
         { produtoId: 'cigarros', nivelId: 'caixa', quantidade: 2 },
         { produtoId: 'cigarros', nivelId: 'unidade', quantidade: 3 },
@@ -346,5 +347,23 @@ describe('useCarrinho', () => {
     });
 
     expect(result.current.paraPedido('venda-3').clienteId).toBeNull();
+  });
+
+  /*
+   * Uma venda sem rede pode esperar horas na fila, e o servidor so sabe a
+   * hora a que ela chegou. Sem esta, a venda de sexta a noite que sobe no
+   * sabado conta no sabado -- e o relatorio do dia fica errado nos dois.
+   */
+  it('o pedido leva a hora a que a venda foi feita, e nao a do envio', () => {
+    const { result } = comStock();
+    act(() => result.current.adicionar(CIGARROS, UNIDADE));
+
+    const antes = Date.now();
+    const pedido = result.current.paraPedido('venda-2');
+    const depois = Date.now();
+
+    const carimbo = new Date(pedido.vendidaEm ?? '').getTime();
+    expect(carimbo).toBeGreaterThanOrEqual(antes);
+    expect(carimbo).toBeLessThanOrEqual(depois);
   });
 });

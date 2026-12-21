@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Carregando } from '../../components/Carregando';
 import { Logotipo } from '../../components/Logotipo';
 import { formatarHora } from '../../lib/datas';
+import { useSincronizacao } from '../../sync/useSincronizacao';
 import { useSessao } from '../auth/useSessao';
 import { caixaEstaAberta } from './estadoDaCaixa';
 import { useCaixa } from './useCaixa';
@@ -28,6 +29,7 @@ export function PortaDoCaixa({ children }: { children: ReactNode }) {
 
 function SoComCaixaAberta({ children }: { children: ReactNode }) {
   const { sair } = useSessao();
+  const { porEnviar } = useSincronizacao();
   const { data, isPending, isFetching, fetchStatus, refetch } = useCaixa();
   const aberta = caixaEstaAberta(data);
 
@@ -70,6 +72,20 @@ function SoComCaixaAberta({ children }: { children: ReactNode }) {
             ? `A caixa fechou-se sozinha às ${formatarHora(data.expiraEm)}. Peça ao dono para a abrir outra vez.`
             : 'Peça ao dono para a abrir. Enquanto estiver fechada não se registam vendas.'}
         </p>
+
+        {/*
+         * A fila continua a tentar enquanto esta porta está fechada — o
+         * provider da sincronização está acima dela. Sem esta linha, as
+         * vendas ficavam a bater num 403 de minuto a minuto e o caixa não
+         * tinha por onde saber: a porta barra-o antes do ecrã "Por enviar".
+         */}
+        {porEnviar > 0 && (
+          <p className="porta__espera">
+            {porEnviar === 1
+              ? 'Tem 1 venda por enviar. Sobe assim que a caixa abrir.'
+              : `Tem ${porEnviar} vendas por enviar. Sobem assim que a caixa abrir.`}
+          </p>
+        )}
 
         <p className="porta__nota">
           Assim que ela abrir, isto desaparece sozinho — não é preciso sair e voltar a entrar.

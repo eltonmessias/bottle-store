@@ -517,4 +517,53 @@ describe('Ecrã de ponto de venda', () => {
     ];
     expect(opcoes.corpo.id).toMatch(/^[0-9a-f-]{36}$/);
   });
+
+  /*
+   * O tamanho por omissao sao 50, e a lista vem ordenada por nome: acima
+   * disso, os produtos do fim do alfabeto desapareciam da grelha e so se
+   * encontravam escrevendo o nome. Ninguem perceberia porque.
+   */
+  it('pede o catalogo todo, e nao os primeiros 50', async () => {
+    mostrar();
+    await screen.findByRole('heading', { name: 'Cigarros SM' });
+
+    /*
+     * Tem de ser TODAS as chamadas, e nao "alguma". O ecra ja pedia 200 para
+     * o mapa de stock, por isso uma afirmacao de "alguma chamada leva 200"
+     * passava com a grelha a pedir 50 na mesma -- foi o que aconteceu a
+     * primeira versao deste teste.
+     */
+    const tamanhos = pedir.mock.calls
+      .filter(([caminho]) => caminho === '/products')
+      .map(([, opcoes]) => (opcoes as { parametros: { size: number } }).parametros.size);
+
+    expect(tamanhos.length).toBeGreaterThan(0);
+    expect(tamanhos.every((tamanho) => tamanho === 200)).toBe(true);
+  });
+
+  it('e quando nem assim cabem todos, diz quantos ficaram de fora', async () => {
+    // Um corte silencioso e pior do que um corte anunciado: um produto que
+    // nao aparece parece um produto que nao existe.
+    pedir.mockImplementation((caminho: string) => {
+      if (caminho === '/products') {
+        return Promise.resolve({
+          conteudo: [CIGARROS],
+          pagina: 0,
+          tamanho: 200,
+          total: 212,
+          totalPaginas: 2,
+        });
+      }
+      throw new Error(`Caminho nao simulado: ${caminho}`);
+    });
+
+    const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={cache}>
+        <EcraDePontoDeVenda />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText(/Há mais 211 produtos que não cabem aqui/)).toBeInTheDocument();
+  });
 });

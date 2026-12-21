@@ -37,7 +37,9 @@ export function vendaLocal(
     estado: 'ativa',
     lucro: 0,
     criadoPor: null,
-    criadoEm: new Date().toISOString(),
+    // A mesma hora que vai no pedido: o recibo que o cliente leva agora e a
+    // venda que fica gravada depois têm de dizer o mesmo.
+    criadoEm: pedido.vendidaEm ?? new Date().toISOString(),
     itens: linhas.map((linha) => ({
       id: `${pedido.id}:${linha.produtoId}:${linha.nivelId}`,
       produtoId: linha.produtoId,

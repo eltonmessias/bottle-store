@@ -563,7 +563,71 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
     fechadaPor: null,
     fechadaEm: null,
     nota: 'Turno da tarde',
+    fundo: 500,
+    esperado: 8420,
+    contado: null,
+    diferenca: null,
   };
+
+  /*
+   * Turnos ja fechados, com o acerto de cada um: um que bateu certo, um com
+   * falta, um com sobra e um fechado sem contar. Os quatro casos que o ecra
+   * tem de saber desenhar.
+   */
+  const TURNOS = [
+    {
+      id: id('abcf', 2),
+      estado: 'fechada',
+      abertaEm: dia(1, '08:00'),
+      fechadaEm: dia(1, '20:00'),
+      nota: null,
+      vendas: 41,
+      total: 18400,
+      fundo: 500,
+      esperado: 12900,
+      contado: 12900,
+      diferenca: 0,
+    },
+    {
+      id: id('abcf', 3),
+      estado: 'fechada',
+      abertaEm: dia(2, '08:00'),
+      fechadaEm: dia(2, '20:00'),
+      nota: 'troco mal dado de manha',
+      vendas: 38,
+      total: 16100,
+      fundo: 500,
+      esperado: 11450,
+      contado: 11300,
+      diferenca: -150,
+    },
+    {
+      id: id('abcf', 4),
+      estado: 'fechada',
+      abertaEm: dia(3, '08:00'),
+      fechadaEm: dia(3, '20:00'),
+      nota: 'apareceram 50 a mais',
+      vendas: 29,
+      total: 9800,
+      fundo: 500,
+      esperado: 7300,
+      contado: 7350,
+      diferenca: 50,
+    },
+    {
+      id: id('abcf', 5),
+      estado: 'fechada',
+      abertaEm: dia(4, '08:00'),
+      fechadaEm: dia(4, '20:00'),
+      nota: null,
+      vendas: 33,
+      total: 12200,
+      fundo: 500,
+      esperado: 9100,
+      contado: null,
+      diferenca: null,
+    },
+  ];
 
   const EU: Perfil = {
     id: id('dddd', 1),
@@ -623,6 +687,7 @@ function construir(): { EU: Perfil; RESPOSTAS: Record<string, unknown> } {
     produtos_mais_vendidos: MAIS_VENDIDOS,
     valor_do_stock: VALOR_DO_STOCK,
     sessao_de_caixa: CAIXA,
+    historico_de_caixa: TURNOS,
     listar_perfis: pagina(PERFIS),
   };
 

@@ -5,7 +5,24 @@ import { ContextoDeSessao, type Sessao } from '../auth/contexto';
 import type { Papel, SessaoDeCaixa } from '../../types/dominio';
 import { PortaDoCaixa } from './PortaDoCaixa';
 
-const { pedir } = vi.hoisted(() => ({ pedir: vi.fn() }));
+const { pedir, porEnviar } = vi.hoisted(() => ({ pedir: vi.fn(), porEnviar: { valor: 0 } }));
+
+/*
+ * A porta pergunta à fila quantas vendas estão à espera. A fila vive no
+ * SincronizacaoProvider, que está acima dela na aplicação a sério — aqui
+ * finge-se, para o teste poder mexer no número.
+ */
+vi.mock('../../sync/useSincronizacao', () => ({
+  useSincronizacao: () => ({
+    online: true,
+    porEnviar: porEnviar.valor,
+    recusadas: 0,
+    aEsperaDaCaixa: 0,
+    aSincronizar: false,
+    sincronizarAgora: vi.fn(),
+    atualizarContagem: vi.fn(),
+  }),
+}));
 vi.mock('../../lib/api', async (original) => ({
   ...(await original<Record<string, unknown>>()),
   pedir,
@@ -23,6 +40,10 @@ function caixa(parcial: Partial<SessaoDeCaixa>): SessaoDeCaixa {
     fechadaPor: null,
     fechadaEm: null,
     nota: null,
+    fundo: 0,
+    esperado: 0,
+    contado: null,
+    diferenca: null,
     ...parcial,
   };
 }
@@ -60,7 +81,10 @@ function mostrar(papel: Papel, semLigacao = false) {
 }
 
 describe('PortaDoCaixa', () => {
-  beforeEach(() => pedir.mockReset());
+  beforeEach(() => {
+    pedir.mockReset();
+    porEnviar.valor = 0;
+  });
   afterEach(() => onlineManager.setOnline(true));
 
   it('com a caixa fechada, o caixa não passa', async () => {
@@ -125,5 +149,29 @@ describe('PortaDoCaixa', () => {
     mostrar('caixa', true);
 
     expect(await screen.findByText('O balcão')).toBeInTheDocument();
+  });
+
+  /*
+   * A fila continua a tentar enquanto esta porta esta fechada -- o provider
+   * da sincronizacao esta acima dela. Sem esta linha, as vendas ficavam a
+   * bater num 403 de minuto a minuto e o caixa nao tinha por onde saber: a
+   * porta barra-o antes do ecra "Por enviar".
+   */
+  it('e diz o que ficou por enviar, que ele nao tem por onde ver', async () => {
+    porEnviar.valor = 3;
+    pedir.mockResolvedValue(caixa({ estado: 'fechada', id: null }));
+    mostrar('caixa');
+
+    await screen.findByText('A caixa está fechada');
+    expect(screen.getByText(/Tem 3 vendas por enviar/)).toBeInTheDocument();
+  });
+
+  it('e com uma só não fala no plural', async () => {
+    porEnviar.valor = 1;
+    pedir.mockResolvedValue(caixa({ estado: 'fechada', id: null }));
+    mostrar('caixa');
+
+    await screen.findByText('A caixa está fechada');
+    expect(screen.getByText(/Tem 1 venda por enviar/)).toBeInTheDocument();
   });
 });

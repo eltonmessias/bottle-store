@@ -22,6 +22,8 @@ export interface ResultadoDaSincronizacao {
   recusadas: number;
   /** Ficou por enviar porque a ligação ainda não voltou. */
   porEnviar: number;
+  /** Boas, mas à espera de que o dono abra a caixa. */
+  aEsperaDaCaixa: number;
 }
 
 const CAMINHOS: Record<OperacaoPendente['tipo'], string> = {
@@ -62,6 +64,34 @@ export async function operacoesNaFila(): Promise<OperacaoPendente[]> {
 export async function quantasPorEnviar(): Promise<number> {
   const fila = await operacoesNaFila();
   return fila.filter((operacao) => !operacao.recusada).length;
+}
+
+/** Quantas estão boas mas presas por a caixa estar fechada. */
+export async function quantasAEsperaDaCaixa(): Promise<number> {
+  const fila = await operacoesNaFila();
+  return fila.filter((operacao) => operacao.aEsperaDaCaixa && !operacao.recusada).length;
+}
+
+/**
+ * Volta a pôr uma recusada na fila.
+ *
+ * Existe porque a única saída de uma venda recusada era deitá-la fora, e a
+ * mercadoria já tinha saído da loja. Recusada por falta de stock — porque
+ * outra pessoa vendeu o mesmo entretanto — resolve-se dando entrada do que
+ * faltava e carregando aqui.
+ */
+export async function voltarATentar(id: string): Promise<void> {
+  const base = await baseLocal();
+  const operacao = await base.get('outbox', id);
+  if (!operacao) {
+    return;
+  }
+  await base.put('outbox', {
+    ...operacao,
+    recusada: false,
+    aEsperaDaCaixa: false,
+    erro: undefined,
+  });
 }
 
 /** Tira uma operação da fila — usado para descartar uma recusada. */
@@ -110,17 +140,32 @@ export async function sincronizar(): Promise<ResultadoDaSincronizacao> {
         break;
       }
 
+      /*
+       * A caixa fechada é um 403, como a falta de permissão — mas não é a
+       * mesma coisa. A venda é boa; o que falta é o dono abrir a caixa.
+       * Tratada como "passa quando a sessão voltar", ficava a tentar de
+       * minuto a minuto para sempre, e o caixa nem conseguia chegar à fila
+       * para ver porquê: a porta da caixa barra-o antes.
+       */
+      const caixaFechada = erro instanceof ErroDaApiError && erro.eCaixaFechada;
+
       await base.put('outbox', {
         ...operacao,
         tentativas: operacao.tentativas + 1,
         erro: erro instanceof Error ? erro.message : 'Erro desconhecido.',
+        aEsperaDaCaixa: caixaFechada,
         // 401 e 403 passam quando a sessão voltar; o resto é recusa definitiva.
         recusada:
           erro instanceof ErroDaApiError ? erro.estado !== 401 && erro.estado !== 403 : false,
       });
-      recusadas += erro instanceof ErroDaApiError && erro.estado >= 400 ? 1 : 0;
+      recusadas += erro instanceof ErroDaApiError && erro.estado >= 400 && !caixaFechada ? 1 : 0;
     }
   }
 
-  return { enviadas, recusadas, porEnviar: await quantasPorEnviar() };
+  return {
+    enviadas,
+    recusadas,
+    porEnviar: await quantasPorEnviar(),
+    aEsperaDaCaixa: await quantasAEsperaDaCaixa(),
+  };
 }

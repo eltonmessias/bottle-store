@@ -32,8 +32,18 @@ export function ProcuraDeProdutos({
   espacoPara?: (produto: Produto, nivel: NivelDeVenda) => number | null;
 }) {
   const campo = useId();
-  const { data, isPending, error, refetch, isFetching } = useProdutos({ procura });
+  /*
+   * 200, e não os 50 por omissão.
+   *
+   * A lista vem ordenada por nome, e com o tamanho por omissão o balcão
+   * mostrava os primeiros 50 produtos e mais nada — os do fim do alfabeto
+   * desapareciam da grelha e só se encontravam escrevendo o nome. É o mesmo
+   * número que o ecrã já usa para o mapa de stock, para os dois falarem do
+   * mesmo catálogo.
+   */
+  const { data, isPending, error, refetch, isFetching } = useProdutos({ procura, tamanho: 200 });
   const produtos = data?.conteudo ?? [];
+  const deFora = Math.max((data?.total ?? 0) - produtos.length, 0);
 
   return (
     <section className="balcao__catalogo">
@@ -140,6 +150,17 @@ export function ProcuraDeProdutos({
           </li>
         ))}
       </ul>
+
+      {/*
+       * Um corte silencioso é pior do que um corte anunciado: sem isto, um
+       * produto que não aparece parece um produto que não existe.
+       */}
+      {deFora > 0 && (
+        <p className="catalogo__corte">
+          Há mais {deFora} {deFora === 1 ? 'produto' : 'produtos'} que não cabem aqui. Escreva o
+          nome para o encontrar.
+        </p>
+      )}
     </section>
   );
 }

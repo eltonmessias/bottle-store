@@ -17,6 +17,7 @@ export function SincronizacaoProvider({ children }: { children: ReactNode }) {
   const [online, setOnline] = useState(() => navigator.onLine);
   const [porEnviar, setPorEnviar] = useState(0);
   const [recusadas, setRecusadas] = useState(0);
+  const [aEsperaDaCaixa, setAEsperaDaCaixa] = useState(0);
   const [aSincronizar, setASincronizar] = useState(false);
   const aCorrer = useRef(false);
   const cache = useQueryClient();
@@ -25,6 +26,9 @@ export function SincronizacaoProvider({ children }: { children: ReactNode }) {
     const fila = await operacoesNaFila();
     setPorEnviar(fila.filter((operacao) => !operacao.recusada).length);
     setRecusadas(fila.filter((operacao) => operacao.recusada).length);
+    setAEsperaDaCaixa(
+      fila.filter((operacao) => operacao.aEsperaDaCaixa && !operacao.recusada).length,
+    );
   }, []);
 
   const sincronizarAgora = useCallback(async () => {
@@ -78,8 +82,24 @@ export function SincronizacaoProvider({ children }: { children: ReactNode }) {
   }, [sincronizarAgora, atualizarContagem]);
 
   const valor = useMemo<EstadoDaSincronizacao>(
-    () => ({ online, porEnviar, recusadas, aSincronizar, sincronizarAgora, atualizarContagem }),
-    [online, porEnviar, recusadas, aSincronizar, sincronizarAgora, atualizarContagem],
+    () => ({
+      online,
+      porEnviar,
+      recusadas,
+      aEsperaDaCaixa,
+      aSincronizar,
+      sincronizarAgora,
+      atualizarContagem,
+    }),
+    [
+      online,
+      porEnviar,
+      recusadas,
+      aEsperaDaCaixa,
+      aSincronizar,
+      sincronizarAgora,
+      atualizarContagem,
+    ],
   );
 
   return (

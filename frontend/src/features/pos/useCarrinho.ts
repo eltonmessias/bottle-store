@@ -125,7 +125,11 @@ export interface Carrinho {
   definirValorRecebido: (valor: number) => void;
   definirCliente: (id: string | null) => void;
 
-  /** Converte o carrinho no corpo do pedido, com o id gerado no cliente. */
+  /**
+   * Converte o carrinho no corpo do pedido, com o id gerado no cliente e a
+   * hora carimbada agora — é agora que a venda acontece, não quando o pedido
+   * conseguir sair.
+   */
   paraPedido: (id: string) => VendaParaGravar;
 }
 
@@ -280,6 +284,7 @@ export function useCarrinho(stockPorProduto: Map<string, number> = new Map()): C
   const paraPedido = useCallback(
     (id: string): VendaParaGravar => ({
       id,
+      vendidaEm: new Date().toISOString(),
       itens: linhas.map((linha) => ({
         produtoId: linha.produtoId,
         nivelId: linha.nivelId,

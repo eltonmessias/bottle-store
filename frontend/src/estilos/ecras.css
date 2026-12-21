@@ -463,6 +463,8 @@
   font-weight: var(--peso-destaque);
   letter-spacing: -0.02em;
   color: var(--texto);
+  /* Um valor partido em duas linhas lê-se como dois números. */
+  white-space: nowrap;
 }
 
 .formas {
@@ -606,6 +608,22 @@
 .fila__item--recusada {
   border-color: var(--erro);
   background: var(--erro-suave);
+}
+
+/*
+ * À espera da caixa não é recusa: a venda é boa e sobe sozinha. Vermelho
+ * aqui mandava deitar fora uma venda que só precisava de esperar.
+ */
+.fila__item--a-espera {
+  border-color: var(--alerta);
+  background: var(--alerta-suave);
+}
+
+/* Tentar outra vez e descartar, lado a lado, com o dedo a acertar nos dois. */
+.fila__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
 }
 
 .fila__topo {
@@ -858,4 +876,13 @@
   padding-bottom: var(--e-3);
   margin-bottom: var(--e-3);
   border-bottom: 1px solid var(--borda);
+}
+
+/* O aviso de que o catálogo não cabe todo na grelha. */
+.catalogo__corte {
+  margin: 0;
+  padding: var(--e-3);
+  color: var(--texto-suave);
+  font-size: var(--t-sm);
+  text-align: center;
 }

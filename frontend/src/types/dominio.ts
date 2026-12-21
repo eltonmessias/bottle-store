@@ -37,6 +37,36 @@ export interface SessaoDeCaixa {
   fechadaPor: string | null;
   fechadaEm: string | null;
   nota: string | null;
+  /** O que ficou na gaveta para trocos, ao abrir. */
+  fundo: number;
+  /**
+   * O que devia estar na gaveta: fundo, mais as vendas em dinheiro do turno,
+   * mais o fiado pago em dinheiro durante ele. O M-Pesa não entra — não vai
+   * para a gaveta.
+   *
+   * Num turno fechado é o número gravado no fecho, não um recalculado: uma
+   * venda cancelada depois não pode mudar um acerto já assinado.
+   */
+  esperado: number;
+  /** O que foi contado ao fechar. `null` é "fechou-se sem contar". */
+  contado: number | null;
+  /** Contado menos esperado. Negativo é falta. */
+  diferenca: number | null;
+}
+
+/** Um turno de caixa já passado, na lista do histórico. */
+export interface TurnoDeCaixa {
+  id: string;
+  estado: EstadoDaCaixa;
+  abertaEm: string;
+  fechadaEm: string | null;
+  nota: string | null;
+  vendas: number;
+  total: number;
+  fundo: number;
+  esperado: number;
+  contado: number | null;
+  diferenca: number | null;
 }
 
 /** Envelope de todas as listagens da API. */
@@ -315,6 +345,18 @@ export interface ItemParaVender {
 export interface VendaParaGravar {
   /** Gerado no cliente: reenviar o mesmo id nunca duplica. */
   id: string;
+  /**
+   * A hora a que a venda foi feita ao balcão, em ISO.
+   *
+   * Vai no pedido porque uma venda sem rede pode esperar horas na fila, e o
+   * servidor só sabe a hora a que ela chegou. Sem isto, a venda de sexta à
+   * noite que sobe no sábado conta no sábado — a sexta a menos, o sábado a
+   * mais, e o relatório por hora errado.
+   *
+   * O servidor não acredita nela cegamente: fora de uma janela razoável usa
+   * a hora dele (ver `hora_da_venda` no SQL).
+   */
+  vendidaEm?: string;
   itens: ItemParaVender[];
   desconto: number;
   formaPagamento: FormaPagamento;

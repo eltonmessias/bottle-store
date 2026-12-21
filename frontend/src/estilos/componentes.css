@@ -1438,3 +1438,60 @@
   justify-content: center;
   gap: var(--e-2);
 }
+
+/*
+ * O que ficou por enviar, na porta da caixa.
+ *
+ * Não é um erro — as vendas são boas e sobem sozinhas — mas é a única coisa
+ * que o caixa precisa de saber enquanto está barrado, por isso não se diz em
+ * cinzento ao lado do resto.
+ */
+.porta__espera {
+  margin: 0;
+  padding: var(--e-2) var(--e-3);
+  background: var(--alerta-suave);
+  border-radius: var(--r-sm);
+  color: var(--alerta);
+  font-size: var(--t-sm);
+  font-weight: var(--peso-medio);
+}
+
+/*
+ * O acerto da caixa, dito antes de fechar.
+ *
+ * Faltar e sobrar não são a mesma coisa: uma falta é dinheiro que saiu da
+ * gaveta e não se sabe para onde; uma sobra é quase sempre um troco mal dado.
+ */
+.acerto {
+  margin: 0;
+  padding: var(--e-3);
+  border-radius: var(--r-sm);
+  font-weight: var(--peso-forte);
+  text-align: center;
+}
+
+.acerto--certo {
+  background: var(--positivo-suave);
+  color: var(--positivo);
+}
+
+.acerto--falta {
+  background: var(--erro-suave);
+  color: var(--erro);
+}
+
+.acerto--sobra {
+  background: var(--alerta-suave);
+  color: var(--alerta);
+}
+
+/* As mesmas duas cores, numa célula de tabela. */
+.texto--erro {
+  color: var(--erro);
+  font-weight: var(--peso-forte);
+}
+
+.texto--alerta {
+  color: var(--alerta);
+  font-weight: var(--peso-forte);
+}

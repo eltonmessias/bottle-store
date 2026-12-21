@@ -359,13 +359,18 @@ async function encaminhar(
     // hooks da caixa chamam, e lê-los do corpo dava sempre nulo: o dono
     // escolhia três horas e esticava uma, sem nada no ecrã a dizê-lo.
     case 'POST /cash-session':
-      return chamar('abrir_caixa', { nota: texto(p.nota) });
+      return chamar('abrir_caixa', { nota: texto(p.nota), fundo: numero(p.fundo, 0) });
 
     case 'POST /cash-session/extend':
       return chamar('esticar_caixa', { horas: numero(p.horas, 1) });
 
     case 'POST /cash-session/close':
-      return chamar('fechar_caixa', { nota: texto(p.nota) });
+      // O contado pode mesmo não vir: fechar sem contar é diferente de
+      // contar zero, e o servidor guarda a diferença entre as duas coisas.
+      return chamar('fechar_caixa', {
+        nota: texto(p.nota),
+        contado: p.contado === undefined || p.contado === null ? null : numero(p.contado, 0),
+      });
 
     case 'GET /cash-session/history':
       return chamar('historico_de_caixa', { limite: numero(p.limite, 30) });

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { pedir } from '../../lib/api';
-import type { SessaoDeCaixa } from '../../types/dominio';
+import type { SessaoDeCaixa, TurnoDeCaixa } from '../../types/dominio';
 
 const CHAVE = ['caixa'] as const;
 
@@ -27,8 +27,8 @@ export function useCaixa() {
 export function useAbrirCaixa() {
   const cache = useQueryClient();
   return useMutation({
-    mutationFn: (nota?: string) =>
-      pedir<SessaoDeCaixa>('/cash-session', { metodo: 'POST', parametros: { nota } }),
+    mutationFn: ({ nota, fundo }: { nota?: string; fundo: number }) =>
+      pedir<SessaoDeCaixa>('/cash-session', { metodo: 'POST', parametros: { nota, fundo } }),
     onSuccess: (sessao) => cache.setQueryData(CHAVE, sessao),
   });
 }
@@ -46,8 +46,25 @@ export function useEsticarCaixa() {
 export function useFecharCaixa() {
   const cache = useQueryClient();
   return useMutation({
-    mutationFn: (nota?: string) =>
-      pedir<SessaoDeCaixa>('/cash-session/close', { metodo: 'POST', parametros: { nota } }),
+    mutationFn: ({ nota, contado }: { nota?: string; contado: number | null }) =>
+      pedir<SessaoDeCaixa>('/cash-session/close', {
+        metodo: 'POST',
+        parametros: { nota, contado },
+      }),
     onSuccess: (sessao) => cache.setQueryData(CHAVE, sessao),
+  });
+}
+
+/**
+ * Os turnos já passados, com o acerto de cada um.
+ *
+ * Só se pede quando o dono abre o histórico: é a única parte deste ecrã que
+ * ele não precisa de ver para saber se pode vender.
+ */
+export function useHistoricoDeCaixa(ativo: boolean) {
+  return useQuery({
+    queryKey: ['caixa', 'historico'],
+    queryFn: () => pedir<TurnoDeCaixa[]>('/cash-session/history', { parametros: { limite: 30 } }),
+    enabled: ativo,
   });
 }

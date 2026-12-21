@@ -338,7 +338,17 @@ mostra as duas leituras lado a lado: a repartida e a conta em unidades base.
 
 ### Convenções dos relatórios
 
-- Um **dia de vendas** é o dia no fuso `Africa/Maputo`, não em UTC.
+- Um **dia de vendas** é o dia no fuso `Africa/Maputo`, não em UTC — e é o dia em que a
+  venda foi **feita**, não aquele em que chegou ao servidor. O balcão carimba a hora ao
+  confirmar e manda-a no pedido (`vendidaEm`); sem isso, uma venda feita sem rede na sexta
+  à noite e sincronizada no sábado contava no sábado. O servidor não acredita nela
+  cegamente: mais de cinco minutos à frente, ou mais de sete dias atrás, e usa a hora dele
+  — um telemóvel com o relógio por acertar punha a venda em 2019 (`hora_da_venda`).
+- A **caixa** não é só uma janela de tempo: tem fundo de maneio, contagem ao fechar e a
+  diferença entre as duas coisas. O que devia estar na gaveta é o fundo, mais as vendas em
+  dinheiro do turno, mais o fiado pago em dinheiro durante ele — M-Pesa, e-Mola e cartão
+  não passam pela gaveta. O número é **gravado no fecho**, não recalculado: uma venda
+  cancelada na semana seguinte não pode mudar um acerto já assinado.
 - O **valor do stock** usa, por unidade base, o `preco_compra` do nível de maior
   `fator_base` (é por aí que a mercadoria entra: compra-se à caixa) e o `preco_venda` do
   nível de menor `fator_base` (é assim que se vende ao balcão).
@@ -477,7 +487,7 @@ na build de produção; `supabase/dados` continua a ser o sítio dos dados a sé
 | Fiado | Dono, Gerente | Quem deve, há quanto tempo, e registar o que vai pagando |
 | Relatórios | Dono | Receita, lucro, mais vendidos, valor do stock, export CSV |
 | Utilizadores | Dono | Dar acesso pelo id do Supabase e mudar papéis |
-| Por enviar | Todos | O que ficou no dispositivo; enviar agora e descartar recusadas |
+| Por enviar | Todos | O que ficou no dispositivo; enviar agora, tentar outra vez e descartar |
 
 Um produto nunca se apaga — o histórico de vendas depende dele. Desativar tira-o do
 balcão e das listagens; o botão **Reativar**, no cartão de um produto desativado, devolve-o
